@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>B11 LLM Agent Dashboard</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: #0d1117; color: #c9d1d9; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+  header { background: #161b22; padding: 10px 20px; border-bottom: 1px solid #30363d; display: flex; align-items: center; gap: 20px; }
+  header h1 { font-size: 14px; font-weight: 600; color: #58a6ff; }
+  header .status { font-size: 12px; padding: 3px 10px; border-radius: 12px; }
+  header .status.ok { background: #12371f; color: #3fb950; }
+  header .status.waiting { background: #3d2e00; color: #d29922; }
+  main { flex: 1; display: flex; gap: 8px; padding: 8px; overflow: hidden; }
+  #map-panel { flex: 1; background: #010409; border: 1px solid #30363d; border-radius: 6px; position: relative; min-width: 400px; display: flex; flex-direction: column; }
+  #map-canvas { flex: 1; display: block; }
+  #side { width: 520px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+  .daemon-panel { flex: 1; background: #161b22; border: 1px solid #30363d; border-radius: 6px; display: flex; flex-direction: column; overflow: hidden; }
+  .daemon-panel .header { padding: 8px 12px; font-size: 13px; font-weight: 600; border-bottom: 1px solid #30363d; display: flex; justify-content: space-between; align-items: center; }
+  .daemon-panel.A .header { background: linear-gradient(90deg, #1a3a1a, transparent); color: #3fb950; }
+  .daemon-panel.B .header { background: linear-gradient(90deg, #1a2a3a, transparent); color: #58a6ff; }
+  .daemon-panel .header .meta { font-size: 11px; color: #8b949e; font-weight: normal; }
+  .tabs { display: flex; border-bottom: 1px solid #30363d; background: #0d1117; }
+  .tab { padding: 6px 12px; font-size: 12px; cursor: pointer; color: #8b949e; border-right: 1px solid #30363d; }
+  .tab.active { color: #c9d1d9; background: #161b22; border-bottom: 1px solid #c9d1d9; }
+  .tab-content { flex: 1; overflow-y: auto; padding: 8px; font-size: 12px; }
+  .tab-content::-webkit-scrollbar { width: 6px; }
+  .tab-content::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+  .record { border: 1px solid #30363d; border-radius: 4px; padding: 8px; margin-bottom: 6px; background: #0d1117; }
+  .record .title { font-size: 11px; color: #8b949e; margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .record .frame { color: #58a6ff; }
+  .prompt-box { background: #010409; border: 1px solid #21262d; border-radius: 3px; padding: 6px; font-family: monospace; font-size: 11px; line-height: 1.5; color: #8b949e; white-space: pre-wrap; max-height: 180px; overflow-y: auto; margin-bottom: 4px; }
+  .prompt-box.small { max-height: 80px; }
+  .tc-list { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tc-chip { background: #21262d; border: 1px solid #30363d; border-radius: 3px; padding: 2px 6px; font-size: 11px; font-family: monospace; color: #f0883e; }
+  .tc-chip.build { color: #3fb950; }
+  .tc-chip.produce { color: #d29922; }
+  .tc-chip.move, .tc-chip.attack_move, .tc-chip.attack { color: #f85149; }
+  .deposit-row { display: flex; gap: 6px; align-items: center; padding: 2px 0; font-size: 11px; font-family: monospace; }
+  .deposit-row .kind { background: #21262d; padding: 1px 6px; border-radius: 2px; color: #f0883e; }
+  .deposit-row .frame { color: #8b949e; width: 70px; }
+  .empty { color: #484f58; font-size: 11px; text-align: center; padding: 20px; }
+  #map-hud { position: absolute; top: 8px; left: 8px; font-size: 11px; color: #8b949e; background: rgba(13,17,23,0.9); padding: 6px 10px; border-radius: 4px; font-family: monospace; line-height: 1.6; }
+  #map-hud .v { color: #c9d1d9; }
+  #map-hud .credit { color: #d29922; }
+  #map-hud .enemy { color: #f85149; }
+  #map-hud .own { color: #58a6ff; }
+</style>
+</head>
+<div style="padding:6px 20px;background:#161b22;border-bottom:1px solid #30363d;"><a href="/battle" style="color:#58a6ff;font-size:13px;" target="_blank">&#127918; 战斗实况 /battle</a></div>
+<body>
+
+<header>
+  <h1>🤖 B11 LLM Agent · Real-time Dashboard</h1>
+  <div id="status-map" class="status waiting">⏳ 战场: 等待数据...</div>
+  <div id="status-llm" class="status waiting">⏳ LLM: 等待数据...</div>
+</header>
+
+<main>
+  <section id="map-panel">
+    <canvas id="map-canvas"></canvas>
+    <div id="map-hud">
+      Map: <span class="v" id="hud-size">-</span><br>
+      Frame: <span class="v" id="hud-frame">-</span><br>
+      Credits: <span class="credit" id="hud-credits">-</span><br>
+      My Units: <span class="own" id="hud-units">-</span><br>
+      Enemies: <span class="enemy" id="hud-enemies">-</span>
+    </div>
+  </section>
+
+  <aside id="side">
+    <div class="daemon-panel A">
+      <div class="header">
+        <span>DAEMON A · 后勤部长 💰</span>
+        <span class="meta" id="meta-A">llm: 0 | deposit: 0</span>
+      </div>
+      <div class="tabs">
+        <div class="tab active" data-panel="A" data-tab="input">Prompt</div>
+        <div class="tab" data-panel="A" data-tab="output">Tool Calls</div>
+        <div class="tab" data-panel="A" data-tab="deposited">已落地</div>
+      </div>
+      <div class="tab-content" id="tab-A-input"></div>
+      <div class="tab-content" id="tab-A-output" style="display:none"></div>
+      <div class="tab-content" id="tab-A-deposited" style="display:none"></div>
+    </div>
+
+    <div class="daemon-panel B">
+      <div class="header">
+        <span>DAEMON B · 总司令 ⚔️</span>
+        <span class="meta" id="meta-B">llm: 0 | deposit: 0</span>
+      </div>
+      <div class="tabs">
+        <div class="tab active" data-panel="B" data-tab="input">Prompt</div>
+        <div class="tab" data-panel="B" data-tab="output">Tool Calls</div>
+        <div class="tab" data-panel="B" data-tab="deposited">已落地</div>
+      </div>
+      <div class="tab-content" id="tab-B-input"></div>
+      <div class="tab-content" id="tab-B-output" style="display:none"></div>
+      <div class="tab-content" id="tab-B-deposited" style="display:none"></div>
+    </div>
+  </aside>
+</main>
+
+<script>
+// ====== 全局状态 ======
+let battlefield = null;    // 从 SSE 来的最新战场
+let worldMap = null;      // map 尺寸 + 矿点
+let daemonState = { A: { llm_inputs: [], tool_calls: [], deposited: [] }, B: { llm_inputs: [], tool_calls: [], deposited: [] } };
+
+// ====== SSE ======
+const es = new EventSource("/api/stream");
+es.addEventListener("update", (e) => {
+  try {
+    const payload = JSON.parse(e.data);
+    if (payload.battlefield) { battlefield = payload.battlefield; worldMap = payload.world_map || worldMap; renderMap(); updateHUD(); }
+    if (payload.daemons) daemonState = payload.daemons;
+    updateStatus();
+    renderDaemons();
+  } catch(err) {}
+});
+
+// ====== Tab 切换 ======
+document.querySelectorAll(".tab").forEach(el => {
+  el.addEventListener("click", () => {
+    document.querySelectorAll(`.daemon-panel.${el.dataset.panel} .tab`).forEach(t => t.classList.remove("active"));
+    el.classList.add("active");
+    document.querySelectorAll(`[id^="tab-${el.dataset.panel}-"]`).forEach(tc => tc.style.display = "none");
+    document.getElementById(`tab-${el.dataset.panel}-${el.dataset.tab}`).style.display = "";
+  });
+});
+
+// ====== Canvas ======
+const canvas = document.getElementById("map-canvas");
+const ctx = canvas.getContext("2d");
+
+function resizeCanvas() {
+  const r = canvas.parentElement.getBoundingClientRect();
+  canvas.width = r.width;
+  canvas.height = r.height;
+  renderMap();
+}
+window.addEventListener("resize", resizeCanvas);
+
+function getMapBounds() {
+  if (battlefield) return { w: battlefield.width || 1600, h: battlefield.height || 1200 };
+  if (worldMap) return { w: worldMap.width || 1600, h: worldMap.height || 1200 };
+  return { w: 1600, h: 1200 };
+}
+
+function toCanvas(x, y) {
+  const b = getMapBounds();
+  const scaleX = canvas.width / b.w;
+  const scaleY = canvas.height / b.h;
+  return [x * scaleX, y * scaleY];
+}
+
+function isBuilding(t) { return t === "commandCenter" || t === "hq" || t?.startsWith?.("factory") || t?.startsWith?.("extractor") || t === "lab" || t === "turret"; }
+
+function renderMap() {
+  ctx.fillStyle = "#0a0f1a";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (!battlefield) {
+    ctx.fillStyle = "#484f58"; ctx.font = "14px sans-serif";
+    ctx.textAlign = "center"; ctx.fillText("等待战场数据... (游戏启动后 1-2s)", canvas.width/2, canvas.height/2);
+    return;
+  }
+
+  const b = getMapBounds();
+  // 边界
+  const [bx, by] = toCanvas(0, 0);
+  ctx.strokeStyle = "#21262d"; ctx.lineWidth = 2;
+  ctx.strokeRect(bx, by, canvas.width - 2, canvas.height - 2);
+
+  // 矿点
+  const spots = (battlefield.metalSpots && battlefield.metalSpots.length) ? battlefield.metalSpots : (worldMap?.metalSpots || []);
+  ctx.fillStyle = "#d29922";
+  spots.forEach(s => {
+    const [cx, cy] = toCanvas(s.x ?? s[0], s.y ?? s[1]);
+    ctx.beginPath(); ctx.arc(cx, cy, 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#d29922";
+    ctx.font = "9px monospace"; ctx.textAlign = "center";
+    ctx.fillText("⛏", cx, cy + 3);
+    ctx.fillStyle = "#d29922";
+  });
+
+  // 自己的单位（蓝）
+  (battlefield.ownedUnits || []).forEach(u => {
+    const [cx, cy] = toCanvas(u.x, u.y);
+    const building = isBuilding(u.type);
+    const size = building ? 7 : 3;
+    ctx.fillStyle = building ? "#388bfd" : "#58a6ff";
+    ctx.beginPath(); ctx.arc(cx, cy, size, 0, Math.PI * 2); ctx.fill();
+    if (building) {
+      ctx.strokeStyle = "#388bfd"; ctx.lineWidth = 1.5;
+      ctx.strokeRect(cx - size - 2, cy - size - 2, (size+2)*2, (size+2)*2);
+    }
+    // HQ 标记
+    if (u.type === "commandCenter" || u.type === "hq") {
+      ctx.fillStyle = "#f0883e"; ctx.font = "bold 10px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("HQ", cx, cy - size - 4);
+    }
+  });
+
+  // 敌人（红）
+  (battlefield.enemies || []).forEach(e => {
+    const [cx, cy] = toCanvas(e.x, e.y);
+    const building = isBuilding(e.type);
+    const size = building ? 7 : 3;
+    ctx.fillStyle = building ? "#da3633" : "#f85149";
+    ctx.beginPath(); ctx.arc(cx, cy, size, 0, Math.PI * 2); ctx.fill();
+    if (building) {
+      ctx.strokeStyle = "#da3633"; ctx.lineWidth = 1.5;
+      ctx.strokeRect(cx - size - 2, cy - size - 2, (size+2)*2, (size+2)*2);
+    }
+  });
+}
+
+function updateHUD() {
+  if (!battlefield) return;
+  document.getElementById("hud-size").textContent = `${battlefield.width}×${battlefield.height}`;
+  document.getElementById("hud-frame").textContent = battlefield.frame;
+  document.getElementById("hud-credits").textContent = battlefield.credits?.toLocaleString();
+  document.getElementById("hud-units").textContent = battlefield.ownedUnits?.length || 0;
+  document.getElementById("hud-enemies").textContent = battlefield.enemies?.length || 0;
+}
+
+function updateStatus() {
+  const hasMap = battlefield !== null;
+  const llmA = daemonState.A.llm_inputs.length;
+  const llmB = daemonState.B.llm_inputs.length;
+  const mapEl = document.getElementById("status-map");
+  if (hasMap) { mapEl.textContent = "🟢 战场: LIVE"; mapEl.className = "status ok"; }
+  else { mapEl.textContent = "⏳ 战场: 等待..."; mapEl.className = "status waiting"; }
+  const llmEl = document.getElementById("status-llm");
+  if (llmA || llmB) { llmEl.textContent = `🟢 LLM: A=${llmA} B=${llmB}`; llmEl.className = "status ok"; }
+  else { llmEl.textContent = "⏳ LLM: 等待..."; llmEl.className = "status waiting"; }
+  document.getElementById("meta-A").textContent = `llm: ${llmA} | deposit: ${daemonState.A.deposited.length}`;
+  document.getElementById("meta-B").textContent = `llm: ${llmB} | deposit: ${daemonState.B.deposited.length}`;
+}
+
+// ====== Daemon Panels ======
+function renderDaemons() {
+  ["A", "B"].forEach(dm => {
+    const d = daemonState[dm];
+    const inputEl = document.getElementById(`tab-${dm}-input`);
+    if (d.llm_inputs.length === 0) {
+      inputEl.innerHTML = '<div class="empty">等待 LLM 调用...</div>';
+    } else {
+      const latest = d.llm_inputs[d.llm_inputs.length - 1];
+      inputEl.innerHTML = `
+        <div class="record">
+          <div class="title"><span>最新 LLM 输入 (共 ${d.llm_inputs.length} 次)</span><span class="frame">frame ${latest.frame} · ctx ${latest.context_len.toLocaleString()} chars</span></div>
+          <div style="font-weight:600;color:${dm==='A'?'#3fb950':'#58a6ff'};margin-bottom:4px">System Prompt:</div>
+          <div class="prompt-box">${escapeHtml(latest.system_prompt)}</div>
+          <div style="font-weight:600;color:#d29922;margin-bottom:4px">Context Preview (前2k chars):</div>
+          <div class="prompt-box small">${escapeHtml(latest.context_preview)}</div>
+        </div>`;
+    }
+    const outEl = document.getElementById(`tab-${dm}-output`);
+    if (d.tool_calls.length === 0) {
+      outEl.innerHTML = '<div class="empty">等待 LLM 输出...</div>';
+    } else {
+      const rows = d.tool_calls.slice().reverse().map(tc => {
+        const chips = tc.tool_calls.map(t => `<span class="tc-chip ${t.name}">${t.name}</span>`).join(" ");
+        const args_str = tc.tool_calls.map(t => {
+          const args = Object.entries(t.args).map(([k,v]) => `${k}=${JSON.stringify(v).slice(0,50)}`).join(", ");
+          return `<div style="margin-top:3px;color:#8b949e;font-family:monospace;font-size:10px">${t.name}({${args}})</div>`;
+        }).join("");
+        return `<div class="record">
+          <div class="title"><span>count=${tc.count}</span><span class="frame">frame ${tc.frame}</span></div>
+          <div class="tc-list">${chips}</div>${args_str}</div>`;
+      }).join("");
+      outEl.innerHTML = rows;
+    }
+    const depEl = document.getElementById(`tab-${dm}-deposited`);
+    if (d.deposited.length === 0) {
+      depEl.innerHTML = '<div class="empty">等待指令落地...</div>';
+    } else {
+      const rows = d.deposited.slice().reverse().slice(0, 50).map(dp =>
+        `<div class="deposit-row"><span class="frame">${dp.frame || ""}</span><span class="kind">${dp.kind || ""}</span><span style="color:#8b949e">${dp.skill || ""}</span></div>`
+      ).join("");
+      depEl.innerHTML = rows + `<div class="empty" style="margin-top:4px">共 ${d.deposited.length} 条落地</div>`;
+    }
+  });
+}
+
+function escapeHtml(s) { return (s || "").replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// 首帧
+resizeCanvas();
+renderDaemons();
+updateStatus();
+</script>
+</body>
+</html>

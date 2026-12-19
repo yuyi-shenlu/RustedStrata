@@ -1,0 +1,2065 @@
+{
+  "schema": "policy-prior-feature-schema/1",
+  "feature_version": "1.1.0",
+  "alias_version": "unit-aliases/1",
+  "alias_version_sha256": "f488bd873e73780967f6d7a882ae8ae24c7459064e7de5f36a3cf11b16fef1e3",
+  "mechanics_table": {
+    "schema": "mechanics-table/1",
+    "generator_major": 1,
+    "sha256": "e0a170c4e7d012e92d98aabafa816a491337d93c1d98a1a192607eb4d1e1a194",
+    "path_default": "../code/b11_agent/skills/_shared/mechanics_table.json"
+  },
+  "mode_default": "off",
+  "modes": [
+    "off",
+    "shadow",
+    "tiebreak"
+  ],
+  "tiebreak_implemented": false,
+  "fill_policy": {
+    "missing": "mask=0; values[name]=null; vector placeholder=0.0 strictly paired with mask=0 (never a fake observed value)",
+    "unknown_type": "static aggregate contribution masked and counted in unknown_type_counts/unmapped_type_counts; never guessed",
+    "degraded": "status=degraded with reasons; no exception; tiebreak never enabled; shadow may only record degraded status",
+    "partial_aggregate": "aggregates use units with present field values; mask=1 only when at least one valid value exists; missing counts recorded"
+  },
+  "required_obs_fields": {
+    "top": [
+      "schema_version",
+      "obs_index",
+      "game_id",
+      "tick",
+      "self",
+      "counts",
+      "own_units",
+      "ally_units",
+      "enemy_units",
+      "trainable",
+      "map"
+    ],
+    "self": [
+      "funds",
+      "income",
+      "expense"
+    ],
+    "map": [
+      "tiles_w",
+      "tiles_h"
+    ],
+    "unit": [
+      "id",
+      "type",
+      "x",
+      "y",
+      "hp",
+      "max_hp",
+      "hp_frac",
+      "bld"
+    ]
+  },
+  "forbidden_future_fields": [
+    "obs_index+1",
+    "tick+1",
+    "next_frame",
+    "future_frame",
+    "future_hp",
+    "future_position",
+    "action_type",
+    "action_type_id",
+    "parse_status",
+    "actor_unit_ids",
+    "build_unit_type",
+    "train_unit_type",
+    "target_unit_type",
+    "target_unit_id",
+    "raw",
+    "world",
+    "game_result",
+    "winner"
+  ],
+  "whitelist": {
+    "obs_top": [
+      "own_units",
+      "ally_units",
+      "enemy_units",
+      "self",
+      "counts",
+      "trainable",
+      "map",
+      "fog"
+    ],
+    "obs_paths": [
+      "self.funds",
+      "self.income",
+      "self.expense",
+      "counts.own",
+      "counts.ally",
+      "counts.enemy",
+      "counts.own_buildings",
+      "trainable",
+      "map.tiles_w",
+      "map.tiles_h",
+      "fog.NW",
+      "fog.N",
+      "fog.NE",
+      "fog.W",
+      "fog.C",
+      "fog.E",
+      "fog.SW",
+      "fog.S",
+      "fog.SE"
+    ],
+    "obs_unit_fields": [
+      "type",
+      "x",
+      "y",
+      "hp",
+      "max_hp",
+      "hp_frac",
+      "act",
+      "queue",
+      "visible",
+      "age_since_seen"
+    ],
+    "mechanics_fields": [
+      "armour",
+      "armour_min_damage_to_keep",
+      "price",
+      "tech",
+      "shield",
+      "is_building",
+      "movement_type",
+      "footprint",
+      "construction_footprint",
+      "nano_range",
+      "transport_capacity",
+      "place_only_on_res_pool",
+      "can_attack_air",
+      "can_attack_land",
+      "can_attack_underwater",
+      "target_ground",
+      "is_fixed_firing",
+      "is_melee",
+      "weapon_count",
+      "max_attack_range",
+      "limiting_min_range",
+      "limiting_range",
+      "shoot_delay_ticks",
+      "weapon_dps",
+      "direct_damage",
+      "fog_of_war_sight_range"
+    ]
+  },
+  "constants": {
+    "builder_types": [
+      "builder"
+    ],
+    "factory_types": [
+      "landFactory",
+      "airFactory",
+      "seaFactory",
+      "mechFactory",
+      "mechFactoryT2"
+    ]
+  },
+  "groups": [
+    {
+      "id": "C1",
+      "name": "unit_base",
+      "implemented": true,
+      "deferred": false,
+      "features": [
+        {
+          "name": "own_units_n",
+          "dtype": "float",
+          "source": {
+            "type": "obs_list_count",
+            "list": "own_units"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_units_n",
+          "mask_rule": "list_present"
+        },
+        {
+          "name": "ally_units_n",
+          "dtype": "float",
+          "source": {
+            "type": "obs_list_count",
+            "list": "ally_units"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_ally_units_n",
+          "mask_rule": "list_present"
+        },
+        {
+          "name": "enemy_units_n",
+          "dtype": "float",
+          "source": {
+            "type": "obs_list_count",
+            "list": "enemy_units"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_units_n",
+          "mask_rule": "list_present"
+        },
+        {
+          "name": "own_hp_sum",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_agg",
+            "list": "own_units",
+            "field": "hp",
+            "agg": "sum"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_hp_sum",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_hp_frac_mean",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_agg",
+            "list": "own_units",
+            "field": "hp_frac",
+            "agg": "mean"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_hp_frac_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_hp_frac_min",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_agg",
+            "list": "own_units",
+            "field": "hp_frac",
+            "agg": "min"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_hp_frac_min",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_max_hp_sum",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_agg",
+            "list": "own_units",
+            "field": "max_hp",
+            "agg": "sum"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_max_hp_sum",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_hp_sum",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_agg",
+            "list": "enemy_units",
+            "field": "hp",
+            "agg": "sum"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_hp_sum",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_hp_frac_mean",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_agg",
+            "list": "enemy_units",
+            "field": "hp_frac",
+            "agg": "mean"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_hp_frac_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_max_hp_sum",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_agg",
+            "list": "enemy_units",
+            "field": "max_hp",
+            "agg": "sum"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_max_hp_sum",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "ally_hp_sum",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_agg",
+            "list": "ally_units",
+            "field": "hp",
+            "agg": "sum"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_ally_hp_sum",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_act_idle_n",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_count_eq",
+            "list": "own_units",
+            "field": "act",
+            "value": "idle"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_act_idle_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_queue_sum",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_agg",
+            "list": "own_units",
+            "field": "queue",
+            "agg": "sum"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_queue_sum",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_armour_mean",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "armour",
+            "agg": "mean"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_armour_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_armour_min_damage_to_keep_mean",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "armour_min_damage_to_keep",
+            "agg": "mean"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_armour_min_damage_to_keep_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_price_mean",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "price",
+            "agg": "mean"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_price_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_tech_mean",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "tech",
+            "agg": "mean"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_tech_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_shield_mean",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "shield",
+            "agg": "mean"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_shield_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_is_building_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "is_building",
+            "agg": "count_true"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_is_building_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_building_frac",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "is_building",
+            "agg": "fraction_true"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_building_frac",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_movement_building_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "movement_type",
+            "agg": "count_eq",
+            "value": "NONE"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_movement_building_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_movement_land_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "movement_type",
+            "agg": "count_eq",
+            "value": "LAND"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_movement_land_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_movement_air_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "movement_type",
+            "agg": "count_eq",
+            "value": "AIR"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_movement_air_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_movement_water_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "movement_type",
+            "agg": "count_eq",
+            "value": "WATER"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_movement_water_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_static_is_building_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "enemy_units",
+            "mech_field": "is_building",
+            "agg": "count_true"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_static_is_building_n",
+          "mask_rule": "present_count>0"
+        }
+      ]
+    },
+    {
+      "id": "C2",
+      "name": "combat_weapon",
+      "implemented": true,
+      "deferred": false,
+      "features": [
+        {
+          "name": "own_static_can_attack_air_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "can_attack_air",
+            "agg": "count_true"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_can_attack_air_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_can_attack_air_frac",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "can_attack_air",
+            "agg": "fraction_true"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_can_attack_air_frac",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_can_attack_land_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "can_attack_land",
+            "agg": "count_true"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_can_attack_land_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_can_attack_land_frac",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "can_attack_land",
+            "agg": "fraction_true"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_can_attack_land_frac",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_can_attack_underwater_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "can_attack_underwater",
+            "agg": "count_true"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_can_attack_underwater_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_target_ground_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "target_ground",
+            "agg": "count_true"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_target_ground_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_is_fixed_firing_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "is_fixed_firing",
+            "agg": "count_true"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_is_fixed_firing_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_is_melee_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "is_melee",
+            "agg": "count_true"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_is_melee_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_weapon_count_sum",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "weapon_count",
+            "agg": "sum"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_weapon_count_sum",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_weapon_count_mean",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "weapon_count",
+            "agg": "mean"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_weapon_count_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_max_attack_range_max",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "max_attack_range",
+            "agg": "max"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_max_attack_range_max",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_max_attack_range_mean",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "max_attack_range",
+            "agg": "mean"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_max_attack_range_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_limiting_min_range_mean",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "limiting_min_range",
+            "agg": "mean"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_limiting_min_range_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_limiting_range_max",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "limiting_range",
+            "agg": "max"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_limiting_range_max",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_shoot_delay_mean",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "shoot_delay_ticks",
+            "agg": "mean"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_shoot_delay_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_dps_mean",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "weapon_dps",
+            "agg": "mean"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_dps_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_direct_damage_mean",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "direct_damage",
+            "agg": "mean"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_direct_damage_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_static_can_attack_air_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "enemy_units",
+            "mech_field": "can_attack_air",
+            "agg": "count_true"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_static_can_attack_air_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_static_can_attack_land_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "enemy_units",
+            "mech_field": "can_attack_land",
+            "agg": "count_true"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_static_can_attack_land_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_static_can_attack_underwater_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "enemy_units",
+            "mech_field": "can_attack_underwater",
+            "agg": "count_true"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_static_can_attack_underwater_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_static_max_attack_range_max",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "enemy_units",
+            "mech_field": "max_attack_range",
+            "agg": "max"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_static_max_attack_range_max",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_static_weapon_count_sum",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "enemy_units",
+            "mech_field": "weapon_count",
+            "agg": "sum"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_static_weapon_count_sum",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_static_is_fixed_firing_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "enemy_units",
+            "mech_field": "is_fixed_firing",
+            "agg": "count_true"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_static_is_fixed_firing_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_static_is_melee_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "enemy_units",
+            "mech_field": "is_melee",
+            "agg": "count_true"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_static_is_melee_n",
+          "mask_rule": "present_count>0"
+        }
+      ]
+    },
+    {
+      "id": "C3",
+      "name": "economy_production",
+      "implemented": true,
+      "deferred": false,
+      "features": [
+        {
+          "name": "self_funds",
+          "dtype": "float",
+          "source": {
+            "type": "obs_direct",
+            "path": [
+              "self",
+              "funds"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_self_funds",
+          "mask_rule": "field_present"
+        },
+        {
+          "name": "self_income",
+          "dtype": "float",
+          "source": {
+            "type": "obs_direct",
+            "path": [
+              "self",
+              "income"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_self_income",
+          "mask_rule": "field_present"
+        },
+        {
+          "name": "self_expense",
+          "dtype": "float",
+          "source": {
+            "type": "obs_direct",
+            "path": [
+              "self",
+              "expense"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_self_expense",
+          "mask_rule": "field_present"
+        },
+        {
+          "name": "counts_own",
+          "dtype": "float",
+          "source": {
+            "type": "obs_direct",
+            "path": [
+              "counts",
+              "own"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_counts_own",
+          "mask_rule": "field_present"
+        },
+        {
+          "name": "counts_ally",
+          "dtype": "float",
+          "source": {
+            "type": "obs_direct",
+            "path": [
+              "counts",
+              "ally"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_counts_ally",
+          "mask_rule": "field_present"
+        },
+        {
+          "name": "counts_enemy",
+          "dtype": "float",
+          "source": {
+            "type": "obs_direct",
+            "path": [
+              "counts",
+              "enemy"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_counts_enemy",
+          "mask_rule": "field_present"
+        },
+        {
+          "name": "counts_own_buildings",
+          "dtype": "float",
+          "source": {
+            "type": "obs_direct",
+            "path": [
+              "counts",
+              "own_buildings"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_counts_own_buildings",
+          "mask_rule": "field_present"
+        },
+        {
+          "name": "trainable",
+          "dtype": "float",
+          "source": {
+            "type": "obs_direct",
+            "path": [
+              "trainable"
+            ],
+            "cast": "bool"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_trainable",
+          "mask_rule": "field_present"
+        },
+        {
+          "name": "own_builder_n",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_count_in",
+            "list": "own_units",
+            "field": "type",
+            "values_ref": "builder_types"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_builder_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_factory_n",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_count_in",
+            "list": "own_units",
+            "field": "type",
+            "values_ref": "factory_types"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_factory_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_extractor_n",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_count_type_prefix",
+            "list": "own_units",
+            "field": "type",
+            "prefixes": [
+              "extractor"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_extractor_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_nano_range_mean",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "nano_range",
+            "agg": "mean"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_nano_range_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_nano_range_max",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "nano_range",
+            "agg": "max"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_nano_range_max",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_transport_capacity_sum",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "transport_capacity",
+            "agg": "sum"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_transport_capacity_sum",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_place_only_on_res_pool_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "place_only_on_res_pool",
+            "agg": "count_true"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_place_only_on_res_pool_n",
+          "mask_rule": "present_count>0"
+        }
+      ]
+    },
+    {
+      "id": "C4",
+      "name": "space_map_fog",
+      "implemented": true,
+      "deferred": false,
+      "features": [
+        {
+          "name": "map_tiles_w",
+          "dtype": "float",
+          "source": {
+            "type": "obs_direct",
+            "path": [
+              "map",
+              "tiles_w"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_map_tiles_w",
+          "mask_rule": "field_present"
+        },
+        {
+          "name": "map_tiles_h",
+          "dtype": "float",
+          "source": {
+            "type": "obs_direct",
+            "path": [
+              "map",
+              "tiles_h"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_map_tiles_h",
+          "mask_rule": "field_present"
+        },
+        {
+          "name": "fog_NW",
+          "dtype": "float",
+          "source": {
+            "type": "obs_direct",
+            "path": [
+              "fog",
+              "NW"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_fog_NW",
+          "mask_rule": "field_present"
+        },
+        {
+          "name": "fog_N",
+          "dtype": "float",
+          "source": {
+            "type": "obs_direct",
+            "path": [
+              "fog",
+              "N"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_fog_N",
+          "mask_rule": "field_present"
+        },
+        {
+          "name": "fog_NE",
+          "dtype": "float",
+          "source": {
+            "type": "obs_direct",
+            "path": [
+              "fog",
+              "NE"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_fog_NE",
+          "mask_rule": "field_present"
+        },
+        {
+          "name": "fog_W",
+          "dtype": "float",
+          "source": {
+            "type": "obs_direct",
+            "path": [
+              "fog",
+              "W"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_fog_W",
+          "mask_rule": "field_present"
+        },
+        {
+          "name": "fog_C",
+          "dtype": "float",
+          "source": {
+            "type": "obs_direct",
+            "path": [
+              "fog",
+              "C"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_fog_C",
+          "mask_rule": "field_present"
+        },
+        {
+          "name": "fog_E",
+          "dtype": "float",
+          "source": {
+            "type": "obs_direct",
+            "path": [
+              "fog",
+              "E"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_fog_E",
+          "mask_rule": "field_present"
+        },
+        {
+          "name": "fog_SW",
+          "dtype": "float",
+          "source": {
+            "type": "obs_direct",
+            "path": [
+              "fog",
+              "SW"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_fog_SW",
+          "mask_rule": "field_present"
+        },
+        {
+          "name": "fog_S",
+          "dtype": "float",
+          "source": {
+            "type": "obs_direct",
+            "path": [
+              "fog",
+              "S"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_fog_S",
+          "mask_rule": "field_present"
+        },
+        {
+          "name": "fog_SE",
+          "dtype": "float",
+          "source": {
+            "type": "obs_direct",
+            "path": [
+              "fog",
+              "SE"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_fog_SE",
+          "mask_rule": "field_present"
+        },
+        {
+          "name": "fog_mean",
+          "dtype": "float",
+          "source": {
+            "type": "obs_fog_mean",
+            "field": "fog",
+            "keys": [
+              "NW",
+              "N",
+              "NE",
+              "W",
+              "C",
+              "E",
+              "SW",
+              "S",
+              "SE"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_fog_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_pos_x_mean",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_agg",
+            "list": "own_units",
+            "field": "x",
+            "agg": "mean"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_pos_x_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_pos_y_mean",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_agg",
+            "list": "own_units",
+            "field": "y",
+            "agg": "mean"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_pos_y_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_pos_span_x",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_agg",
+            "list": "own_units",
+            "field": "x",
+            "agg": "span"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_pos_span_x",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_pos_span_y",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_agg",
+            "list": "own_units",
+            "field": "y",
+            "agg": "span"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_pos_span_y",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_pos_x_mean",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_agg",
+            "list": "enemy_units",
+            "field": "x",
+            "agg": "mean"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_pos_x_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_pos_y_mean",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_agg",
+            "list": "enemy_units",
+            "field": "y",
+            "agg": "mean"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_pos_y_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_pos_span_x",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_agg",
+            "list": "enemy_units",
+            "field": "x",
+            "agg": "span"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_pos_span_x",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_pos_span_y",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_agg",
+            "list": "enemy_units",
+            "field": "y",
+            "agg": "span"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_pos_span_y",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_visible_n",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_count_true",
+            "list": "own_units",
+            "field": "visible"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_visible_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_visible_frac",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_frac_true",
+            "list": "own_units",
+            "field": "visible"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_visible_frac",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_visible_n",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_count_true",
+            "list": "enemy_units",
+            "field": "visible"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_visible_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_visible_frac",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_frac_true",
+            "list": "enemy_units",
+            "field": "visible"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_visible_frac",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "nearest_enemy_dist_min",
+          "dtype": "float",
+          "source": {
+            "type": "obs_distance_min",
+            "list_a": "own_units",
+            "list_b": "enemy_units",
+            "fields": [
+              "x",
+              "y"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_nearest_enemy_dist_min",
+          "mask_rule": "both_lists_nonempty"
+        },
+        {
+          "name": "nearest_enemy_dist_mean",
+          "dtype": "float",
+          "source": {
+            "type": "obs_distance_nearest_mean",
+            "list_a": "own_units",
+            "list_b": "enemy_units",
+            "fields": [
+              "x",
+              "y"
+            ]
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_nearest_enemy_dist_mean",
+          "mask_rule": "both_lists_nonempty"
+        },
+        {
+          "name": "enemy_hp_frac_min",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_agg",
+            "list": "enemy_units",
+            "field": "hp_frac",
+            "agg": "min"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_hp_frac_min",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_avg_age_since_seen",
+          "dtype": "float",
+          "source": {
+            "type": "obs_unit_agg",
+            "list": "enemy_units",
+            "field": "age_since_seen",
+            "agg": "mean"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_avg_age_since_seen",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_static_movement_air_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "enemy_units",
+            "mech_field": "movement_type",
+            "agg": "count_eq",
+            "value": "AIR"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_static_movement_air_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_static_movement_land_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "enemy_units",
+            "mech_field": "movement_type",
+            "agg": "count_eq",
+            "value": "LAND"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_static_movement_land_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_static_movement_water_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "enemy_units",
+            "mech_field": "movement_type",
+            "agg": "count_eq",
+            "value": "WATER"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_static_movement_water_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "enemy_static_movement_building_n",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "enemy_units",
+            "mech_field": "movement_type",
+            "agg": "count_eq",
+            "value": "NONE"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_enemy_static_movement_building_n",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_footprint_area_mean",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "footprint",
+            "agg": "mean",
+            "transform": "area"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_footprint_area_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_construction_footprint_area_mean",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "construction_footprint",
+            "agg": "mean",
+            "transform": "area"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_construction_footprint_area_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_fog_of_war_sight_range_mean",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "fog_of_war_sight_range",
+            "agg": "mean"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_fog_of_war_sight_range_mean",
+          "mask_rule": "present_count>0"
+        },
+        {
+          "name": "own_static_fog_of_war_sight_range_max",
+          "dtype": "float",
+          "source": {
+            "type": "mech_unit_agg",
+            "list": "own_units",
+            "mech_field": "fog_of_war_sight_range",
+            "agg": "max"
+          },
+          "missing_fill": {
+            "strategy": "masked",
+            "value": null,
+            "vector_placeholder": 0.0,
+            "note": "mask=0 + null in values; vector 0.0 is a placeholder strictly paired with mask=0, never a real observed value"
+          },
+          "mask_field": "m_own_static_fog_of_war_sight_range_max",
+          "mask_rule": "present_count>0"
+        }
+      ]
+    },
+    {
+      "id": "C5",
+      "name": "vision_info_deferred",
+      "implemented": false,
+      "deferred": true,
+      "note": "deferred per approved P5 scope (C1-C4 first version only)",
+      "features": []
+    },
+    {
+      "id": "C6",
+      "name": "build_logistics_deferred",
+      "implemented": false,
+      "deferred": true,
+      "note": "deferred per approved P5 scope (C1-C4 first version only)",
+      "features": []
+    }
+  ],
+  "optional_sparse_fields": {
+    "top": [
+      "fog"
+    ],
+    "unit": [
+      "queue",
+      "act",
+      "visible",
+      "age_since_seen"
+    ]
+  },
+  "required_field_policy": {
+    "required": "field key must be present (and top-level/self/map value not null); unit value null is allowed for required keys such as bld because null means not applicable for mobile units",
+    "optional_sparse": "fog empty dict/null and queue/act/visible/age_since_seen null are reported separately and excluded from required missing rate"
+  }
+}

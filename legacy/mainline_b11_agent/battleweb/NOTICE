@@ -1,0 +1,22 @@
+NOTICE / 修改声明
+=================
+
+battleweb 前端（T-20261210-001）部分模块抽取自 RELAY-CN/TMX-Web-Edit
+（https://github.com/RELAY-CN/TMX-Web-Edit，Apache License 2.0，见 LICENSE）。
+
+Derived from RELAY-CN/TMX-Web-Edit（原样抽取，未修改——文件与上游逐字节相同（SHA256 一致），无需 Apache-2.0 §4(b) 修改声明；来源由本根级 NOTICE 统一标注）：
+  - src/tmx/parse.ts
+  - src/tmx/types.ts
+  - src/tmx/base64.ts
+  - src/tmx/images.ts
+  - src/game/units.ts
+  - src/game/builtin-tilesets.json
+  - public/tilesets/bitmaps/*（152 张官方地块位图，逐字节同上游）
+  - public/tilesets/terrain/*、public/tilesets/ridges/*（64 个官方 .tsx 图集定义，逐字节同上游服务器资产）
+
+Modified from RELAY-CN/TMX-Web-Edit（Apache-2.0 §4(b) 修改声明，文件头有同文注释）：
+  - src/game/builtin.ts   —— 去 import.meta.env.BASE_URL 耦合；资产基址/口令可配置
+  - src/game/unitPreview.ts —— 去 Vue 依赖；图片缓存改为显式加载函数
+
+其余文件（src/feed.ts、src/render/*、src/main.ts、index.html、replay_server.py）
+为 battleweb 新写，仅绘制逻辑参考 MapCanvas.vue（viewer.ts 头部已注明）。

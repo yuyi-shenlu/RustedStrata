@@ -1,0 +1,54 @@
+{
+  "torch": "2.5.1+cpu",
+  "numpy": "2.4.6",
+  "python": "3.11.2",
+  "probe": "server_P1_P3_P4_mlp_shadow_v2",
+  "sha256sums_ok": true,
+  "sha256sums": {
+    "adapter_spec.json": {
+      "sha256": "e46ce839ef59fbb47bea2dc9681ee6aa0f3e2198340c821ea17a502748fca677",
+      "ok": true
+    },
+    "mlp_probe_sdk_v2.pt": {
+      "sha256": "35f03e6cf69e83d4f314568a15302f7e244cadc010f608f0c22f4836bc1697b8",
+      "ok": true
+    },
+    "metrics_probe_sdk_v2.json": {
+      "sha256": "e49af4e31ba2e1c60f6200d05533e16b59efc11a2322d531361eaac470fa5d6b",
+      "ok": true
+    }
+  },
+  "load_mode": "weights_only=True",
+  "load_seconds": 0.01,
+  "model_sha256": "35f03e6cf69e83d4f314568a15302f7e244cadc010f608f0c22f4836bc1697b8",
+  "adapter_parity": {
+    "rows": 1168,
+    "shape": [
+      1168,
+      609
+    ],
+    "max_abs_diff": 0.0,
+    "mean_abs_diff": 0.0,
+    "rows_over_1e-4": 0
+  },
+  "probs_parity": {
+    "rows": 1168,
+    "status_bad": 0,
+    "max_abs_diff": 7.152557373046875e-07,
+    "mean_abs_diff": 1.8717010163982195e-08
+  },
+  "latency_full_path_ms": {
+    "n": 1000,
+    "p50": 0.297,
+    "p95": 0.397,
+    "p99": 0.433,
+    "max": 0.495,
+    "mean": 0.305,
+    "wall_total_ms": 312.6,
+    "warmup_calls": 100
+  },
+  "latency_forward_only_ms_mean": 0.1497,
+  "p4_pass_p95_lt_10ms": true,
+  "p1_pass": true,
+  "p3_pass": true
+}

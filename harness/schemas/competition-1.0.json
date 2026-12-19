@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rusted-warfare:competition:1.0",
+  "title": "B09 trusted local competition evidence",
+  "oneOf": [
+    {"$ref": "#/$defs/state"},
+    {"$ref": "#/$defs/result"},
+    {"$ref": "#/$defs/scoreboard"},
+    {"$ref": "#/$defs/seal"}
+  ],
+  "$defs": {
+    "sha": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "assignment": {
+      "type": "object", "required": ["host", "join"], "additionalProperties": false,
+      "properties": {"host": {"$ref": "#/$defs/player"}, "join": {"$ref": "#/$defs/player"}}
+    },
+    "player": {"type": "object", "required": ["entrant", "slot"], "properties": {"entrant": {"type": "string"}, "slot": {"enum": [0, 1]}}, "additionalProperties": false},
+    "state": {
+      "type": "object", "required": ["schema", "matchId", "revision", "phase", "config", "configSHA256", "sourceSHA256", "games"],
+      "properties": {
+        "schema": {"const": "b09-competition-state/1"}, "matchId": {"type": "string"}, "revision": {"type": "integer", "minimum": 1},
+        "phase": {"enum": ["CREATED", "RUNNING_GAME", "PAUSED_BETWEEN_GAMES", "ALL_SIX_ATTEMPTS_SEALED", "INTERRUPTED_ATTEMPT_REQUIRES_REVIEW"]},
+        "config": {"type": "object"}, "configSHA256": {"$ref": "#/$defs/sha"}, "sourceSHA256": {"type": "object", "additionalProperties": {"$ref": "#/$defs/sha"}},
+        "games": {"type": "array", "minItems": 6, "maxItems": 6, "items": {"type": "object", "required": ["gameId", "pair", "slot0", "slot1", "host", "attempts"], "properties": {"gameId": {"type": "string"}, "pair": {"enum": [1,2,3]}, "attempts": {"type": "array"}}}}
+      }
+    },
+    "result": {
+      "type": "object", "required": ["schema", "matchId", "gameId", "attemptId", "assignment", "terminalReason", "naturalWinner", "scoreEligible", "adjudicatedResult", "manifestSHA256", "replayAcceptance"],
+      "properties": {
+        "schema": {"const": "b09-adjudication/1"}, "assignment": {"$ref": "#/$defs/assignment"}, "manifestSHA256": {"$ref": "#/$defs/sha"},
+        "terminalReason": {"enum": ["UNRESOLVED", "NATIVE_TERMINAL", "TIME_LIMIT_REACHED", "NETWORK_FAILURE", "AGENT_FAILURE", "GAME_PROCESS_FAILURE", "RUNNER_INTERRUPTED", "RESULT_DISPUTED"]},
+        "naturalWinner": {"type": ["string", "null"]}, "scoreEligible": {"type": "boolean"}, "adjudicatedResult": {"enum": ["UNSCORED", "PENDING_REPLAY_EVIDENCE", "NATURAL_WIN"]},
+        "replayAcceptance": {"type": ["object", "null"]}
+      },
+      "allOf": [{"if": {"properties": {"scoreEligible": {"const": true}}}, "then": {"properties": {"terminalReason": {"const": "NATIVE_TERMINAL"}, "naturalWinner": {"type": "string"}, "adjudicatedResult": {"const": "NATURAL_WIN"}}}}]
+    },
+    "scoreboard": {
+      "type": "object", "required": ["schema", "matchId", "naturalWins", "games", "status", "E4"],
+      "properties": {"schema": {"const": "b09-scoreboard/1"}, "naturalWins": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0, "maximum": 6}}, "games": {"type": "array", "maxItems": 6}, "status": {"enum": ["IN_PROGRESS", "SIX_ATTEMPTS_COMPLETE_UNSCORED", "BO6_COMPLETE"]}, "E4": {"const": "E4_REQUIREMENTS_UNRESOLVED"}}
+    },
+    "seal": {
+      "type": "object", "required": ["schema", "matchId", "gameId", "attemptId", "filesSHA256", "adjudicationSHA256", "archiveAccepted", "scoreEligible"],
+      "properties": {"schema": {"const": "b09-archive-seal/1"}, "filesSHA256": {"type": "object", "additionalProperties": {"$ref": "#/$defs/sha"}}, "adjudicationSHA256": {"$ref": "#/$defs/sha"}, "archiveAccepted": {"type": "boolean"}, "scoreEligible": {"type": "boolean"}}
+    }
+  }
+}

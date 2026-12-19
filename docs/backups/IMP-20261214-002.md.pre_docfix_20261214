@@ -1,0 +1,88 @@
+# 实施报告：Dify 编排 B11 — Phase 2 影子 workflow（可视化/监督/微调）
+
+- **doc_id**: `IMP-20261214-002`
+- **task_id**: `T-20261214-001`
+- **架构基线**: `ARCH-20261214-001-DIFY-B11-ORCHESTRATION` v1.0
+- **执行时间**: 2026-12-14 10:05–10:12 +08:00
+- **方向变更**: 用户澄清——Dify 的用途是**监督项目 + 人工微调 + 可视化编排**，不是接管游戏决策热路径。据此把 Phase 2 从"替换 llm_client 后端"改为"搭建可视化编排影子 workflow"。上游 P4（p95=3.93s）也印证 Dify 不适合逐周期热路径。
+- **执行边界**: 不改生产 workflow、不改主线 `.py`、不跑游戏、不发布影子 app 为工具、无密钥输出。影子 app 保留供画布查看/微调。
+
+---
+
+## 1. 交付物：完整决策链可视化 workflow
+
+**影子 app**：`B11-HYBRID-SHADOW-20261214`
+- app_id：`89aba5a8-eaf4-4be8-b409-29347037e3b1`
+- 画布地址：`https://chaowei.shenlu.help:8081/console/app/89aba5a8-eaf4-4be8-b409-29347037e3b1`
+- DSL：`/root/rw/b11_hybrid_dify/dify/shadow-workflow-dsl-20261214.zip`（SHA-256 `53558f074c51a155cb882b3416077614bcafc6773cc5f7f41403597b699f6a60`）
+
+**7 个节点（对应完整决策链，每个可在画布点开看/改）**：
+
+| # | 节点 | 类型 | 做什么 | 微调点 |
+|---|------|------|--------|--------|
+| 1 | 输入 / DecisionRequest | Start | 接 atoms 真值 + 参数 + 提示词 + 工具 schema | 直接在运行表单改 |
+| 2 | 规则参数归一 | Code | 合并阈值默认值 | 改 `DEFAULTS` |
+| 3 | 规则路由 P0-P9 | Code | 用真值 atoms + 阈值算候选集，输出可视化排序 | 改梯判定/阈值 |
+| 4 | LLM 决策 | LLM | 按规则候选 + 提示词产出 tool_calls | **改 system_prompt** |
+| 5 | Scope 校验 | Code | P1 已验证的 `validate_skill_scope` | 改 SCOPES 表 |
+| 6 | 响应组装 / 四态 | Code | 组装 DecisionResponse + events + rule_trace | 改状态语义 |
+| 7 | 输出 / DecisionResponse | End | 输出 status/response/chosen_skill/events | — |
+
+**架构边界**：Python 侧只做"感知"（observe → atoms 真值）与协议闭环；规则判定 + LLM 决策 + scope 校验都在 Dify 画布上可见可改。有状态的 ledger / route.md 文件读取仍留 Python（Dify Code 无状态、禁 IO）。
+
+---
+
+## 2. 验证：5 组对照样例（全部通过）
+
+| 样例 | 场景 | 预期 skill | 实际 chosen_skill | status |
+|------|------|-----------|-------------------|--------|
+| S1 | P0 建筑危急 | 90_emergency | **90_emergency** ✓ | ok |
+| S2 | P1 敌近建筑 | 60_defense | **60_defense** ✓ | ok |
+| S3 | P5 扩张（默认阈值） | 20_expansion | **20_expansion** ✓ | ok |
+| S4 | **参数微调**：EXPAND_MIN 1500→5000 | 40_production | **40_production** ✓ | ok |
+| S5 | P9 无候选降级 | 99_fallback | **99_fallback** ✓ | ok |
+
+**关键验证点**：
+- **参数微调真实生效**（S4）：抬高 `EXPAND_MIN` 后扩张候选消失，决策自动从 `20_expansion` 切到 `40_production`。证明"在 Dify 改规则参数能真实影响决策"，不是摆设。
+- **LLM 真实参与**：5 组 tool_calls 均由 LLM 现场生成（如 S3 `build command_center`、S4 `train tank`），非硬编码。
+- **规则梯可解释**：每个决策输出 `rules_view_json`（P0-P9 排序 + 命中理由），可在运行历史里追溯。
+
+---
+
+## 3. 数据桥适配层（可选，供后续接回 Python）
+
+`code/b11_agent/dify_adapter.py`（纯新增，不改主线六文件）：
+- `build_request`：daemon 上下文 → DecisionRequest（含嵌套/长度约束）
+- `classify_mcp_result` / `classify_workflow_api`：四态分类（ok / empty_decision / invalid_output / upstream_error），强制解析 content JSON、不信 `isError`、空决策用 Workflow API 备通道核验（落实 P3 结论）
+- `to_tool_calls`：映射到 `llm_client.call()` 形态；**当前不接入**——用户明确 Dify 不做热路径后端，此模块仅备查
+- 离线自测：8/8 PASS
+
+---
+
+## 4. 安全与边界
+
+- 影子 app 未发布为 Workflow-as-Tool，MCP 生产工具 `B11 Rusted Warware Decision` 未改
+- 主线 `b09_probe/sdk/b11_agent/` 六个 `.py` 未动
+- 生产 workflow（app `7c9afff1…`）未改
+- 未跑游戏、未提交任何 SDK 指令
+- 所有脚本输出无密钥明文（凭据从 `dify_handoff.md` 读取后仅用于登录，不落日志）
+
+---
+
+## 5. 下一步（需用户操作/放行）
+
+1. **用户查看画布**：打开影子 app 地址，逐节点看规则梯/参数/提示词，确认符合监督与微调习惯。
+2. **微调演示**：在画布 LLM 节点改 system_prompt 或 Code 节点改阈值，重跑 5 组，观察决策变化。
+3. **接回感知（Phase 3，需放行）**：Python 侧写 `atoms` 供给（observe → atoms_json），把真实局面喂进影子 workflow；仍不提交游戏指令。
+4. **正式发布工具（可选，需放行）**：若确认要把可视化编排产出用于监督看板，再发布 Workflow-as-Tool 并单独测试。
+
+---
+
+## 6. 产物与脚本
+
+- 分支：`/root/rw/b11_hybrid_dify/`
+  - `dify/shadow-workflow-dsl-20261214.zip`（DSL）
+  - `code/b11_agent/dify_adapter.py`（数据桥，备查）
+  - `docs/implementation/IMP-20261214-002.md`（本报告）
+- 本地脚本（`analysis/`）：`_dify_get_live_draft_20261214.py`、`dify_adapter.py`、`_dify_shadow_graph_20261214.py`、`_dify_shadow_samples_20261214.py`、`_dify_shadow_run_20261214.py`、`_dify_shadow_rerun_20261214.py`、`_dify_shadow_export_20261214.py`
+- 结果：`_dify_shadow_result_20261214.json`、`_dify_shadow_export_20261214.zip`

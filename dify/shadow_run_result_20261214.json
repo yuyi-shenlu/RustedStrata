@@ -1,0 +1,82 @@
+{
+  "app_id": "89aba5a8-eaf4-4be8-b409-29347037e3b1",
+  "url": "https://chaowei.shenlu.help:8081/console/app/89aba5a8-eaf4-4be8-b409-29347037e3b1",
+  "app_name": "B11-HYBRID-SHADOW-20261214",
+  "results": [
+    {
+      "id": "S1_emergency",
+      "desc": "P0 建筑危急",
+      "expect_skill": "90_emergency",
+      "status": "succeeded",
+      "outputs": {
+        "status": "ok",
+        "decision_response_json": "{\"schema_version\": \"1.0\", \"request_id\": \"b11-S1_emergency-1\", \"status\": \"ok\", \"tool_calls\": [{\"name\": \"note\", \"args\": {\"message\": \"P0 emergency: damaged buildings with enemy nearby; prioritize defense.\"}}], \"chosen_skill\": \"90_emergency\", \"validation_events\": [], \"rejected_calls\": [], \"rule_trace\": [{\"rank\": 1, \"skill_id\": \"90_emergency\", \"label\": \"P0 建筑危急\", \"score\": 100, \"reason\": \"建筑受损且敌迫近(L0)\"}, {\"rank\": 2, \"skill_id\": \"60_defense\", \"label\": \"P1 防守\", \"score\": 90, \"reason\": \"敌近建筑/hold(L1)\"}, {\"rank\": 3, \"skill_id\": \"80_logistics\", \"label\": \"P3 后勤\", \"score\": 70, \"reason\": \"待修建筑+idle builder(L3)\"}, {\"rank\": 4, \"skill_id\": \"20_expansion\", \"label\": \"P5 扩张\", \"score\": 50, \"reason\": \"空矿点+credits 充足(L5)\"}, {\"rank\": 5, \"skill_id\": \"40_production\", \"label\": \"P6 生产\", \"score\": 40, \"reason\": \"idle 工厂+credits 充足(L6)\"}]}",
+        "chosen_skill": "90_emergency",
+        "rules_view_json": "[{\"rank\": 1, \"skill_id\": \"90_emergency\", \"label\": \"P0 建筑危急\", \"score\": 100, \"reason\": \"建筑受损且敌迫近(L0)\"}, {\"rank\": 2, \"skill_id\": \"60_defense\", \"label\": \"P1 防守\", \"score\": 90, \"reason\": \"敌近建筑/hold(L1)\"}, {\"rank\": 3, \"skill_id\": \"80_logistics\", \"label\": \"P3 后勤\", \"score\": 70, \"reason\": \"待修建筑+idle builder(L3)\"}, {\"rank\": 4, \"skill_id\": \"20_expansion\", \"label\": \"P5 扩张\", \"score\": 50, \"reason\": \"空矿点+credits 充足(L5)\"}, {\"rank\": 5, \"skill_id\": \"40_production\", \"label\": \"P6 生产\", \"score\": 40, \"reason\": \"idle 工厂+credits 充足(L6)\"}]",
+        "events_json": "[]"
+      },
+      "error": null,
+      "raw_tail": "\": \\\"40_production\\\", \\\"label\\\": \\\"P6 生产\\\", \\\"score\\\": 40, \\\"reason\\\": \\\"idle 工厂+credits 充足(L6)\\\"}]\",\"events_json\":\"[]\"},\"error\":null,\"elapsed_time\":18.584691340045538,\"total_tokens\":3204,\"total_steps\":7,\"created_by\":{\"id\":\"3e322fc1-2f39-44ee-9653-ecbf0f622443\",\"name\":\"shenlu\",\"email\":\"1540399522@qq.com\"},\"created_at\":1797214460,\"finished_at\":1797214478,\"exceptions_count\":0,\"files\":[]}}\n\n\nHTTP=200"
+    },
+    {
+      "id": "S2_defense",
+      "desc": "P1 敌近建筑",
+      "expect_skill": "60_defense",
+      "status": "succeeded",
+      "outputs": {
+        "status": "ok",
+        "decision_response_json": "{\"schema_version\": \"1.0\", \"request_id\": \"b11-S2_defense-1\", \"status\": \"ok\", \"tool_calls\": [{\"name\": \"note\", \"args\": {\"message\": \"P1 enemy near building; hold positions near the threatened structure and postpone expansion.\"}}], \"chosen_skill\": \"60_defense\", \"validation_events\": [], \"rejected_calls\": [], \"rule_trace\": [{\"rank\": 1, \"skill_id\": \"60_defense\", \"label\": \"P1 防守\", \"score\": 90, \"reason\": \"敌近建筑/hold(L1)\"}, {\"rank\": 2, \"skill_id\": \"20_expansion\", \"label\": \"P5 扩张\", \"score\": 50, \"reason\": \"空矿点+credits 充足(L5)\"}, {\"rank\": 3, \"skill_id\": \"40_production\", \"label\": \"P6 生产\", \"score\": 40, \"reason\": \"idle 工厂+credits 充足(L6)\"}]}",
+        "chosen_skill": "60_defense",
+        "rules_view_json": "[{\"rank\": 1, \"skill_id\": \"60_defense\", \"label\": \"P1 防守\", \"score\": 90, \"reason\": \"敌近建筑/hold(L1)\"}, {\"rank\": 2, \"skill_id\": \"20_expansion\", \"label\": \"P5 扩张\", \"score\": 50, \"reason\": \"空矿点+credits 充足(L5)\"}, {\"rank\": 3, \"skill_id\": \"40_production\", \"label\": \"P6 生产\", \"score\": 40, \"reason\": \"idle 工厂+credits 充足(L6)\"}]",
+        "events_json": "[]"
+      },
+      "error": null,
+      "raw_tail": "\\\": \\\"40_production\\\", \\\"label\\\": \\\"P6 生产\\\", \\\"score\\\": 40, \\\"reason\\\": \\\"idle 工厂+credits 充足(L6)\\\"}]\",\"events_json\":\"[]\"},\"error\":null,\"elapsed_time\":32.33369658398442,\"total_tokens\":4302,\"total_steps\":7,\"created_by\":{\"id\":\"3e322fc1-2f39-44ee-9653-ecbf0f622443\",\"name\":\"shenlu\",\"email\":\"1540399522@qq.com\"},\"created_at\":1797214479,\"finished_at\":1797214511,\"exceptions_count\":0,\"files\":[]}}\n\n\nHTTP=200"
+    },
+    {
+      "id": "S3_expand",
+      "desc": "P5 扩张（默认阈值）",
+      "expect_skill": "20_expansion",
+      "status": "succeeded",
+      "outputs": {
+        "status": "ok",
+        "decision_response_json": "{\"schema_version\": \"1.0\", \"request_id\": \"b11-S3_expand-1\", \"status\": \"ok\", \"tool_calls\": [{\"name\": \"build\", \"args\": {\"unit\": \"command_center\"}}], \"chosen_skill\": \"20_expansion\", \"validation_events\": [], \"rejected_calls\": [], \"rule_trace\": [{\"rank\": 1, \"skill_id\": \"20_expansion\", \"label\": \"P5 扩张\", \"score\": 50, \"reason\": \"空矿点+credits 充足(L5)\"}, {\"rank\": 2, \"skill_id\": \"40_production\", \"label\": \"P6 生产\", \"score\": 40, \"reason\": \"idle 工厂+credits 充足(L6)\"}]}",
+        "chosen_skill": "20_expansion",
+        "rules_view_json": "[{\"rank\": 1, \"skill_id\": \"20_expansion\", \"label\": \"P5 扩张\", \"score\": 50, \"reason\": \"空矿点+credits 充足(L5)\"}, {\"rank\": 2, \"skill_id\": \"40_production\", \"label\": \"P6 生产\", \"score\": 40, \"reason\": \"idle 工厂+credits 充足(L6)\"}]",
+        "events_json": "[]"
+      },
+      "error": null,
+      "raw_tail": "\": \\\"40_production\\\", \\\"label\\\": \\\"P6 生产\\\", \\\"score\\\": 40, \\\"reason\\\": \\\"idle 工厂+credits 充足(L6)\\\"}]\",\"events_json\":\"[]\"},\"error\":null,\"elapsed_time\":26.610770588042215,\"total_tokens\":3664,\"total_steps\":7,\"created_by\":{\"id\":\"3e322fc1-2f39-44ee-9653-ecbf0f622443\",\"name\":\"shenlu\",\"email\":\"1540399522@qq.com\"},\"created_at\":1797214512,\"finished_at\":1797214538,\"exceptions_count\":0,\"files\":[]}}\n\n\nHTTP=200"
+    },
+    {
+      "id": "S4_param_tune",
+      "desc": "参数微调：EXPAND_MIN 抬到 5000，扩张候选应消失→转生产",
+      "expect_skill": "40_production",
+      "status": "succeeded",
+      "outputs": {
+        "status": "ok",
+        "decision_response_json": "{\"schema_version\": \"1.0\", \"request_id\": \"b11-S4_param_tune-1\", \"status\": \"ok\", \"tool_calls\": [{\"name\": \"train\", \"args\": {\"unit\": \"tank\"}}], \"chosen_skill\": \"40_production\", \"validation_events\": [], \"rejected_calls\": [], \"rule_trace\": [{\"rank\": 1, \"skill_id\": \"40_production\", \"label\": \"P6 生产\", \"score\": 40, \"reason\": \"idle 工厂+credits 充足(L6)\"}]}",
+        "chosen_skill": "40_production",
+        "rules_view_json": "[{\"rank\": 1, \"skill_id\": \"40_production\", \"label\": \"P6 生产\", \"score\": 40, \"reason\": \"idle 工厂+credits 充足(L6)\"}]",
+        "events_json": "[]"
+      },
+      "error": null,
+      "raw_tail": "\\\": \\\"40_production\\\", \\\"label\\\": \\\"P6 生产\\\", \\\"score\\\": 40, \\\"reason\\\": \\\"idle 工厂+credits 充足(L6)\\\"}]\",\"events_json\":\"[]\"},\"error\":null,\"elapsed_time\":28.50846817099955,\"total_tokens\":3551,\"total_steps\":7,\"created_by\":{\"id\":\"3e322fc1-2f39-44ee-9653-ecbf0f622443\",\"name\":\"shenlu\",\"email\":\"1540399522@qq.com\"},\"created_at\":1797214539,\"finished_at\":1797214567,\"exceptions_count\":0,\"files\":[]}}\n\n\nHTTP=200"
+    },
+    {
+      "id": "S5_fallback",
+      "desc": "P9 无候选降级",
+      "expect_skill": "99_fallback",
+      "status": "succeeded",
+      "outputs": {
+        "status": "ok",
+        "decision_response_json": "{\"schema_version\": \"1.0\", \"request_id\": \"b11-S5_fallback-1\", \"status\": \"ok\", \"tool_calls\": [{\"name\": \"note\", \"args\": {\"message\": \"P9 fallback selected; candidates empty; progress 0.9, acting prudently.\"}}], \"chosen_skill\": \"99_fallback\", \"validation_events\": [], \"rejected_calls\": [], \"rule_trace\": [{\"rank\": 1, \"skill_id\": \"99_fallback\", \"label\": \"99_fallback\", \"score\": 0, \"reason\": \"候选集为空,显式降级(P9)\"}]}",
+        "chosen_skill": "99_fallback",
+        "rules_view_json": "[{\"rank\": 1, \"skill_id\": \"99_fallback\", \"label\": \"99_fallback\", \"score\": 0, \"reason\": \"候选集为空,显式降级(P9)\"}]",
+        "events_json": "[]"
+      },
+      "error": null,
+      "raw_tail": "ll_id\\\": \\\"99_fallback\\\", \\\"label\\\": \\\"99_fallback\\\", \\\"score\\\": 0, \\\"reason\\\": \\\"候选集为空,显式降级(P9)\\\"}]\",\"events_json\":\"[]\"},\"error\":null,\"elapsed_time\":8.423760748992208,\"total_tokens\":1695,\"total_steps\":7,\"created_by\":{\"id\":\"3e322fc1-2f39-44ee-9653-ecbf0f622443\",\"name\":\"shenlu\",\"email\":\"1540399522@qq.com\"},\"created_at\":1797214568,\"finished_at\":1797214576,\"exceptions_count\":0,\"files\":[]}}\n\n\nHTTP=200"
+    }
+  ]
+}

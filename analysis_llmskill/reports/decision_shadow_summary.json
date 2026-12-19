@@ -1,0 +1,90 @@
+{
+  "schema": "decision-shadow-summary/1",
+  "input": "/root/rw/b11_hybrid_dify/analysis_llmskill/reports/decision_shadow_sample.jsonl",
+  "lines_total": 3,
+  "records": 3,
+  "bad_lines": 0,
+  "schema_distribution": {
+    "decision-shadow/1": 3
+  },
+  "skill_candidate_counts": {
+    "10_opening_economy": 2,
+    "40_production": 2,
+    "60_defense": 1
+  },
+  "skill_selected_counts": {
+    "40_production": 2,
+    "60_defense": 1
+  },
+  "tool_kind_counts": {
+    "move": 1,
+    "build": 1
+  },
+  "tool_name_counts": {
+    "move": 1,
+    "build": 1
+  },
+  "tool_route_counts": {
+    "commands": 2
+  },
+  "effect_counts": {
+    "submitted": 1,
+    "sdk_rejected": 1,
+    "unknown": 1
+  },
+  "translation_ok_counts": {
+    "True": 2,
+    "None": 1
+  },
+  "translation_failure_topn": [],
+  "validation_failure_topn": [
+    {
+      "key": "synthetic_invalid",
+      "count": 1
+    }
+  ],
+  "sdk_rejected_count": 1,
+  "sdk_rejected_status_topn": [
+    {
+      "key": "400",
+      "count": 1
+    }
+  ],
+  "sdk_rejected_by_tool_topn": [
+    {
+      "key": "build",
+      "count": 1
+    }
+  ],
+  "llm_latency_ms": {
+    "count": 3,
+    "mean": 15072.916667,
+    "median": 120.5,
+    "p90": 45000.0,
+    "max": 45000.0
+  },
+  "llm_timeout_count": 1,
+  "llm_timeout_rate": 0.333333,
+  "llm_error_topn": [
+    {
+      "key": "LLMTimeout",
+      "count": 1
+    }
+  ],
+  "fallback_used_count": 0,
+  "cycle_summary": {
+    "records_with_intent": 2,
+    "records_without_intent": 1,
+    "submitted_ok_count": 1,
+    "idle_cycle_records": 1,
+    "idle_cycle_rate": 0.333333,
+    "zero_candidate_records": 0,
+    "router_zero_candidate_streak_max": 0
+  },
+  "missing_field_counts": {},
+  "notes": [
+    "missing fields are reported as unknown/0 and counted in missing_field_counts; nothing is fabricated",
+    "effect is the current-cycle observable result (submitted/sdk_rejected/unknown), not replay confirmation",
+    "this script is read-only for the input JSONL; only --out is written"
+  ]
+}

@@ -1,0 +1,76 @@
+{
+ "branch": {
+  "agent.py": {
+   "sha256": "aee1b9a3dc7b4d880772c5a28ce454bcf27672c759fd7d111cdc304d2a5969d9",
+   "size": 81659
+  },
+  "config.py": {
+   "sha256": "9edde3221ca53ae459aa189291a7981d226cf0e47c00c435588af80f209c7064",
+   "size": 15391
+  },
+  "llm_client.py": {
+   "sha256": "e0ef9eeabda4374788d35882618fd637061995239dbb5c6c9f5ab26ec0049a49",
+   "size": 8571
+  },
+  "prompt.py": {
+   "sha256": "de89e7fdff1d130b11bf9419d069413c16d15ba92ca4b138d9610290564f9f11",
+   "size": 53743
+  },
+  "strategy.py": {
+   "sha256": "71e09f42b2778144dd021890a5deb4a92e3fd855a9c5f13660a5fe69f258ee94",
+   "size": 122860
+  },
+  "tools.py": {
+   "sha256": "1dd8f09f73a46b1494c0c8542c724ed16d70098180829a34a89aec7c9bfe6df3",
+   "size": 18572
+  }
+ },
+ "branch_extra": {
+  "dify_adapter.py": {
+   "sha256": "cd94b5f5ff5ff64d020fb9bd126614038233c265dd051630f3ab2331eaa67999",
+   "size": 19645
+  },
+  "opening_plan.py": {
+   "sha256": "ef01fd3e5a58d33067573478c6f4bc0562174ab49f29ac0434dacd5d4575a961",
+   "size": 12411
+  },
+  "run_selfcheck.py": {
+   "sha256": "833330d5db10eeb02883e1d593cedd5e66f223f632ad616e53a8fda0bb32dba1",
+   "size": 173647
+  },
+  "skills/_shared/unit_classes.md": {
+   "sha256": "9fd0940100be86cbc8b19838e514b57926487ae74634e073cb4e6c7e6a237584",
+   "size": 821
+  }
+ },
+ "mainline": {
+  "agent.py": {
+   "sha256": "aee1b9a3dc7b4d880772c5a28ce454bcf27672c759fd7d111cdc304d2a5969d9",
+   "size": 81659
+  },
+  "config.py": {
+   "sha256": "762745bfcf656b8fe1d90f94dfd5d672930953805b555f3e6f45fcb122b9e18e",
+   "size": 19695
+  },
+  "llm_client.py": {
+   "sha256": "227d1552f6a2403a1f5f7fce98dc4a183070677a73c973e82735dc20a38fd79b",
+   "size": 42179
+  },
+  "prompt.py": {
+   "sha256": "3c9d2db1a4449928c3f0bc3cc5c03b6ab99e499ac119ff3b7f248c00627c8682",
+   "size": 54333
+  },
+  "strategy.py": {
+   "sha256": "71e09f42b2778144dd021890a5deb4a92e3fd855a9c5f13660a5fe69f258ee94",
+   "size": 122860
+  },
+  "tools.py": {
+   "sha256": "1dd8f09f73a46b1494c0c8542c724ed16d70098180829a34a89aec7c9bfe6df3",
+   "size": 18572
+  }
+ },
+ "new_files": {
+  "skills/_shared/mechanics_table.json": "absent_before"
+ },
+ "ts": "2026-12-16 22:14:26"
+}

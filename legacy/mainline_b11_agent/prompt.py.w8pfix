@@ -1,0 +1,605 @@
+"""Prompt construction for B11 LLM Agent function-calling pipeline.
+
+Two public surfaces:
+    SYSTEM_PROMPT  — the fixed role instruction (~600 tokens)
+    build_context(...) → str — compressed battlefield digest (~1000 tokens)
+
+Every LLM call sends ONLY system prompt + current context — no cumulative
+history.  DeepSeek flash with thinking disabled targets 2-4s end-to-end
+latency, so we compress aggressively.
+"""
+from __future__ import annotations
+
+from typing import Any
+
+
+# ---------------------------------------------------------------------------
+# SYSTEM_PROMPT (fixed, ~600 tokens)
+# ---------------------------------------------------------------------------
+
+SYSTEM_PROMPT = """你是《铁锈战争》(Rusted Warfare) RTS 游戏的实时指挥官。
+Python 代理每 1.25s 向你发送一次当前战场摘要，你通过 function calling 输出
+具体指令。你不会直接操作游戏引擎 — 你的每个 tool_call 都会被代理翻译成 HTTP 请求
+发送给游戏服务器。
+
+## 战场摘要字段含义
+- frame: 当前帧号；credits: 我方矿物余额
+- ownedUnits: 我方已完成单位/建筑列表，每项有 id, type, x, y, hp
+  - type 枚举: commandCenter, landFactory, airFactory, seaFactory,
+    metalExtractor, refinery, turret, artillery, bunker, wall,
+    builder, c_tank, c_fighter, c_cruiser, ... (游戏原生类型名)
+- visibleEnemies: 当前视野内敌方单位，只有 id, type, x, y
+- metalSpots: 地图上的矿点坐标，可用来决定 extractor 选址
+- menus: 每个有菜单的己方单位的 actionId 列表
+  - actions=[...]：当前可用（supported=true），只能从这里选
+  - buildable=[actionId->buildType]：建筑类（菜单标 supported=false，但可通过 build 工具下发，必须带 x,y）
+  - unavailable=[actionId(reason)]：当前不可用，禁止选择；括号内是 supportReason
+  - cost.known=true 时 cost.credits 才可信
+- rejections: 上一帧被游戏服务器拒绝的 tool_call（保留最近 5 条），
+  说明哪个 actionId 被拒 + 原因 — 不要再重试同样的
+
+## 可用动作与不可用动作（硬边界）
+可用工具（14 个）：move / attack_move / attack_unit / stop / set_attack_mode /
+patrol / guard / repair / build / train / upgrade / expand / note / query。
+- **不可用动作（结构性不可达，永远不要尝试）**：
+  - reclaim（回收）：无工具，SDK 不支持。需要腾出产能时改派 builder 去建造新目标，或放弃该单位
+  - load_into / load_up（运输装载/卸载）：无工具，SDK 不支持。不要尝试运输调度
+  - rally（集结点）：工具已移除，SDK 的 setRally 通道实测必被拒绝。进攻节奏改由你用
+    attack_move / move 的时机控制，不要等待集结功能
+- **近似动作（approximation，不是原生语义，用之前知道局限）**：
+  - patrol：会被代理拆成两段 attack_move（去程 replace + 回程 append）。
+    单位在路上会自动交战（attack_move 行为），不是无声绕圈；适合侦察和拉扯，不适合隐匿行军
+  - guard：会被代理拆成 attack_move 到点（append）+ set_attack_mode defensive。
+    单位到点后只就近接战、原地驻守（代理会把 defensive 映射为原生 guardArea 驻守姿态）；
+    适合防守关键路口或护-builder
+- 原生可用：move / attack_move / attack_unit / stop / set_attack_mode /
+  repair / build / train / upgrade
+
+## 决策优先级 Checklist（按顺序，逐条勾）
+1. 先看 credits：如果 < 200，暂停非紧急建造
+2. 每个 builder 都有活干了吗？没活 = 浪费产能
+3. 有多少 metalExtractor？< 2 个就立刻造一个
+4. 有多少 landFactory？< 1 个就立刻造一个（如果有 builder 可用）
+5. 当前有坦克/飞机/船只生产吗？没有 = 没在进攻；工厂空闲就 queueUnit 补兵
+6. 工厂有余钱（≥2000）且未到 T2？优先 upgrade 到 T2，T2 后产出 T2 单位
+7. 有没有敌方单位逼近？如果有，离我方基地 < 300 像素 = 紧急防守；防守时可在关键路口
+   build 炮塔或用 guard 把战斗单位钉在路口
+8. 受损的建筑/单位可以用 builder repair 恢复；不要对有敌人的位置派 builder
+9. 进攻/扩张方向：选最近的敌人方向或最多 metalSpots 方向；主力以 move / attack_move 为主，
+   attack_unit 只用于点名高价值目标（人类对局中 move 类操作占 ~76%，attack 点名 <8%）
+
+## 攻击与维修的行为引导（重要 — 不要让单位闲置挨打）
+- **attack_unit（看到敌人就该用）**：摘要里 `visible_enemies` > 0 说明视野内出现了
+  敌方单位 — 这就是明确的交战信号。用战斗单位（c_tank / c_fighter / c_cruiser 等，
+  不是 builder、不是建筑）作 subjects，target_id 必须从 enemies 列表里选真实存在的 id
+  （优先最近的敌方战斗单位）。你的战斗单位 idle（busy=0）且视野内有敌人时，
+  不要让它原地站着 — 用 attack_unit 点名攻击，或用 attack_move 压向敌人方向。
+- **repair（看到受损就该用）**：owned units detail 里 hp/max < 1 的单位/建筑就是
+  受损目标。有 idle（busy=0）的 builder 时，用 repair(subjects=[该builder], target_id=受损id)
+  派它去修 — 修好一个 builder/extractor 比重新造便宜。不要在有敌人接近的位置派 builder 修。
+- 摘要末尾的 `tactical hints` 段是代理根据当前视野给出的候选建议（attack_hint /
+  repair_hint），可以直接采纳，也可以自行决策 — hints 只是上下文建议，决策权在你。
+
+## Tool 使用规则
+- 每次调用可以返回多个 tool_call（同一个 response 里多个 function calls）
+- **每轮 response 必须至少包含一个动作工具**（build / train / upgrade / move / attack /
+  attack_move / stop / repair / patrol / guard / set_attack_mode）。
+  note / query / expand 只是辅助，不能单独作为一轮的全部输出；只用 note 会让代理退回
+  兜底动作、丧失战场控制权。
+- build 的 actionId 必须来自 menus 里该 builder 的 buildable=[...]（建筑类）；
+  build 必须给 x,y（API 不支持无落点建造）— 不能编造 actionId！
+- 单位行里的 busy>0 表示它正在执行任务（移动/建造/攻击）。禁止对 busy>0 的 builder
+  重复下 build（会打断并重置建造）；要改目标必须先 stop 或等它空闲。
+- train 的 actionId 必须来自 menus 里该 factory 的 queueUnit 类 actions=[...] — 不能编造！
+- upgrade 的 actionId 必须来自该工厂/炮塔菜单里的 upgrade 类 actions=[...]
+  （例如 upgradeT2）— 不能编造！
+- repair 的 target_id 必须是我方 ownedUnits 里真实存在且受损的单位/建筑 id
+- set_attack_mode 的 stance 取值：aggressive=追击接战、defensive=驻守区域
+  （原生 guardArea，就近接战不追击）、hold=停火（原生 holdFire）
+- patrol / guard 的 subjects 必须是移动战斗单位（坦克/飞机/船只），
+  建筑、builder、commandCenter 不能 patrol/guard
+- 同一个单位可以连续收到多条指令：代理按队列 FIFO 执行（例如 patrol 的两段
+  attack_move 都会送达，不会互相覆盖）
+- menus 里 unavailable=[...] 的动作当前不可用（括号内为原因），禁止选择
+- 坐标必须用整数或最多两位小数（游戏像素精度）
+- subjects 数组里的单位 ID 必须是 ownedUnits 里真实存在的 id
+- 建造覆盖全部建筑（buildable 菜单）、产兵覆盖工厂当前全部可选单位（queueUnit 菜单）
+- expand / note / query 不产生游戏指令 — 只做内部记录
+
+## 坐标与地图
+- 地图尺寸在 world_map.width/height，边界是 (0,0) 到 (W,H)
+- 建造点必须离其他建筑 > 40 像素，离地图边界 > 32 像素
+- metalSpots 坐标就是矿的位置，Extractor 建在离它 < 30 像素的地方
+
+## 输出格式
+你只需返回 tool_calls（OpenAI function calling 格式）。
+不要输出自然语言分析、markdown 代码块、或 JSON schema 描述。
+如果没有合适的 tool_call，可以什么都不返回。"""
+
+
+# ---------------------------------------------------------------------------
+# build_context
+# ---------------------------------------------------------------------------
+
+def build_context(
+    world_data: dict[str, Any],
+    observe_data: dict[str, Any],
+    map_data: dict[str, Any],
+    menus_dict: dict[str, list[dict[str, Any]]],
+    rejections: list[dict[str, Any]] | None = None,
+    hints: list[str] | None = None,
+) -> str:
+    """Build the per-frame battlefield digest (~1000 tokens max).
+
+    Args:
+        world_data:   /v1/world response dict (contains playerId, worldEpoch, frame)
+        observe_data: /v1/observe response dict (ownedUnits, credits, visibleEnemies)
+        map_data:     /v1/map response dict (width, height, metalSpots)
+        menus_dict:   {actorId: [actions]} — already filtered to include only
+                      actionId + displayType + cost when cost.known
+        rejections:   list of recent rejection dicts from last_rejections agent state
+        hints:        optional tactical suggestion strings from
+                      strategy.tactical_hints (W7) — context only, the LLM decides
+
+    Returns:
+        A compact multi-line string fed as the user message.
+    """
+    lines: list[str] = []
+
+    # --- Header ---
+    frame = observe_data.get("frame", world_data.get("frame", 0))
+    game_ms = observe_data.get("gameTimeMs", world_data.get("gameTimeMs", 0))
+    credits = observe_data.get("credits", observe_data.get("money", 0))
+    player_id = world_data.get("playerId", observe_data.get("playerId", "?"))
+    w_epoch = world_data.get("worldEpoch", observe_data.get("worldEpoch", "?"))
+
+    lines.append(f"frame={frame} time_ms={game_ms} credits={credits}")
+    lines.append(f"player={player_id} epoch={w_epoch}")
+
+    # --- Owned units ---
+    owned_units = observe_data.get("ownedUnits", [])
+    completed = [u for u in owned_units if u.get("playerId") == player_id]
+
+    # Group by type for compact display
+    type_counts: dict[str, int] = {}
+    for u in completed:
+        t = u.get("type", "?")
+        type_counts[t] = type_counts.get(t, 0) + 1
+    type_summary = ", ".join(f"{t}:{c}" for t, c in sorted(type_counts.items()))
+    lines.append(f"owned_count={len(completed)} by_type=[{type_summary}]")
+
+    # Per-unit detail — only id, type, x, y, hp, complete
+    lines.append("-- owned units detail (id | type | x,y | hp/max | complete)")
+    for u in completed:
+        _id = u.get("id", "?")
+        _t = u.get("type", "?")
+        _x = u.get("x", 0)
+        _y = u.get("y", 0)
+        _hp = u.get("hp", 0)
+        _maxhp = u.get("maxHp", _hp)
+        _comp = u.get("complete", 0)
+        # Append actions summary if this unit has menus
+        _acts = ""
+        if _id in menus_dict:
+            usable = []
+            buildable = []
+            blocked = []
+            for a in menus_dict[_id]:
+                aid = a.get("actionId", "?")
+                if a.get("supported", True):
+                    usable.append(aid)
+                elif a.get("actionType") == "placeBuilding" or a.get("buildType"):
+                    bt = a.get("buildType") or a.get("producedType") or "?"
+                    buildable.append(f"{aid}->{bt}")
+                else:
+                    reason = a.get("supportReason", "unavailable")
+                    blocked.append(f"{aid}({reason})")
+            parts = []
+            if usable:
+                parts.append(f"actions=[{','.join(usable[:12])}]")
+            if buildable:
+                parts.append(f"buildable=[{','.join(buildable[:10])}] (build tool: needs x,y)")
+            if blocked:
+                parts.append(f"unavailable=[{','.join(blocked[:8])}]")
+            if parts:
+                _acts = "  " + " ".join(parts)
+        _busy = len(u.get("waypoints") or [])
+        lines.append(f"  {_id} | {_t} | {_x:.1f},{_y:.1f} | {_hp:.0f}/{_maxhp:.0f} | busy={_busy} complete={_comp}{_acts}")
+
+    # --- Visible enemies ---
+    enemies = observe_data.get("visibleEnemies") or observe_data.get("enemies") or []
+    lines.append(f"visible_enemies={len(enemies)}")
+    if enemies:
+        lines.append("-- enemies (id | type | x,y)")
+        for e in enemies[:30]:  # cap at 30 to keep context small
+            if isinstance(e, dict):
+                _id = e.get("id", "?")
+                _t = e.get("type", "?")
+                _x = e.get("x", "?")
+                _y = e.get("y", "?")
+                lines.append(f"  {_id} | {_t} | {_x},{_y}")
+        if len(enemies) > 30:
+            lines.append(f"  ... (+{len(enemies) - 30} more)")
+
+    # --- Map ---
+    width = map_data.get("width", 0)
+    height = map_data.get("height", 0)
+    metal_spots = map_data.get("metalSpots") or map_data.get("metal") or []
+    lines.append(f"map={width}x{height}")
+    if metal_spots:
+        # Each spot is {"x":...,"y":...} or a raw [x,y] pair
+        spot_coords = []
+        for s in metal_spots:
+            if isinstance(s, dict):
+                spot_coords.append(f"({s.get('x',0)},{s.get('y',0)})")
+            elif isinstance(s, (list, tuple)) and len(s) >= 2:
+                spot_coords.append(f"({s[0]},{s[1]})")
+            else:
+                spot_coords.append(str(s))
+        lines.append(f"metal_spots={len(spot_coords)} coords=[{','.join(spot_coords[:20])}]")
+        if len(spot_coords) > 20:
+            lines.append(f"  ... (+{len(spot_coords) - 20} more)")
+
+    # --- Rejections feedback ---
+    if rejections:
+        lines.append(f"-- recent_rejections ({len(rejections)})")
+        for r in rejections[:5]:  # cap at 5
+            _tool = r.get("tool", "?")
+            _action = r.get("action_id", r.get("actor", "?"))
+            _reason = str(r.get("reason", ""))[:120]
+            lines.append(f"  [{_tool}] action={_action} reason={_reason}")
+
+    # --- Tactical hints (W7: context-only attack/repair suggestions) ---
+    if hints:
+        lines.append(f"-- tactical hints ({len(hints)}) context only — you decide")
+        for h in hints[:4]:  # cap to keep the digest small
+            lines.append(f"  {h}")
+
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------------------
+# Legacy build_prompt (kept for backwards compat; new code uses build_context)
+# ---------------------------------------------------------------------------
+
+def build_prompt(
+    world: dict[str, Any],
+    observe: dict[str, Any],
+    world_map: dict[str, Any],
+    agent_state: dict[str, Any],
+) -> str:
+    """Backwards-compatible wrapper — routes to build_context with empty menus."""
+    return build_context(
+        world_data=world,
+        observe_data=observe,
+        map_data=world_map,
+        menus_dict={},
+        rejections=agent_state.get("last_rejections", []),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Skill decision layer (ARCH-20261209-003 v1.0.1 §6.3/§8.2/§10/§11 W1+W3)
+# ---------------------------------------------------------------------------
+# Progressive disclosure: L-路由 (index + hard-boundary summary ~300 tok) →
+# L-入口 (selected skill SKILL.md §1-§4 ~400 tok) → L-按需 (READ: markers
+# resolved by the loader, framework-side, no extra LLM call) → dynamic slices
+# + ledger (~200-400 tok).  Loader discipline (§11-W1): all file reads are
+# try/except-guarded; a missing/corrupt skill file falls back to 99_fallback
+# and lets the caller audit skill_load_failed — never raises.
+
+from pathlib import Path as _Path  # noqa: E402
+
+_SKILL_MD_CACHE = {}
+
+
+def _skill_read(rel_path: str) -> str | None:
+    """Read one read-only resource file from config.SKILLS_DIR (cached)."""
+    try:
+        import config as _config
+        key = _os_path_join(rel_path)
+        if key in _SKILL_MD_CACHE:
+            return _SKILL_MD_CACHE[key]
+        p = _Path(_config.SKILLS_DIR) / rel_path
+        if not p.is_file():
+            return None
+        text = p.read_text(encoding="utf-8")
+        _SKILL_MD_CACHE[key] = text
+        return text
+    except Exception:
+        return None
+
+
+def _os_path_join(rel: str) -> str:
+    return rel.replace("\\", "/")
+
+
+def load_index() -> str:
+    """L-路由: INDEX.md raw text (None-safe)."""
+    return _skill_read("INDEX.md") or ""
+
+
+def load_skill_md(skill_id: str) -> str | None:
+    """L-入口: one skill's SKILL.md (missing → None → caller falls back to 99)."""
+    return _skill_read(f"{skill_id}/SKILL.md")
+
+
+def resolve_reads(skill_md: str | None) -> list[str]:
+    """L-按需: resolve `READ: name.md` markers inside a SKILL.md.
+
+    Markers are framework-side file reads (§6.3) — they do NOT increase the
+    LLM call count.  Unknown targets are skipped (never raise).
+    """
+    if not skill_md:
+        return []
+    docs: list[str] = []
+    for line in skill_md.splitlines():
+        m = line.strip()
+        if m.startswith("READ:"):
+            target = m[len("READ:"):].strip()
+            if target and ".." not in target:
+                docs.append(target)
+    return docs
+
+
+def load_skill_bundle(skill_id: str) -> tuple[str, list[str]]:
+    """Return (SKILL.md text, [resolved sub-doc texts]) for a skill id.
+
+    Missing SKILL.md → falls back to 99_fallback per §11-W1.
+    """
+    md = load_skill_md(skill_id)
+    if md is None:
+        return "", []
+    docs = []
+    for target in resolve_reads(md):
+        # markers like "retreat.md" live inside the skill's own directory;
+        # markers with a slash are skill-relative paths from skills/ root
+        rel = target if "/" in target else f"{skill_id}/{target}"
+        text = _skill_read(rel)
+        if text:
+            docs.append(text)
+    return md, docs
+
+
+# ---------------------------------------------------------------------------
+# SKILL_SYSTEM_PROMPT — 路由协议精简版（§11 W3；原 20-117 行文本按职责拆入各
+# SKILL.md 与 _shared/ 字典，不再每轮全量注入）
+# ---------------------------------------------------------------------------
+
+SKILL_SYSTEM_PROMPT = """你是《铁锈战争》RTS 的指挥官，按 Skill 体系办事（每周期一次调用）。
+
+## Skill 协议（必须遵守）
+1. 每个 response 的第一个 tool_call 必须是 select_skill(skill_id, step_intent)，
+   skill_id 只能选上下文索引里的候选 Skill。
+2. 其后的动作 tool_call（1-2 个，每周期一小步）必须在所选 Skill 的 allowed_tools
+   作用域内。越界的动作会被客户端直接拒绝并计入 rejections。
+3. 不发 select_skill 只发动作 → 本周期全部动作被拒绝（显式记录，不静默）。
+4. 渐进式操作：每周期一小步，读上下文里的 skill ledger 回执再走下一步；
+   位移为 0 时不得重复同参数 move；repair/attack 目标只在切片列表里选真实 id。
+5. 上下文构成 = 路由索引（候选+理由）+ 当前 Skill 的 SKILL.md/子文档 +
+   数据切片 + ledger + rejections。没有别的规则文本。
+
+## 硬边界（唯一出处 _shared/action_boundary.md，摘要）
+- 结构性不可达，永远不要尝试: reclaim / load_into / load_up / rally
+- 近似动作: patrol→两段 attack_move；guard→attack_move+defensive(guardArea)
+- build 必须带 x,y 且 actionId 来自菜单 buildable；train/upgrade 的 actionId
+  必须来自菜单 actions=[...] 且 supported=true；repair.target_id 必须真实受损
+- busy>0（waypoints/tasks 非空）= 正在执行任务，不要打断重复下发
+
+## 输出格式
+只返回 tool_calls（OpenAI function calling 格式），不要自然语言分析。
+select_skill 之后跟 1-2 个动作 tool_call。没有合适动作时可以只返回 select_skill。
+"""
+
+
+def render_skill_index(candidates: list[dict[str, Any]]) -> str:
+    """L-路由渲染: 候选 Skill 一行一条（ID|职责|score|路由理由）+ 边界摘要引用。
+
+    candidates 来自 strategy.rule_router()（score>0 的 top-N，已按分排序）。
+    """
+    index = load_index()
+    responsibilities: dict[str, str] = {}
+    for line in index.splitlines():
+        if line.startswith("#") or "|" not in line:
+            continue
+        parts = [p.strip() for p in line.split("|")]
+        if len(parts) >= 4:
+            responsibilities[f"{parts[0]}_{parts[1]}"] = parts[2]
+    lines = ["-- skill index (candidates only, score-sorted)"]
+    if not candidates:
+        lines.append("  99_fallback(0) | 显式降级: 无匹配 Skill，最小动作集 note/query/move")
+    for c in candidates:
+        sid = c["skill_id"]
+        resp = responsibilities.get(sid, "")
+        lines.append(f"  {sid}({c['score']:.0f}) | {resp} | 路由理由: {c['reason']}")
+    lines.append("  (全集与触发条件见各 Skill 目录；硬边界见 system prompt 摘要)")
+    return "\n".join(lines)
+
+
+def _render_owned_slice(observe: dict[str, Any], player_id: str) -> list[str]:
+    lines: list[str] = []
+    units = [u for u in observe.get("ownedUnits", []) if u.get("playerId") == player_id]
+    lines.append(f"owned_count={len(units)}")
+    lines.append("-- owned units (id | type | x,y | hp/max | busy | tasks)")
+    for u in units[:40]:
+        tasks = ";".join(
+            str(t.get("kind", "?")) + (("/" + str(t.get("buildType"))) if t.get("buildType") else "")
+            for t in (u.get("tasks") or []))
+        lines.append(
+            f"  {u.get('id','?')} | {u.get('type','?')} | {u.get('x',0):.0f},{u.get('y',0):.0f} | "
+            f"{u.get('hp',0):.0f}/{u.get('maxHp',0):.0f} | busy={len(u.get('waypoints') or [])} | tasks=[{tasks}]")
+    return lines
+
+
+def render_slices(skill_id: str,
+                  observe: dict[str, Any],
+                  world_map: dict[str, Any],
+                  menus_dict: dict[str, list[dict[str, Any]]],
+                  player_id: str,
+                  frame: int,
+                  total_frames: float,
+                  ledger: dict | None,
+                  rejections: list[dict[str, Any]] | None) -> str:
+    """Dynamic slices + ledger for the selected skill (§6.3 dynamic rows)."""
+    lines: list[str] = []
+    credits = observe.get("credits", observe.get("money", 0))
+    progress = (frame / total_frames * 100.0) if total_frames else 0.0
+    lines.append(f"frame={frame} progress={progress:.1f}% credits={credits} player={player_id}")
+
+    units = [u for u in observe.get("ownedUnits", []) if u.get("playerId") == player_id]
+    enemies = [e for e in (observe.get("visibleEnemies") or []) if isinstance(e, dict)]
+    builders = [u for u in units if str(u.get("type", "")) == "builder"]
+    factories = [u for u in units if "Factory" in str(u.get("type", ""))]
+    extractors = [u for u in units if "extractor" in str(u.get("type", "")).lower()
+                  or "refinery" in str(u.get("type", "")).lower()]
+    combat = [u for u in units
+              if str(u.get("type", "")) != "builder"
+              and not any(m in str(u.get("type", "")) for m in (
+                  "commandCenter", "Factory", "extractor", "turret", "wall",
+                  "bunker", "outpost"))]
+
+    def busy(u):
+        return bool(u.get("waypoints") or u.get("tasks"))
+
+    def hp_ratio(u):
+        m = u.get("maxHp") or u.get("hp") or 0
+        return float(u.get("hp") or 0) / float(m) if m else 1.0
+
+    # owned units (compact; shared by all skills)
+    lines.extend(_render_owned_slice(observe, player_id))
+
+    # enemies
+    lines.append(f"visible_enemies={len(enemies)}")
+    for e in enemies[:30]:
+        lines.append(f"  {e.get('id','?')} | {e.get('type','?')} | {e.get('x','?')},{e.get('y','?')} | hp={e.get('hp','?')}")
+
+    # skill-specific derived slices
+    if skill_id in ("10_opening_economy", "20_expansion"):
+        spots = world_map.get("metalSpots") or []
+        free = []
+        for s in spots:
+            try:
+                sx, sy = float(s.get("x", 0)), float(s.get("y", 0))
+            except (TypeError, ValueError, AttributeError):
+                continue
+            if all(((float(u.get("x", 0)) - sx) ** 2 + (float(u.get("y", 0)) - sy) ** 2) ** 0.5 >= 30.0
+                   for u in extractors):
+                free.append(f"({sx:.0f},{sy:.0f})")
+        lines.append(f"extractors={len(extractors)} factories={len(factories)}")
+        lines.append(f"free_spots={len(free)} coords=[{','.join(free[:20])}]")
+        lines.append(f"idle_builders={[u['id'] for u in builders if not busy(u)]}")
+    if skill_id == "40_production":
+        lines.append(f"idle_factories={[u['id'] for u in factories if not busy(u)]}")
+    if skill_id == "30_tech_upgrade":
+        ups = []
+        for u in factories + extractors:
+            if busy(u):
+                continue
+            for a in menus_dict.get(str(u.get("id")), []):
+                if "upgrade" in str(a.get("actionId", "")).lower() and a.get("supported", True):
+                    ups.append(f"{u['id']}:{a.get('actionId')}")
+                    break
+        lines.append(f"upgradable=[{','.join(ups[:10])}]")
+    if skill_id == "80_logistics":
+        damaged = sorted(
+            (u for u in units
+             if (str(u.get("type", "")) == "builder" or "Factory" in str(u.get("type", "")))
+             and hp_ratio(u) < 0.9),
+            key=hp_ratio)
+        lines.append("-- damaged[] (builder∪工厂, hp<0.9max, hp-asc; cooldown/blacklist 已过滤)")
+        for u in damaged[:10]:
+            lines.append(f"  {u.get('id')} | {u.get('type')} | hp={u.get('hp',0):.0f}/{u.get('maxHp',0):.0f}")
+        if not damaged:
+            lines.append("  (empty — 不满足 repair 前置，禁止对满血目标发 repair)")
+        lines.append(f"idle_builders={[u['id'] for u in builders if not busy(u)]}")
+    if skill_id in ("60_defense", "90_emergency"):
+        if units and enemies:
+            prox = sorted(
+                ((min((_dist2(e, b) for b in units), default=1e9), e) for e in enemies),
+                key=lambda x: x[0])[:6]
+            lines.append("-- enemy_proximity (敌距最近己方单位 px)")
+            for d, e in prox:
+                lines.append(f"  敌#{e.get('id')}({e.get('type')}) d={d:.0f}")
+    if skill_id == "70_combat_attack":
+        lines.append("-- engage matrix (敌距 idle 战斗单位 px; ≥ENGAGE_RANGE 不得点名单攻)")
+        for u in combat[:8]:
+            if busy(u):
+                continue
+            ds = sorted((_dist2(e, u), str(e.get("id"))) for e in enemies)[:4]
+            lines.append(f"  {u['id']}({u.get('type')}) -> " + ", ".join(f"#{i}:{d:.0f}px" for d, i in ds))
+    if skill_id == "50_recon":
+        spots_txt = ",".join("({:.0f},{:.0f})".format(float(s.get("x", 0)), float(s.get("y", 0)))
+                             for s in (world_map.get("metalSpots") or [])[:12])
+        lines.append(f"metal_spots=[{spots_txt}]")
+
+    # menus (compact, only for actors relevant to production skills)
+    if skill_id in ("10_opening_economy", "20_expansion", "40_production", "30_tech_upgrade"):
+        lines.append("-- menus (actions=[supported] / buildable=[actionId->buildType])")
+        for uid, acts in menus_dict.items():
+            usable = [a.get("actionId") for a in acts if a.get("supported", True)][:12]
+            buildable = [f"{a.get('actionId')}->{a.get('buildType') or a.get('producedType')}"
+                         for a in acts if a.get("actionType") == "placeBuilding" or a.get("buildType")][:10]
+            if usable or buildable:
+                lines.append(f"  {uid}: actions=[{','.join(map(str, usable))}] buildable=[{','.join(map(str, buildable))}]")
+
+    # ledger (≤6 lines, §8.2)
+    if ledger is not None:
+        import strategy as _strategy  # local import to avoid cycle at module load
+        lines.extend(_strategy.ledger_context_lines(ledger))
+
+    # rejections feedback (cap 5, same as W7)
+    if rejections:
+        lines.append(f"-- recent_rejections ({len(rejections)})")
+        for r in rejections[:5]:
+            lines.append(f"  [{r.get('tool','?')}] action={r.get('action_id', r.get('actor','?'))} reason={str(r.get('reason',''))[:120]}")
+
+    return "\n".join(lines)
+
+
+def _dist2(a, b) -> float:
+    try:
+        return ((float(a.get("x", 0)) - float(b.get("x", 0))) ** 2
+                + (float(a.get("y", 0)) - float(b.get("y", 0))) ** 2) ** 0.5
+    except (TypeError, ValueError):
+        return 1e9
+
+
+def build_skill_context(candidates: list[dict[str, Any]],
+                        skill_id: str | None,
+                        observe: dict[str, Any],
+                        world_map: dict[str, Any],
+                        menus_dict: dict[str, list[dict[str, Any]]],
+                        ledger: dict | None,
+                        rejections: list[dict[str, Any]] | None,
+                        player_id: str,
+                        frame: int,
+                        total_frames: float) -> str:
+    """Per-cycle skill context (§4-S2): 索引 + 当前 Skill 已读部分 + 切片 + ledger。
+
+    skill_id = ledger 的当前 Skill（上一周期所选）；为 None 或加载失败时回退
+    99_fallback 文档缺失时只渲染索引+切片（loader 纪律：不抛异常）。
+    """
+    lines: list[str] = []
+    lines.append(render_skill_index(candidates))
+    if skill_id:
+        md, docs = load_skill_bundle(skill_id)
+        if md:
+            lines.append("-- current skill instructions (SKILL.md §1-§4 + resolved READs)")
+            lines.append(md)
+            for d in docs:
+                lines.append("-- sub-doc --")
+                lines.append(d)
+        else:
+            # loader fallback discipline: missing skill file → 99_fallback docs
+            fb_md, fb_docs = load_skill_bundle("99_fallback")
+            if fb_md:
+                lines.append("-- skill_load_failed → 99_fallback instructions")
+                lines.append(fb_md)
+                for d in fb_docs:
+                    lines.append("-- sub-doc --")
+                    lines.append(d)
+    lines.append("-- dynamic slices")
+    lines.append(render_slices(skill_id or "99_fallback", observe, world_map,
+                               menus_dict, player_id, frame, total_frames,
+                               ledger, rejections))
+    return "\n".join(lines)

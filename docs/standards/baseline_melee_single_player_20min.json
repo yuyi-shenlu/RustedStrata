@@ -1,0 +1,1090 @@
+{
+ "standard_id": "STD-MELEE-SINGLE-PLAYER-20MIN",
+ "version": "1.0",
+ "date": "2026-12-18",
+ "source": "/root/rw/reply/replay/race/*.replay (29 complete games, dedup; 27 played past 20 min)",
+ "unit": "single player (= one team id in FFA), per minute from game start, frames/30fps, 1min=1800 frames",
+ "population": "active players only (>=1 command in that minute)",
+ "minutes": {
+  "1": {
+   "minute": 1,
+   "n_games_with_commands": 29,
+   "n_active_players": 317,
+   "commands": {
+    "mean": 19.83,
+    "median": 18,
+    "p10": 10.0,
+    "p25": 14.0,
+    "p75": 24.0,
+    "p90": 31.4,
+    "min": 1,
+    "max": 77,
+    "target_band": [
+     14.0,
+     24.0
+    ],
+    "pass_band": [
+     10.0,
+     31.4
+    ]
+   },
+   "per_player": {
+    "move": 9.95,
+    "build": 4.33,
+    "produce": 3.15,
+    "upgrade": 0.58,
+    "repair": 0.94,
+    "attack": 0.1,
+    "unknown": 0.42,
+    "loadInto": 0.15,
+    "attackMove": 0.09,
+    "reclaim": 0.04,
+    "patrol": 0.06,
+    "loadUp": 0.01,
+    "guard": 0.01
+   },
+   "share_pct": {
+    "move": 50.2,
+    "build": 21.8,
+    "produce": 15.9,
+    "upgrade": 2.9,
+    "repair": 4.8,
+    "attack": 0.5,
+    "unknown": 2.1,
+    "loadInto": 0.7,
+    "attackMove": 0.4,
+    "reclaim": 0.2,
+    "patrol": 0.3,
+    "loadUp": 0.0,
+    "guard": 0.0,
+    "_other": 3.9
+   }
+  },
+  "2": {
+   "minute": 2,
+   "n_games_with_commands": 29,
+   "n_active_players": 322,
+   "commands": {
+    "mean": 24.52,
+    "median": 22.0,
+    "p10": 10.0,
+    "p25": 16.0,
+    "p75": 31.0,
+    "p90": 41.9,
+    "min": 1,
+    "max": 74,
+    "target_band": [
+     16.0,
+     31.0
+    ],
+    "pass_band": [
+     10.0,
+     41.9
+    ]
+   },
+   "per_player": {
+    "move": 15.49,
+    "build": 4.02,
+    "produce": 1.77,
+    "upgrade": 1.07,
+    "repair": 0.54,
+    "attack": 0.47,
+    "unknown": 0.65,
+    "loadInto": 0.16,
+    "attackMove": 0.14,
+    "reclaim": 0.11,
+    "patrol": 0.08,
+    "loadUp": 0.03,
+    "guard": 0.01
+   },
+   "share_pct": {
+    "move": 63.2,
+    "build": 16.4,
+    "produce": 7.2,
+    "upgrade": 4.4,
+    "repair": 2.2,
+    "attack": 1.9,
+    "unknown": 2.6,
+    "loadInto": 0.6,
+    "attackMove": 0.6,
+    "reclaim": 0.4,
+    "patrol": 0.3,
+    "loadUp": 0.1,
+    "guard": 0.0,
+    "_other": 4.8
+   }
+  },
+  "3": {
+   "minute": 3,
+   "n_games_with_commands": 29,
+   "n_active_players": 317,
+   "commands": {
+    "mean": 26.69,
+    "median": 25,
+    "p10": 10.0,
+    "p25": 17.0,
+    "p75": 34.0,
+    "p90": 44.0,
+    "min": 1,
+    "max": 92,
+    "target_band": [
+     17.0,
+     34.0
+    ],
+    "pass_band": [
+     10.0,
+     44.0
+    ]
+   },
+   "per_player": {
+    "move": 16.79,
+    "build": 3.63,
+    "produce": 2.52,
+    "upgrade": 0.96,
+    "repair": 0.35,
+    "attack": 0.9,
+    "unknown": 0.78,
+    "loadInto": 0.26,
+    "attackMove": 0.2,
+    "reclaim": 0.15,
+    "patrol": 0.1,
+    "loadUp": 0.06,
+    "guard": 0.01
+   },
+   "share_pct": {
+    "move": 62.9,
+    "build": 13.6,
+    "produce": 9.4,
+    "upgrade": 3.6,
+    "repair": 1.3,
+    "attack": 3.4,
+    "unknown": 2.9,
+    "loadInto": 1.0,
+    "attackMove": 0.7,
+    "reclaim": 0.5,
+    "patrol": 0.4,
+    "loadUp": 0.2,
+    "guard": 0.0,
+    "_other": 5.8
+   }
+  },
+  "4": {
+   "minute": 4,
+   "n_games_with_commands": 29,
+   "n_active_players": 316,
+   "commands": {
+    "mean": 28.21,
+    "median": 25.0,
+    "p10": 12.0,
+    "p25": 19.0,
+    "p75": 36.0,
+    "p90": 46.5,
+    "min": 1,
+    "max": 93,
+    "target_band": [
+     19.0,
+     36.0
+    ],
+    "pass_band": [
+     12.0,
+     46.5
+    ]
+   },
+   "per_player": {
+    "move": 17.42,
+    "build": 3.27,
+    "produce": 2.72,
+    "upgrade": 1.35,
+    "repair": 0.37,
+    "attack": 1.28,
+    "unknown": 0.82,
+    "loadInto": 0.2,
+    "attackMove": 0.39,
+    "reclaim": 0.13,
+    "patrol": 0.2,
+    "loadUp": 0.04,
+    "guard": 0.03
+   },
+   "share_pct": {
+    "move": 61.8,
+    "build": 11.6,
+    "produce": 9.6,
+    "upgrade": 4.8,
+    "repair": 1.3,
+    "attack": 4.5,
+    "unknown": 2.9,
+    "loadInto": 0.7,
+    "attackMove": 1.4,
+    "reclaim": 0.5,
+    "patrol": 0.7,
+    "loadUp": 0.1,
+    "guard": 0.1,
+    "_other": 6.4
+   }
+  },
+  "5": {
+   "minute": 5,
+   "n_games_with_commands": 29,
+   "n_active_players": 321,
+   "commands": {
+    "mean": 28.77,
+    "median": 27,
+    "p10": 11.0,
+    "p25": 18.0,
+    "p75": 37.0,
+    "p90": 49.0,
+    "min": 1,
+    "max": 104,
+    "target_band": [
+     18.0,
+     37.0
+    ],
+    "pass_band": [
+     11.0,
+     49.0
+    ]
+   },
+   "per_player": {
+    "move": 17.55,
+    "build": 3.44,
+    "produce": 2.85,
+    "upgrade": 1.26,
+    "repair": 0.24,
+    "attack": 1.56,
+    "unknown": 0.69,
+    "loadInto": 0.17,
+    "attackMove": 0.47,
+    "reclaim": 0.11,
+    "patrol": 0.33,
+    "loadUp": 0.05,
+    "guard": 0.04
+   },
+   "share_pct": {
+    "move": 61.0,
+    "build": 12.0,
+    "produce": 9.9,
+    "upgrade": 4.4,
+    "repair": 0.8,
+    "attack": 5.4,
+    "unknown": 2.4,
+    "loadInto": 0.6,
+    "attackMove": 1.6,
+    "reclaim": 0.4,
+    "patrol": 1.1,
+    "loadUp": 0.2,
+    "guard": 0.1,
+    "_other": 6.4
+   }
+  },
+  "6": {
+   "minute": 6,
+   "n_games_with_commands": 29,
+   "n_active_players": 309,
+   "commands": {
+    "mean": 29.17,
+    "median": 25,
+    "p10": 12.0,
+    "p25": 17.0,
+    "p75": 39.0,
+    "p90": 52.0,
+    "min": 1,
+    "max": 92,
+    "target_band": [
+     17.0,
+     39.0
+    ],
+    "pass_band": [
+     12.0,
+     52.0
+    ]
+   },
+   "per_player": {
+    "move": 18.01,
+    "build": 3.03,
+    "produce": 2.69,
+    "upgrade": 1.28,
+    "repair": 0.21,
+    "attack": 1.97,
+    "unknown": 0.63,
+    "loadInto": 0.14,
+    "attackMove": 0.67,
+    "reclaim": 0.06,
+    "patrol": 0.39,
+    "loadUp": 0.04,
+    "guard": 0.07
+   },
+   "share_pct": {
+    "move": 61.7,
+    "build": 10.4,
+    "produce": 9.2,
+    "upgrade": 4.4,
+    "repair": 0.7,
+    "attack": 6.8,
+    "unknown": 2.2,
+    "loadInto": 0.5,
+    "attackMove": 2.3,
+    "reclaim": 0.2,
+    "patrol": 1.3,
+    "loadUp": 0.1,
+    "guard": 0.2,
+    "_other": 6.8
+   }
+  },
+  "7": {
+   "minute": 7,
+   "n_games_with_commands": 28,
+   "n_active_players": 288,
+   "commands": {
+    "mean": 29.13,
+    "median": 27.0,
+    "p10": 10.7,
+    "p25": 18.0,
+    "p75": 37.0,
+    "p90": 48.0,
+    "min": 1,
+    "max": 131,
+    "target_band": [
+     18.0,
+     37.0
+    ],
+    "pass_band": [
+     10.7,
+     48.0
+    ]
+   },
+   "per_player": {
+    "move": 17.94,
+    "build": 2.97,
+    "produce": 3.1,
+    "upgrade": 1.18,
+    "repair": 0.27,
+    "attack": 1.62,
+    "unknown": 0.56,
+    "loadInto": 0.11,
+    "attackMove": 0.66,
+    "reclaim": 0.12,
+    "patrol": 0.52,
+    "loadUp": 0.02,
+    "guard": 0.06
+   },
+   "share_pct": {
+    "move": 61.6,
+    "build": 10.2,
+    "produce": 10.6,
+    "upgrade": 4.1,
+    "repair": 0.9,
+    "attack": 5.6,
+    "unknown": 1.9,
+    "loadInto": 0.4,
+    "attackMove": 2.3,
+    "reclaim": 0.4,
+    "patrol": 1.8,
+    "loadUp": 0.1,
+    "guard": 0.2,
+    "_other": 7.0
+   }
+  },
+  "8": {
+   "minute": 8,
+   "n_games_with_commands": 28,
+   "n_active_players": 283,
+   "commands": {
+    "mean": 29.87,
+    "median": 27,
+    "p10": 10.0,
+    "p25": 18.0,
+    "p75": 38.0,
+    "p90": 49.6,
+    "min": 1,
+    "max": 100,
+    "target_band": [
+     18.0,
+     38.0
+    ],
+    "pass_band": [
+     10.0,
+     49.6
+    ]
+   },
+   "per_player": {
+    "move": 17.77,
+    "build": 3.34,
+    "produce": 2.9,
+    "upgrade": 1.33,
+    "repair": 0.23,
+    "attack": 1.87,
+    "unknown": 0.6,
+    "loadInto": 0.16,
+    "attackMove": 0.8,
+    "reclaim": 0.1,
+    "patrol": 0.65,
+    "loadUp": 0.02,
+    "guard": 0.11
+   },
+   "share_pct": {
+    "move": 59.5,
+    "build": 11.2,
+    "produce": 9.7,
+    "upgrade": 4.4,
+    "repair": 0.8,
+    "attack": 6.3,
+    "unknown": 2.0,
+    "loadInto": 0.5,
+    "attackMove": 2.7,
+    "reclaim": 0.3,
+    "patrol": 2.2,
+    "loadUp": 0.1,
+    "guard": 0.4,
+    "_other": 8.1
+   }
+  },
+  "9": {
+   "minute": 9,
+   "n_games_with_commands": 28,
+   "n_active_players": 276,
+   "commands": {
+    "mean": 29.62,
+    "median": 26.0,
+    "p10": 11.0,
+    "p25": 17.0,
+    "p75": 40.0,
+    "p90": 50.0,
+    "min": 1,
+    "max": 135,
+    "target_band": [
+     17.0,
+     40.0
+    ],
+    "pass_band": [
+     11.0,
+     50.0
+    ]
+   },
+   "per_player": {
+    "move": 17.75,
+    "build": 3.21,
+    "produce": 3.05,
+    "upgrade": 1.34,
+    "repair": 0.33,
+    "attack": 1.83,
+    "unknown": 0.51,
+    "loadInto": 0.19,
+    "attackMove": 0.83,
+    "reclaim": 0.11,
+    "patrol": 0.37,
+    "loadUp": 0.01,
+    "guard": 0.07
+   },
+   "share_pct": {
+    "move": 59.9,
+    "build": 10.8,
+    "produce": 10.3,
+    "upgrade": 4.5,
+    "repair": 1.1,
+    "attack": 6.2,
+    "unknown": 1.7,
+    "loadInto": 0.6,
+    "attackMove": 2.8,
+    "reclaim": 0.4,
+    "patrol": 1.2,
+    "loadUp": 0.0,
+    "guard": 0.2,
+    "_other": 7.1
+   }
+  },
+  "10": {
+   "minute": 10,
+   "n_games_with_commands": 28,
+   "n_active_players": 281,
+   "commands": {
+    "mean": 27.93,
+    "median": 27,
+    "p10": 8.0,
+    "p25": 17.0,
+    "p75": 36.0,
+    "p90": 49.0,
+    "min": 1,
+    "max": 103,
+    "target_band": [
+     17.0,
+     36.0
+    ],
+    "pass_band": [
+     8.0,
+     49.0
+    ]
+   },
+   "per_player": {
+    "move": 16.12,
+    "build": 3.47,
+    "produce": 2.6,
+    "upgrade": 1.41,
+    "repair": 0.31,
+    "attack": 1.68,
+    "unknown": 0.56,
+    "loadInto": 0.14,
+    "attackMove": 0.91,
+    "reclaim": 0.12,
+    "patrol": 0.51,
+    "loadUp": 0.01,
+    "guard": 0.07
+   },
+   "share_pct": {
+    "move": 57.7,
+    "build": 12.4,
+    "produce": 9.3,
+    "upgrade": 5.1,
+    "repair": 1.1,
+    "attack": 6.0,
+    "unknown": 2.0,
+    "loadInto": 0.5,
+    "attackMove": 3.3,
+    "reclaim": 0.4,
+    "patrol": 1.8,
+    "loadUp": 0.1,
+    "guard": 0.3,
+    "_other": 8.3
+   }
+  },
+  "11": {
+   "minute": 11,
+   "n_games_with_commands": 28,
+   "n_active_players": 269,
+   "commands": {
+    "mean": 27.94,
+    "median": 24,
+    "p10": 8.0,
+    "p25": 16.0,
+    "p75": 37.0,
+    "p90": 49.0,
+    "min": 1,
+    "max": 119,
+    "target_band": [
+     16.0,
+     37.0
+    ],
+    "pass_band": [
+     8.0,
+     49.0
+    ]
+   },
+   "per_player": {
+    "move": 15.63,
+    "build": 4.0,
+    "produce": 2.82,
+    "upgrade": 1.38,
+    "repair": 0.19,
+    "attack": 1.51,
+    "unknown": 0.69,
+    "loadInto": 0.13,
+    "attackMove": 0.6,
+    "reclaim": 0.13,
+    "patrol": 0.7,
+    "loadUp": 0.03,
+    "guard": 0.14
+   },
+   "share_pct": {
+    "move": 55.9,
+    "build": 14.3,
+    "produce": 10.1,
+    "upgrade": 4.9,
+    "repair": 0.7,
+    "attack": 5.4,
+    "unknown": 2.5,
+    "loadInto": 0.5,
+    "attackMove": 2.1,
+    "reclaim": 0.5,
+    "patrol": 2.5,
+    "loadUp": 0.1,
+    "guard": 0.5,
+    "_other": 8.6
+   }
+  },
+  "12": {
+   "minute": 12,
+   "n_games_with_commands": 28,
+   "n_active_players": 263,
+   "commands": {
+    "mean": 26.49,
+    "median": 22,
+    "p10": 7.2,
+    "p25": 15.0,
+    "p75": 35.5,
+    "p90": 46.8,
+    "min": 1,
+    "max": 126,
+    "target_band": [
+     15.0,
+     35.5
+    ],
+    "pass_band": [
+     7.2,
+     46.8
+    ]
+   },
+   "per_player": {
+    "move": 15.66,
+    "build": 3.18,
+    "produce": 2.44,
+    "upgrade": 1.45,
+    "repair": 0.32,
+    "attack": 0.95,
+    "unknown": 0.55,
+    "loadInto": 0.1,
+    "attackMove": 0.84,
+    "reclaim": 0.06,
+    "patrol": 0.86,
+    "loadUp": 0.01,
+    "guard": 0.07
+   },
+   "share_pct": {
+    "move": 59.1,
+    "build": 12.0,
+    "produce": 9.2,
+    "upgrade": 5.5,
+    "repair": 1.2,
+    "attack": 3.6,
+    "unknown": 2.1,
+    "loadInto": 0.4,
+    "attackMove": 3.2,
+    "reclaim": 0.2,
+    "patrol": 3.3,
+    "loadUp": 0.0,
+    "guard": 0.3,
+    "_other": 9.4
+   }
+  },
+  "13": {
+   "minute": 13,
+   "n_games_with_commands": 28,
+   "n_active_players": 253,
+   "commands": {
+    "mean": 25.04,
+    "median": 23,
+    "p10": 7.0,
+    "p25": 13.0,
+    "p75": 34.0,
+    "p90": 42.0,
+    "min": 1,
+    "max": 131,
+    "target_band": [
+     13.0,
+     34.0
+    ],
+    "pass_band": [
+     7.0,
+     42.0
+    ]
+   },
+   "per_player": {
+    "move": 13.74,
+    "build": 4.02,
+    "produce": 2.43,
+    "upgrade": 1.34,
+    "repair": 0.21,
+    "attack": 1.04,
+    "unknown": 0.55,
+    "loadInto": 0.1,
+    "attackMove": 0.71,
+    "reclaim": 0.13,
+    "patrol": 0.66,
+    "loadUp": 0.03,
+    "guard": 0.08
+   },
+   "share_pct": {
+    "move": 54.9,
+    "build": 16.1,
+    "produce": 9.7,
+    "upgrade": 5.4,
+    "repair": 0.8,
+    "attack": 4.1,
+    "unknown": 2.2,
+    "loadInto": 0.4,
+    "attackMove": 2.8,
+    "reclaim": 0.5,
+    "patrol": 2.6,
+    "loadUp": 0.1,
+    "guard": 0.3,
+    "_other": 9.0
+   }
+  },
+  "14": {
+   "minute": 14,
+   "n_games_with_commands": 28,
+   "n_active_players": 239,
+   "commands": {
+    "mean": 26.04,
+    "median": 24,
+    "p10": 6.8,
+    "p25": 15.5,
+    "p75": 34.0,
+    "p90": 47.0,
+    "min": 1,
+    "max": 91,
+    "target_band": [
+     15.5,
+     34.0
+    ],
+    "pass_band": [
+     6.8,
+     47.0
+    ]
+   },
+   "per_player": {
+    "move": 14.73,
+    "build": 3.67,
+    "produce": 2.58,
+    "upgrade": 1.27,
+    "repair": 0.31,
+    "attack": 1.13,
+    "unknown": 0.64,
+    "loadInto": 0.14,
+    "attackMove": 0.7,
+    "reclaim": 0.15,
+    "patrol": 0.62,
+    "loadUp": 0.0,
+    "guard": 0.11
+   },
+   "share_pct": {
+    "move": 56.6,
+    "build": 14.1,
+    "produce": 9.9,
+    "upgrade": 4.9,
+    "repair": 1.2,
+    "attack": 4.3,
+    "unknown": 2.5,
+    "loadInto": 0.5,
+    "attackMove": 2.7,
+    "reclaim": 0.6,
+    "patrol": 2.4,
+    "loadUp": 0.0,
+    "guard": 0.4,
+    "_other": 9.1
+   }
+  },
+  "15": {
+   "minute": 15,
+   "n_games_with_commands": 28,
+   "n_active_players": 233,
+   "commands": {
+    "mean": 24.4,
+    "median": 23,
+    "p10": 6.0,
+    "p25": 13.0,
+    "p75": 33.0,
+    "p90": 44.0,
+    "min": 1,
+    "max": 87,
+    "target_band": [
+     13.0,
+     33.0
+    ],
+    "pass_band": [
+     6.0,
+     44.0
+    ]
+   },
+   "per_player": {
+    "move": 13.22,
+    "build": 3.9,
+    "produce": 2.65,
+    "upgrade": 1.48,
+    "repair": 0.19,
+    "attack": 0.83,
+    "unknown": 0.63,
+    "loadInto": 0.1,
+    "attackMove": 0.34,
+    "reclaim": 0.16,
+    "patrol": 0.73,
+    "loadUp": 0.02,
+    "guard": 0.15
+   },
+   "share_pct": {
+    "move": 54.2,
+    "build": 16.0,
+    "produce": 10.9,
+    "upgrade": 6.1,
+    "repair": 0.8,
+    "attack": 3.4,
+    "unknown": 2.6,
+    "loadInto": 0.4,
+    "attackMove": 1.4,
+    "reclaim": 0.7,
+    "patrol": 3.0,
+    "loadUp": 0.1,
+    "guard": 0.6,
+    "_other": 8.7
+   }
+  },
+  "16": {
+   "minute": 16,
+   "n_games_with_commands": 27,
+   "n_active_players": 225,
+   "commands": {
+    "mean": 25.5,
+    "median": 22,
+    "p10": 6.4,
+    "p25": 14.0,
+    "p75": 34.0,
+    "p90": 47.0,
+    "min": 1,
+    "max": 109,
+    "target_band": [
+     14.0,
+     34.0
+    ],
+    "pass_band": [
+     6.4,
+     47.0
+    ]
+   },
+   "per_player": {
+    "move": 14.28,
+    "build": 3.84,
+    "produce": 2.83,
+    "upgrade": 1.11,
+    "repair": 0.24,
+    "attack": 1.09,
+    "unknown": 0.53,
+    "loadInto": 0.2,
+    "attackMove": 0.36,
+    "reclaim": 0.09,
+    "patrol": 0.67,
+    "loadUp": 0.02,
+    "guard": 0.23
+   },
+   "share_pct": {
+    "move": 56.0,
+    "build": 15.0,
+    "produce": 11.1,
+    "upgrade": 4.4,
+    "repair": 1.0,
+    "attack": 4.3,
+    "unknown": 2.1,
+    "loadInto": 0.8,
+    "attackMove": 1.4,
+    "reclaim": 0.4,
+    "patrol": 2.6,
+    "loadUp": 0.1,
+    "guard": 0.9,
+    "_other": 8.3
+   }
+  },
+  "17": {
+   "minute": 17,
+   "n_games_with_commands": 27,
+   "n_active_players": 220,
+   "commands": {
+    "mean": 25.15,
+    "median": 23.0,
+    "p10": 8.0,
+    "p25": 12.0,
+    "p75": 34.0,
+    "p90": 46.2,
+    "min": 1,
+    "max": 95,
+    "target_band": [
+     12.0,
+     34.0
+    ],
+    "pass_band": [
+     8.0,
+     46.2
+    ]
+   },
+   "per_player": {
+    "move": 13.51,
+    "build": 4.22,
+    "produce": 2.78,
+    "upgrade": 1.05,
+    "repair": 0.23,
+    "attack": 1.19,
+    "unknown": 0.5,
+    "loadInto": 0.14,
+    "attackMove": 0.34,
+    "reclaim": 0.14,
+    "patrol": 0.91,
+    "loadUp": 0.02,
+    "guard": 0.11
+   },
+   "share_pct": {
+    "move": 53.7,
+    "build": 16.8,
+    "produce": 11.1,
+    "upgrade": 4.2,
+    "repair": 0.9,
+    "attack": 4.7,
+    "unknown": 2.0,
+    "loadInto": 0.6,
+    "attackMove": 1.3,
+    "reclaim": 0.6,
+    "patrol": 3.6,
+    "loadUp": 0.1,
+    "guard": 0.4,
+    "_other": 8.6
+   }
+  },
+  "18": {
+   "minute": 18,
+   "n_games_with_commands": 27,
+   "n_active_players": 217,
+   "commands": {
+    "mean": 27.09,
+    "median": 23,
+    "p10": 7.0,
+    "p25": 13.0,
+    "p75": 34.0,
+    "p90": 52.0,
+    "min": 1,
+    "max": 106,
+    "target_band": [
+     13.0,
+     34.0
+    ],
+    "pass_band": [
+     7.0,
+     52.0
+    ]
+   },
+   "per_player": {
+    "move": 15.47,
+    "build": 3.99,
+    "produce": 2.71,
+    "upgrade": 1.09,
+    "repair": 0.22,
+    "attack": 1.13,
+    "unknown": 0.63,
+    "loadInto": 0.14,
+    "attackMove": 0.48,
+    "reclaim": 0.21,
+    "patrol": 0.89,
+    "loadUp": 0.01,
+    "guard": 0.11
+   },
+   "share_pct": {
+    "move": 57.1,
+    "build": 14.7,
+    "produce": 10.0,
+    "upgrade": 4.0,
+    "repair": 0.8,
+    "attack": 4.2,
+    "unknown": 2.3,
+    "loadInto": 0.5,
+    "attackMove": 1.8,
+    "reclaim": 0.8,
+    "patrol": 3.3,
+    "loadUp": 0.0,
+    "guard": 0.4,
+    "_other": 9.1
+   }
+  },
+  "19": {
+   "minute": 19,
+   "n_games_with_commands": 27,
+   "n_active_players": 215,
+   "commands": {
+    "mean": 26.82,
+    "median": 24,
+    "p10": 7.4,
+    "p25": 12.0,
+    "p75": 37.0,
+    "p90": 50.0,
+    "min": 1,
+    "max": 96,
+    "target_band": [
+     12.0,
+     37.0
+    ],
+    "pass_band": [
+     7.4,
+     50.0
+    ]
+   },
+   "per_player": {
+    "move": 14.45,
+    "build": 4.28,
+    "produce": 2.95,
+    "upgrade": 1.11,
+    "repair": 0.17,
+    "attack": 1.21,
+    "unknown": 0.65,
+    "loadInto": 0.11,
+    "attackMove": 0.89,
+    "reclaim": 0.2,
+    "patrol": 0.72,
+    "loadUp": 0.02,
+    "guard": 0.07
+   },
+   "share_pct": {
+    "move": 53.9,
+    "build": 16.0,
+    "produce": 11.0,
+    "upgrade": 4.1,
+    "repair": 0.6,
+    "attack": 4.5,
+    "unknown": 2.4,
+    "loadInto": 0.4,
+    "attackMove": 3.3,
+    "reclaim": 0.7,
+    "patrol": 2.7,
+    "loadUp": 0.1,
+    "guard": 0.2,
+    "_other": 9.9
+   }
+  },
+  "20": {
+   "minute": 20,
+   "n_games_with_commands": 27,
+   "n_active_players": 204,
+   "commands": {
+    "mean": 25.85,
+    "median": 23.0,
+    "p10": 6.0,
+    "p25": 14.0,
+    "p75": 35.0,
+    "p90": 44.7,
+    "min": 1,
+    "max": 158,
+    "target_band": [
+     14.0,
+     35.0
+    ],
+    "pass_band": [
+     6.0,
+     44.7
+    ]
+   },
+   "per_player": {
+    "move": 14.12,
+    "build": 4.31,
+    "produce": 2.77,
+    "upgrade": 0.95,
+    "repair": 0.15,
+    "attack": 0.96,
+    "unknown": 0.74,
+    "loadInto": 0.1,
+    "attackMove": 0.62,
+    "reclaim": 0.14,
+    "patrol": 0.88,
+    "loadUp": 0.05,
+    "guard": 0.06
+   },
+   "share_pct": {
+    "move": 54.6,
+    "build": 16.7,
+    "produce": 10.7,
+    "upgrade": 3.7,
+    "repair": 0.6,
+    "attack": 3.7,
+    "unknown": 2.9,
+    "loadInto": 0.4,
+    "attackMove": 2.4,
+    "reclaim": 0.5,
+    "patrol": 3.4,
+    "loadUp": 0.2,
+    "guard": 0.2,
+    "_other": 10.0
+   }
+  }
+ }
+}

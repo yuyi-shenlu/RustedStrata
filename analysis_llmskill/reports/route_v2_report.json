@@ -1,0 +1,485 @@
+{
+  "schema": "route-eval/1",
+  "dataset": {
+    "agent_dir": "/root/rw/b11_hybrid_dify/code/b11_agent",
+    "candidate_method": "skill tool scope union upper-bound proxy (read-only branch strategy.route_candidates + tools.SKILL_TOOL_SCOPES)",
+    "upper_bound": true,
+    "dataset_dir": "/root/rw/pairs_v2",
+    "obs_path": "/root/rw/pairs_v2/observations.jsonl",
+    "act_path": "/root/rw/pairs_v2/actions.jsonl",
+    "obs_size_bytes": 3442193012,
+    "act_size_bytes": 504771454
+  },
+  "sampling": {
+    "obs_sampled": 5000,
+    "actions_matched": 9084,
+    "actions_unmatched_key": 0,
+    "actions_note": "",
+    "windows": 25,
+    "max_obs": 5000,
+    "action_lines_scanned": 1121265,
+    "actions_truncated": false
+  },
+  "opening_stratum_definition": "progress < 0.10 OR extractors_n < 2 (progress=min(tick/TOTAL_FRAMES,1), TOTAL_FRAMES=225000.0)",
+  "opening_stratum_share": 0.9384,
+  "opening_10_candidate_rate": 1.0,
+  "non_opening_10_candidate_rate": 0.0,
+  "overall_10_candidate_rate": 0.9384,
+  "opening_obs_n": 4692,
+  "non_opening_obs_n": 308,
+  "candidate_count_mean": 3.6924,
+  "candidate_count_mean_extended": 3.8302,
+  "empty_candidate_rate": 0.0002,
+  "route_errors": 0,
+  "route_error_samples": [],
+  "M1_strict_action_coverage": 0.852268,
+  "M2_full_action_coverage": 0.970057,
+  "M3_strict_build_attack": 0.900098,
+  "M1_strict_action_coverage_counts": {
+    "covered": 7742,
+    "total": 9084
+  },
+  "M2_full_action_coverage_counts": {
+    "covered": 8812,
+    "total": 9084
+  },
+  "M3_strict_build_attack_counts": {
+    "covered": 919,
+    "total": 1021
+  },
+  "repair_coverage_legacy": 0.265823,
+  "repair_coverage_extended": 0.493671,
+  "repair_coverage_counts": {
+    "legacy_covered": 21,
+    "extended_covered": 39,
+    "total": 79
+  },
+  "logistics80_candidate_rate_legacy": 0.2558,
+  "logistics80_candidate_rate_extended": 0.3936,
+  "logistics80_candidate_rate_delta_pp": 13.78,
+  "candidate_skill_counts_legacy": {
+    "60_defense": 4210,
+    "70_combat_attack": 4019,
+    "10_opening_economy": 4692,
+    "40_production": 3997,
+    "90_emergency": 261,
+    "80_logistics": 1279,
+    "20_expansion": 4
+  },
+  "candidate_skill_counts_extended": {
+    "60_defense": 4210,
+    "70_combat_attack": 4019,
+    "10_opening_economy": 4692,
+    "40_production": 3997,
+    "90_emergency": 261,
+    "80_logistics": 1968,
+    "20_expansion": 4
+  },
+  "damaged_type_histogram": {
+    "c_tank": {
+      "count": 9898,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "scout": {
+      "count": 1799,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "builder": {
+      "count": 1334,
+      "tokens": {
+        "matched_legacy": [
+          "builder"
+        ],
+        "matched_extended": [
+          "builder"
+        ],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "c_turret_t1": {
+      "count": 964,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [
+          "turret"
+        ],
+        "lowercase_turret_matches": true,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "extractorT1": {
+      "count": 674,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [
+          "extractor"
+        ],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "mechGun": {
+      "count": 523,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "heavyTank": {
+      "count": 322,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "plasmaTank": {
+      "count": 269,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "c_interceptor": {
+      "count": 204,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "c_mammothTank": {
+      "count": 143,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "heavyInterceptor": {
+      "count": 129,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "landFactory": {
+      "count": 67,
+      "tokens": {
+        "matched_legacy": [
+          "landFactory"
+        ],
+        "matched_extended": [
+          "landFactory"
+        ],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "gunShip": {
+      "count": 63,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "hoverTank": {
+      "count": 62,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "lightGunship": {
+      "count": 45,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "hovercraft": {
+      "count": 34,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "c_helicopter": {
+      "count": 29,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "commandCenter": {
+      "count": 16,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [
+          "commandCenter"
+        ],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "c_artillery": {
+      "count": 14,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "c_antiAirTurret": {
+      "count": 6,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [
+          "Turret"
+        ],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": true
+      }
+    },
+    "mechFactory": {
+      "count": 5,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "c_turret_t2_gun": {
+      "count": 3,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [
+          "turret"
+        ],
+        "lowercase_turret_matches": true,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "battleShip": {
+      "count": 2,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": false
+      }
+    },
+    "fabricatorT1": {
+      "count": 1,
+      "tokens": {
+        "matched_legacy": [],
+        "matched_extended": [],
+        "lowercase_turret_matches": false,
+        "uppercase_Turret_matches": false
+      }
+    }
+  },
+  "repair_domain_tokens": {
+    "legacy": [
+      "builder",
+      "landFactory",
+      "airFactory",
+      "seaFactory"
+    ],
+    "extended": [
+      "builder",
+      "landFactory",
+      "airFactory",
+      "seaFactory",
+      "extractor",
+      "refinery",
+      "commandCenter",
+      "turret",
+      "Turret"
+    ]
+  },
+  "repair_domain_mode_default": "legacy",
+  "extractors_n_histogram": {
+    "1": 2112,
+    "0": 218,
+    "2": 1902,
+    "3": 768
+  },
+  "extractors_n_missing_rate": 0.0,
+  "extractors_n_zero_rate": 0.0436,
+  "hysteresis_backfill_max_cycles": 3,
+  "per_action_type_coverage": {
+    "move": {
+      "total": 6889,
+      "strict_covered": 6083,
+      "full_covered": 6882,
+      "ext_covered": 6889,
+      "strict_coverage": 0.883002,
+      "full_coverage": 0.998984,
+      "ext_coverage": 1.0
+    },
+    "attack_move": {
+      "total": 184,
+      "strict_covered": 171,
+      "full_covered": 171,
+      "ext_covered": 171,
+      "strict_coverage": 0.929348,
+      "full_coverage": 0.929348,
+      "ext_coverage": 0.929348
+    },
+    "build": {
+      "total": 242,
+      "strict_covered": 144,
+      "full_covered": 241,
+      "ext_covered": 241,
+      "strict_coverage": 0.595041,
+      "full_coverage": 0.995868,
+      "ext_coverage": 0.995868
+    },
+    "unknown": {
+      "total": 55,
+      "strict_covered": 0,
+      "full_covered": 0,
+      "ext_covered": 0,
+      "strict_coverage": 0.0,
+      "full_coverage": 0.0,
+      "ext_coverage": 0.0
+    },
+    "produce": {
+      "total": 684,
+      "strict_covered": 500,
+      "full_covered": 674,
+      "ext_covered": 674,
+      "strict_coverage": 0.730994,
+      "full_coverage": 0.98538,
+      "ext_coverage": 0.98538
+    },
+    "repair": {
+      "total": 79,
+      "strict_covered": 21,
+      "full_covered": 21,
+      "ext_covered": 39,
+      "strict_coverage": 0.265823,
+      "full_coverage": 0.265823,
+      "ext_coverage": 0.493671
+    },
+    "attack": {
+      "total": 779,
+      "strict_covered": 775,
+      "full_covered": 775,
+      "ext_covered": 775,
+      "strict_coverage": 0.994865,
+      "full_coverage": 0.994865,
+      "ext_coverage": 0.994865
+    },
+    "patrol": {
+      "total": 68,
+      "strict_covered": 0,
+      "full_covered": 0,
+      "ext_covered": 0,
+      "strict_coverage": 0.0,
+      "full_coverage": 0.0,
+      "ext_coverage": 0.0
+    },
+    "guard": {
+      "total": 48,
+      "strict_covered": 48,
+      "full_covered": 48,
+      "ext_covered": 48,
+      "strict_coverage": 1.0,
+      "full_coverage": 1.0,
+      "ext_coverage": 1.0
+    },
+    "load_into": {
+      "total": 2,
+      "strict_covered": 0,
+      "full_covered": 0,
+      "ext_covered": 0,
+      "strict_coverage": 0.0,
+      "full_coverage": 0.0,
+      "ext_coverage": 0.0
+    },
+    "upgrade": {
+      "total": 8,
+      "strict_covered": 0,
+      "full_covered": 0,
+      "ext_covered": 0,
+      "strict_coverage": 0.0,
+      "full_coverage": 0.0,
+      "ext_coverage": 0.0
+    },
+    "reclaim": {
+      "total": 46,
+      "strict_covered": 0,
+      "full_covered": 0,
+      "ext_covered": 0,
+      "strict_coverage": 0.0,
+      "full_coverage": 0.0,
+      "ext_coverage": 0.0
+    }
+  },
+  "baseline": {
+    "M1_strict_action_coverage": 0.852268,
+    "M2_full_action_coverage": 0.972039,
+    "M3_strict_build_attack": 0.900098
+  },
+  "gate": {
+    "opening_10_candidate_rate_eq_1": true,
+    "non_opening_10_candidate_rate_eq_0": true,
+    "empty_candidate_rate_le_1pct": true,
+    "M1_strict_action_coverage_ge_baseline_minus_0_5pp": true,
+    "M2_full_action_coverage_ge_baseline_minus_0_5pp": true,
+    "M3_strict_build_attack_ge_baseline_minus_0_5pp": true
+  },
+  "gate_pass": true,
+  "verdict": "GO",
+  "repair_switch_gate": {
+    "repair_extended_ge_legacy": true,
+    "logistics80_increase_le_10pp": false
+  },
+  "repair_switch_recommended": false,
+  "repair_switch_note": "repair extended remains OFF (default legacy); switching requires repair coverage improvement AND 80_logistics candidate-rate increase <= 10pp AND separate human approval",
+  "caveats": [
+    "candidate action types are an UPPER-BOUND PROXY: union of SKILL_TOOL_SCOPES for candidate skills, not strict executable commands/parameters",
+    "pairs_v2 lacks runtime menus/world_map.metalSpots/waypoints/tasks; route triggers are approximated (30_tech/50_recon may be under-triggered, 60/70/40 may be over-triggered)",
+    "per-observation evaluation uses a fresh ledger (stateless); runtime hysteresis backfill exception is capped at 3 cycles (not simulated as a continuous stream)",
+    "extractors_n uses case-sensitive substring match against _EXTRACTOR_MARKS (['extractor', 'refinery']) on own_units[].type",
+    "repair extended is a data-switch offline comparison only; default remains legacy; switching requires separate approval",
+    "M1 excludes 10_opening_economy unconditionally (P5 strict baseline); M2 uses the D3 new trigger candidates; M3 is build+attack strict excluding 10",
+    "small lowercase 'turret' token does not match 'c_antiAirTurret'; extended uses explicit 'Turret' token (verified via damaged_type_histogram)",
+    "actions are joined by (game_id, obs.index) with max_actions cap; unmatched keys are reported separately"
+  ],
+  "elapsed_s": 6.029
+}

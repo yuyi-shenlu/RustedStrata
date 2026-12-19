@@ -1,0 +1,15 @@
+{
+  "note": "post T-20261219-001/002 state",
+  "files": {
+    "agent.py": "7fa79c345198ad1d85bd2700663f68f08b1226574046a096d74d86a12d88e017",
+    "prompt.py": "12d74a62a327976e397c225d04f82686859bc54af11ff06f2b104a0263056889",
+    "config.py": "b83a60316a0b4963eac549b8d7fe47d49e882b1a63a90fd44c8eca969ae1ddd7",
+    "tools.py": "4aa247a9fce6e9a61af1aebccab89b65b5adc00ab3d775325d65e738582b3064",
+    "strategy.py": "f4ce031f0cd70a113821787feb80b4931703d6dc723446a4ecad4da74f517ec1",
+    "roles/economy_commander.md": "f3b59dc722e43bd27ae1d5a1c542711cc4ed3808f582adbc93437db6c34e4f39",
+    "roles/military_commander.md": "bcefab29ffe2ef5c0b41f6e5351cb5c2bde32ad31d366afed7851e2c98b96c09",
+    "run_selfcheck.py": "8e12ebd4b0888a1ef0bb64634c02050a4c092b2e5456c3e28d09a782b1150624",
+    "llm_client.py": "c5144d3d66561a2f23765eeabf4bea3addb9de99dbdd60c6b6f5ec5c57e8a180",
+    "test_schedule_args.py": "5d242903ab0044468937e5e4d6d95f0be2792a9e5ec22f1b35db44c1412d4bc8"
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "games": [
+    {
+      "game": "pv2_小岛 (1867)_pid0",
+      "start": 0,
+      "end": 908
+    },
+    {
+      "game": "pv2_小岛 (32)_pid1",
+      "start": 908,
+      "end": 1108
+    },
+    {
+      "game": "pv2_小岛 (923)_pid1",
+      "start": 1108,
+      "end": 1168
+    }
+  ],
+  "n_rows": 1168,
+  "model_sha256": "35f03e6cf69e83d4f314568a15302f7e244cadc010f608f0c22f4836bc1697b8",
+  "feature_version": "sdk-v2-temporal-609d/1"
+}

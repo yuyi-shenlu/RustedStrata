@@ -1,0 +1,8 @@
+# 建筑优先表（L3：duel/melee 回放建筑分布取证）
+version: 1.1.0（1.1.0 duel 序更新：工厂T2/引火塔/贵价流水编入出口序，ARCH-20261210-005 §5-⑥）
+| 模式 | 优先序列 | 依据 |
+|---|---|---|
+| duel | landFactory → extractor×3 → **工厂T2(110，E8)** → 少量引火塔（对拼期条件性，E3）→ 贵价流水（T2 解锁后，E2）→ 矿机T2（仅无空矿，E4） | 胜者更早造厂；mammoth 294/294 购买先有 110（L3）；塔事件 34-39% 前压（条件性非主力）；landFactory T2 升级率 45-55% |
+| melee | antiAirTurret → airFactory 四件套 → extractor×3 → landFactory → **E1 工厂无限扩张（主出口强化）** | 防空塔第一建筑 19.6%；四件套实测；DF 幸存率随塔频率/产能单调爬升（L3，E1 主出口证据登记） |
+证据等级: L3（回放时间线建筑序列统计，非原版 AI 逆向）。melee 工厂上限参数化（E1_MELEE_FACTORY_CAP）
+待 melee 任务定标（ARCH §4.5 登记项，本版不改 expand_ready 语义）。

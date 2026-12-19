@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:pc115:postmatch:1",
+  "title": "Sealed PC1.15 organizer postmatch data",
+  "type": "object",
+  "required": ["schema", "matchId", "gameId", "attemptId", "visibility", "releasedAfterSeal", "result", "game", "players", "provenance"],
+  "properties": {
+    "schema": {"const": "pc115-postmatch/1"},
+    "visibility": {"const": "ORGANIZER_PRIVATE_POSTMATCH"},
+    "releasedAfterSeal": {"const": true},
+    "matchId": {"type": "string"},
+    "gameId": {"type": "string"},
+    "attemptId": {"type": "string"},
+    "result": {
+      "type": "object", "required": ["terminalReason", "naturalWinner", "certainty", "winnerAuthority", "formalRanking"],
+      "properties": {
+        "terminalReason": {"type": "string"}, "naturalWinner": {"type": ["string", "null"]},
+        "certainty": {"$ref": "#/$defs/certainty"},
+        "winnerAuthority": {"const": "original_complementary_live_terminal_not_force_or_credits"},
+        "formalRanking": {"const": false}
+      }
+    },
+    "players": {"type": "array", "minItems": 2, "maxItems": 2, "items": {
+      "type": "object", "required": ["entrant", "slot", "entrySHA256", "timeline", "events", "commands", "final", "productionQueueTimeline"],
+      "properties": {
+        "entrant": {"type": "string"}, "slot": {"enum": [0, 1]}, "entrySHA256": {"$ref": "#/$defs/sha"},
+        "timeline": {"type": "array", "items": {"type": "object", "required": ["frame", "gameTimeMs", "credits", "aliveByType", "completeByType", "units", "certainty"],
+          "properties": {"frame": {"type": "integer"}, "gameTimeMs": {"type": "integer"}, "credits": {"type": "number"}, "certainty": {"const": "CONFIRMED"}}}},
+        "events": {"type": "array", "items": {"type": "object", "required": ["kind", "certainty", "fromMs", "toMs"], "properties": {"certainty": {"$ref": "#/$defs/certainty"}}}}
+      }
+    }},
+    "game": {"type": "object", "required": ["frame", "gameTimeMs", "seed", "determinism", "synchronization", "replays", "failure", "agentExits"], "properties": {"determinism": {"const": "UNKNOWN"}}},
+    "provenance": {"type": "object", "required": ["sealPath", "sealSHA256", "sourceSHA256", "extractorSHA256", "evidenceLevel", "interpretation"], "properties": {"sealSHA256": {"$ref": "#/$defs/sha"}}}
+  },
+  "$defs": {"certainty": {"enum": ["CONFIRMED", "INFERRED", "UNKNOWN"]}, "sha": {"type": "string", "pattern": "^[a-f0-9]{64}$"}}
+}

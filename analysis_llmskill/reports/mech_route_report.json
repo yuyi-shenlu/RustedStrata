@@ -1,0 +1,245 @@
+{
+  "schema": "mech-route-eval/1",
+  "dataset": {
+    "agent_dir": "/root/rw/b11_hybrid_dify/code/b11_agent",
+    "candidate_method": "skill tool scope union upper-bound proxy (read-only branch strategy.route_candidates + tools.SKILL_TOOL_SCOPES)",
+    "upper_bound": true,
+    "dataset_dir": "/root/rw/pairs_v2",
+    "obs_path": "/root/rw/pairs_v2/observations.jsonl",
+    "act_path": "/root/rw/pairs_v2/actions.jsonl",
+    "obs_size_bytes": 3442193012,
+    "act_size_bytes": 504771454
+  },
+  "sampling": {
+    "obs_sampled": 5000,
+    "actions_matched": 9084,
+    "actions_note": "",
+    "opening_obs_n": 4692,
+    "non_opening_obs_n": 308,
+    "opening_stratum_share": 0.9384,
+    "opening_stratum_definition": "progress < 0.10 OR extractors_n < 2 (progress=min(tick/TOTAL_FRAMES,1), TOTAL_FRAMES=225000.0)",
+    "extractors_n_marks": [
+      "extractor",
+      "refinery"
+    ],
+    "windows": 25,
+    "max_obs": 5000,
+    "action_lines_scanned": 1121265,
+    "actions_truncated": false
+  },
+  "mech_table": {
+    "status": "ok",
+    "reason": "",
+    "schema": "mechanics-table/1",
+    "generator_version": "1.0.1",
+    "units": 132,
+    "aliases": 63,
+    "aliases_mapped": 61,
+    "aliases_unmapped": 2,
+    "size_bytes": 168905,
+    "sha256": "e0a170c4e7d012e92d98aabafa816a491337d93c1d98a1a192607eb4d1e1a194",
+    "coverage_present": {
+      "movement_type": 112,
+      "can_attack_air": 112,
+      "fog_of_war_sight_range": 112,
+      "max_attack_range": 106,
+      "is_fixed_firing": 22,
+      "limiting_min_range": 0,
+      "armour": 0,
+      "transport_can_unload": 2,
+      "footprint": 32
+    }
+  },
+  "switch": {
+    "mode_data": "off",
+    "mode_startup": "off",
+    "data_status": "data",
+    "active_at_start": false,
+    "runtime_flag": "strategy._MECH_ROUTE_MODE_ACTIVE via set_mech_route_active",
+    "toggle_control": {
+      "probe_off_has_60_defense": false,
+      "probe_active_has_60_defense": true,
+      "probe_restored_equals_off": true
+    },
+    "toggle_control_ok": true
+  },
+  "coverage": {
+    "obs_with_enemy_air_rate": 0.1072,
+    "obs_own_aa_available_rate": 0.6552,
+    "own_mech_coverage_ok_rate": 0.8806,
+    "own_known_unit_sample_share": 0.703612,
+    "enemy_known_unit_sample_share": 0.996589,
+    "alias_unmapped_rate": 0.004777,
+    "own_unit_samples": 76265,
+    "own_known_unit_samples": 53661,
+    "enemy_unit_samples": 24627,
+    "type_samples_total": 100892,
+    "own_coverage_ratio_mean": 0.648156,
+    "atom_trigger_counts": {
+      "mech_route_enabled": 5000,
+      "enemy_air_exact_present": 536,
+      "own_aa_exact_present": 3276,
+      "own_mech_coverage_ok": 4403,
+      "enemy_air_unanswered": 128,
+      "mech_defense_air_branch": 128
+    },
+    "atom_trigger_rates": {
+      "mech_route_enabled": 1.0,
+      "enemy_air_exact_present": 0.1072,
+      "own_aa_exact_present": 0.6552,
+      "own_mech_coverage_ok": 0.8806,
+      "enemy_air_unanswered": 0.0256,
+      "mech_defense_air_branch": 0.0256
+    },
+    "obs_branch_true_n": 128,
+    "obs_branch_added_60_defense_candidate_n": 0,
+    "obs_branch_already_60_defense_candidate_n": 128,
+    "note": "atom trigger rates are evaluated under active runtime flag; coverage applies to mechanics_table v1.0.1 (pedia-only 20 units null)"
+  },
+  "routing_off": {
+    "M1_strict_action_coverage": 0.852268,
+    "M2_full_action_coverage": 0.970057,
+    "M3_strict_build_attack": 0.900098,
+    "M1_counts": {
+      "covered": 7742,
+      "total": 9084
+    },
+    "M2_counts": {
+      "covered": 8812,
+      "total": 9084
+    },
+    "M3_counts": {
+      "covered": 919,
+      "total": 1021
+    },
+    "actions_matched": 9084,
+    "empty_candidate_rate": 0.0002,
+    "empty_candidate_n": 1,
+    "route_errors": 0,
+    "opening_10_candidate_rate": 1.0,
+    "non_opening_10_candidate_rate": 0.0,
+    "overall_10_candidate_rate": 0.9384,
+    "opening_10_candidate_n": 4692,
+    "non_opening_10_candidate_n": 0,
+    "candidate_skill_counts": {
+      "60_defense": 4210,
+      "70_combat_attack": 4019,
+      "10_opening_economy": 4692,
+      "40_production": 3997,
+      "90_emergency": 261,
+      "80_logistics": 1279,
+      "20_expansion": 4
+    },
+    "candidate_skill_rate": {
+      "60_defense": 0.842,
+      "70_combat_attack": 0.8038,
+      "10_opening_economy": 0.9384,
+      "40_production": 0.7994,
+      "90_emergency": 0.0522,
+      "80_logistics": 0.2558,
+      "20_expansion": 0.0008
+    }
+  },
+  "routing_active": {
+    "M1_strict_action_coverage": 0.852268,
+    "M2_full_action_coverage": 0.970057,
+    "M3_strict_build_attack": 0.900098,
+    "M1_counts": {
+      "covered": 7742,
+      "total": 9084
+    },
+    "M2_counts": {
+      "covered": 8812,
+      "total": 9084
+    },
+    "M3_counts": {
+      "covered": 919,
+      "total": 1021
+    },
+    "actions_matched": 9084,
+    "empty_candidate_rate": 0.0002,
+    "empty_candidate_n": 1,
+    "route_errors": 0,
+    "opening_10_candidate_rate": 1.0,
+    "non_opening_10_candidate_rate": 0.0,
+    "overall_10_candidate_rate": 0.9384,
+    "opening_10_candidate_n": 4692,
+    "non_opening_10_candidate_n": 0,
+    "candidate_skill_counts": {
+      "60_defense": 4210,
+      "70_combat_attack": 4019,
+      "10_opening_economy": 4692,
+      "40_production": 3997,
+      "90_emergency": 261,
+      "80_logistics": 1279,
+      "20_expansion": 4
+    },
+    "candidate_skill_rate": {
+      "60_defense": 0.842,
+      "70_combat_attack": 0.8038,
+      "10_opening_economy": 0.9384,
+      "40_production": 0.7994,
+      "90_emergency": 0.0522,
+      "80_logistics": 0.2558,
+      "20_expansion": 0.0008
+    }
+  },
+  "deltas": {
+    "M1_delta_pp": 0.0,
+    "M2_delta_pp": 0.0,
+    "M3_delta_pp": 0.0,
+    "empty_candidate_rate_delta_pp": 0.0,
+    "60_defense_candidate_rate_delta_pp": 0.0,
+    "60_defense_candidate_count_delta": 0
+  },
+  "gates": {
+    "toggle_control_ok": true,
+    "mode_off_matches_d3_baseline": true,
+    "mode_off_candidate_counts_match_d3": true,
+    "m1_m2_m3_drop_le_0p5pp": true,
+    "empty_le_1pct": true,
+    "defense_delta_le_10pp": true,
+    "opening10_unchanged": true,
+    "route_errors_zero": true
+  },
+  "baselines": {
+    "d3_baseline": {
+      "M1_strict_action_coverage": 0.852268,
+      "M2_full_action_coverage": 0.970057,
+      "M3_strict_build_attack": 0.900098,
+      "empty_candidate_rate": 0.0002,
+      "opening_10_candidate_rate": 1.0,
+      "non_opening_10_candidate_rate": 0.0,
+      "candidate_skill_counts": {
+        "60_defense": 4210,
+        "70_combat_attack": 4019,
+        "40_production": 3997,
+        "10_opening_economy": 4692,
+        "80_logistics": 1279,
+        "90_emergency": 261,
+        "20_expansion": 4,
+        "30_tech_upgrade": 0,
+        "50_recon": 0
+      }
+    },
+    "baseline_tolerance": 1e-05,
+    "thresholds": {
+      "m1_m2_m3_drop_le_pp": 0.5,
+      "empty_le_pct": 1.0,
+      "defense_delta_le_pp": 10.0
+    }
+  },
+  "verdict": "GO_ACTIVE_ELIGIBLE",
+  "route_errors": 0,
+  "route_error_samples": [],
+  "caveats": [
+    "candidate action types are an UPPER-BOUND PROXY: union of SKILL_TOOL_SCOPES for candidate skills, not strict executable commands/parameters",
+    "pairs_v2 lacks runtime menus/world_map.metalSpots/waypoints/tasks; route triggers are approximated (30_tech/50_recon may be under-triggered, 60/70/40 may be over-triggered)",
+    "per-observation evaluation uses a fresh ledger (stateless); hysteresis backfill is not simulated as a continuous stream",
+    "pedia-only 20 units in mechanics_table v1.0.1 are all-null; own_mech_coverage_ok gates the branch but unknown units are never treated as 'no AA'",
+    "no branch runtime logs exist; these are offline replay proxies, NOT LLM skill selection / win-rate evidence",
+    "mode is toggled in-process via strategy.set_mech_route_active and restored in finally; data file stays _MECH_ROUTE_MODE: off",
+    "verdict GO_ACTIVE_ELIGIBLE only means offline gates pass; enabling active requires separate human approval (D4-2)"
+  ],
+  "elapsed_s": 6.627
+}

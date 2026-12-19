@@ -1,0 +1,69 @@
+{
+  "app_id": "89aba5a8-eaf4-4be8-b409-29347037e3b1",
+  "url": "https://chaowei.shenlu.help:8081/console/app/89aba5a8-eaf4-4be8-b409-29347037e3b1",
+  "results": [
+    {
+      "id": "V1_authoritative_land",
+      "meta": {
+        "land_reachable": true,
+        "map_type": "skirmish"
+      },
+      "expect_kind": "land",
+      "status": "succeeded",
+      "error": null,
+      "map_kind": "land",
+      "map_evidence": "L2-到达性权威",
+      "map_authoritative": "true",
+      "map_warn_count": "1",
+      "chosen_skill": "20_expansion",
+      "raw_tail": "\":8,\"created_by\":{\"id\":\"3e322fc1-2f39-44ee-9653-ecbf0f622443\",\"name\":\"shenlu\",\"email\":\"1540399522@qq.com\"},\"created_at\":1797218885,\"finished_at\":1797218906,\"exceptions_count\":0,\"files\":[]}}\n\n\nHTTP=200"
+    },
+    {
+      "id": "V2_authoritative_sea",
+      "meta": {
+        "land_reachable": false
+      },
+      "expect_kind": "sea",
+      "status": "succeeded",
+      "error": null,
+      "map_kind": "sea",
+      "map_evidence": "L2-到达性权威",
+      "map_authoritative": "true",
+      "map_warn_count": "0",
+      "chosen_skill": "20_expansion",
+      "raw_tail": "\":8,\"created_by\":{\"id\":\"3e322fc1-2f39-44ee-9653-ecbf0f622443\",\"name\":\"shenlu\",\"email\":\"1540399522@qq.com\"},\"created_at\":1797218907,\"finished_at\":1797218939,\"exceptions_count\":0,\"files\":[]}}\n\n\nHTTP=200"
+    },
+    {
+      "id": "V3_water_not_sea",
+      "meta": {
+        "water_tiles": 400,
+        "connected_components": 6,
+        "map_type": "skirmish"
+      },
+      "expect_kind": "land",
+      "status": "succeeded",
+      "error": null,
+      "map_kind": "land",
+      "map_evidence": "L1-缺省落陆图",
+      "map_authoritative": "false",
+      "map_warn_count": "4",
+      "chosen_skill": "20_expansion",
+      "raw_tail": "\":8,\"created_by\":{\"id\":\"3e322fc1-2f39-44ee-9653-ecbf0f622443\",\"name\":\"shenlu\",\"email\":\"1540399522@qq.com\"},\"created_at\":1797218939,\"finished_at\":1797218954,\"exceptions_count\":0,\"files\":[]}}\n\n\nHTTP=200"
+    },
+    {
+      "id": "V4_name_land",
+      "meta": {
+        "name": "铁锈战争混战联赛：30p湖陆图"
+      },
+      "expect_kind": "land",
+      "status": "succeeded",
+      "error": null,
+      "map_kind": "land",
+      "map_evidence": "L1-地图名信号",
+      "map_authoritative": "false",
+      "map_warn_count": "0",
+      "chosen_skill": "20_expansion",
+      "raw_tail": "\":8,\"created_by\":{\"id\":\"3e322fc1-2f39-44ee-9653-ecbf0f622443\",\"name\":\"shenlu\",\"email\":\"1540399522@qq.com\"},\"created_at\":1797218954,\"finished_at\":1797218979,\"exceptions_count\":0,\"files\":[]}}\n\n\nHTTP=200"
+    }
+  ]
+}

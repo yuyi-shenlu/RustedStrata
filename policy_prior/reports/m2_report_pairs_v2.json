@@ -1,0 +1,1835 @@
+{
+  "schema": "policy-prior-m2-report/1",
+  "dataset": {
+    "dataset_dir": "/root/rw/pairs_v2",
+    "selection": "explicit_dataset_dir",
+    "obs_path": "/root/rw/pairs_v2/observations.jsonl",
+    "act_path": "/root/rw/pairs_v2/actions.jsonl",
+    "obs_size_bytes": 3442193012,
+    "act_size_bytes": 504771454,
+    "obs_sha256": "1750dde153554c78e679472258048e124b889335fd15a6ac51776c523da187cd",
+    "act_sha256": "850f0a9a97107b41b502f9bec0295a4a008b96c97f9a27ae04b2944bbffe84a6"
+  },
+  "sampling": {
+    "windows": 25,
+    "max_obs": 5000,
+    "obs_sampled": 5000,
+    "action_lines_scanned": 1121265,
+    "actions_matched": 9084,
+    "actions_truncated": false,
+    "actions_note": "",
+    "sample_seconds": 0.64,
+    "action_scan_seconds": 1.662,
+    "note": "window sampling reads only small windows of observations; actions are scanned read-only raw and only matched records are parsed; nothing is copied"
+  },
+  "policy_prior_context": {
+    "status": "ok",
+    "reasons": [],
+    "schema_path": "/root/rw/b11_hybrid_dify/policy_prior/feature_schema.json",
+    "mechanics_path": "/root/rw/b11_hybrid_dify/code/b11_agent/skills/_shared/mechanics_table.json",
+    "mechanics_table_schema": "mechanics-table/1",
+    "mechanics_sha256": "e0a170c4e7d012e92d98aabafa816a491337d93c1d98a1a192607eb4d1e1a194",
+    "mechanics_generator_version": "1.0.1",
+    "alias_version": "unit-aliases/1",
+    "alias_version_sha256": "f488bd873e73780967f6d7a882ae8ae24c7459064e7de5f36a3cf11b16fef1e3",
+    "counts": {
+      "units": 132,
+      "aliases": 63
+    }
+  },
+  "required_obs_fields": {
+    "overall_missing": 0,
+    "overall_checks": 887136,
+    "overall_missing_rate": 0.0,
+    "per_field": {
+      "map.tiles_h": {
+        "missing": 0,
+        "total": 5000,
+        "missing_rate": 0.0
+      },
+      "map.tiles_w": {
+        "missing": 0,
+        "total": 5000,
+        "missing_rate": 0.0
+      },
+      "self.expense": {
+        "missing": 0,
+        "total": 5000,
+        "missing_rate": 0.0
+      },
+      "self.funds": {
+        "missing": 0,
+        "total": 5000,
+        "missing_rate": 0.0
+      },
+      "self.income": {
+        "missing": 0,
+        "total": 5000,
+        "missing_rate": 0.0
+      },
+      "top.ally_units": {
+        "missing": 0,
+        "total": 5000,
+        "missing_rate": 0.0
+      },
+      "top.counts": {
+        "missing": 0,
+        "total": 5000,
+        "missing_rate": 0.0
+      },
+      "top.enemy_units": {
+        "missing": 0,
+        "total": 5000,
+        "missing_rate": 0.0
+      },
+      "top.game_id": {
+        "missing": 0,
+        "total": 5000,
+        "missing_rate": 0.0
+      },
+      "top.map": {
+        "missing": 0,
+        "total": 5000,
+        "missing_rate": 0.0
+      },
+      "top.obs_index": {
+        "missing": 0,
+        "total": 5000,
+        "missing_rate": 0.0
+      },
+      "top.own_units": {
+        "missing": 0,
+        "total": 5000,
+        "missing_rate": 0.0
+      },
+      "top.schema_version": {
+        "missing": 0,
+        "total": 5000,
+        "missing_rate": 0.0
+      },
+      "top.self": {
+        "missing": 0,
+        "total": 5000,
+        "missing_rate": 0.0
+      },
+      "top.tick": {
+        "missing": 0,
+        "total": 5000,
+        "missing_rate": 0.0
+      },
+      "top.trainable": {
+        "missing": 0,
+        "total": 5000,
+        "missing_rate": 0.0
+      },
+      "unit.bld": {
+        "missing": 0,
+        "total": 100892,
+        "missing_rate": 0.0
+      },
+      "unit.hp": {
+        "missing": 0,
+        "total": 100892,
+        "missing_rate": 0.0
+      },
+      "unit.hp_frac": {
+        "missing": 0,
+        "total": 100892,
+        "missing_rate": 0.0
+      },
+      "unit.id": {
+        "missing": 0,
+        "total": 100892,
+        "missing_rate": 0.0
+      },
+      "unit.max_hp": {
+        "missing": 0,
+        "total": 100892,
+        "missing_rate": 0.0
+      },
+      "unit.type": {
+        "missing": 0,
+        "total": 100892,
+        "missing_rate": 0.0
+      },
+      "unit.x": {
+        "missing": 0,
+        "total": 100892,
+        "missing_rate": 0.0
+      },
+      "unit.y": {
+        "missing": 0,
+        "total": 100892,
+        "missing_rate": 0.0
+      }
+    },
+    "required_fields": {
+      "top": [
+        "schema_version",
+        "obs_index",
+        "game_id",
+        "tick",
+        "self",
+        "counts",
+        "own_units",
+        "ally_units",
+        "enemy_units",
+        "trainable",
+        "map"
+      ],
+      "self": [
+        "funds",
+        "income",
+        "expense"
+      ],
+      "map": [
+        "tiles_w",
+        "tiles_h"
+      ],
+      "unit": [
+        "id",
+        "type",
+        "x",
+        "y",
+        "hp",
+        "max_hp",
+        "hp_frac",
+        "bld"
+      ]
+    },
+    "field_policy": {
+      "required": "field key must be present (and top-level/self/map value not null); unit value null is allowed for required keys such as bld because null means not applicable for mobile units",
+      "optional_sparse": "fog empty dict/null and queue/act/visible/age_since_seen null are reported separately and excluded from required missing rate"
+    },
+    "methodology": "required_missing_rates counts ONLY required fields: top/self/map key must exist and value not null; unit required field key must exist (unit value null is allowed for keys such as bld because null means not applicable for mobile units). fog (empty dict common) and queue (semantically N/A for non-producing units) are optional/sparse and reported separately in optional_empty_rates; they are NOT included in the required overall missing rate."
+  },
+  "optional_empty_rates": {
+    "methodology": "optional/sparse fields are excluded from required missing rate. fog empty means missing/None/not dict/empty dict/all-None; queue/act/visible/age_since_seen empty means key missing or value null. queue null is semantically N/A for non-producing units; related_features/mean_masked_rate show feature impact.",
+    "per_field": {
+      "top.fog": {
+        "empty": 3399,
+        "total": 5000,
+        "empty_rate": 0.6798,
+        "features": [
+          "fog_NW",
+          "fog_N",
+          "fog_NE",
+          "fog_W",
+          "fog_C",
+          "fog_E",
+          "fog_SW",
+          "fog_S",
+          "fog_SE",
+          "fog_mean"
+        ],
+        "mean_masked_rate": 0.6798
+      },
+      "unit.act": {
+        "empty": 0,
+        "total": 100892,
+        "empty_rate": 0.0,
+        "features": [
+          "own_act_idle_n"
+        ],
+        "mean_masked_rate": 0.0
+      },
+      "unit.age_since_seen": {
+        "empty": 0,
+        "total": 100892,
+        "empty_rate": 0.0,
+        "features": [
+          "enemy_avg_age_since_seen"
+        ],
+        "mean_masked_rate": 0.1868
+      },
+      "unit.queue": {
+        "empty": 87995,
+        "total": 100892,
+        "empty_rate": 0.87217,
+        "features": [
+          "own_queue_sum"
+        ],
+        "mean_masked_rate": 0.0006
+      },
+      "unit.visible": {
+        "empty": 0,
+        "total": 100892,
+        "empty_rate": 0.0,
+        "features": [
+          "own_visible_n",
+          "own_visible_frac",
+          "enemy_visible_n",
+          "enemy_visible_frac"
+        ],
+        "mean_masked_rate": 0.04675
+      }
+    }
+  },
+  "field_policy": {
+    "required": "field key must be present (and top-level/self/map value not null); unit value null is allowed for required keys such as bld because null means not applicable for mobile units",
+    "optional_sparse": "fog empty dict/null and queue/act/visible/age_since_seen null are reported separately and excluded from required missing rate"
+  },
+  "required_vs_optional_methodology": {
+    "required": "required_missing_rates counts ONLY required fields: top/self/map key must exist and value not null; unit required field key must exist (unit value null is allowed for keys such as bld because null means not applicable for mobile units). fog (empty dict common) and queue (semantically N/A for non-producing units) are optional/sparse and reported separately in optional_empty_rates; they are NOT included in the required overall missing rate.",
+    "optional": "optional/sparse fields are excluded from required missing rate. fog empty means missing/None/not dict/empty dict/all-None; queue/act/visible/age_since_seen empty means key missing or value null. queue null is semantically N/A for non-producing units; related_features/mean_masked_rate show feature impact."
+  },
+  "alias_and_feature_coverage": {
+    "n_obs": 5000,
+    "elapsed_s": 3.991,
+    "status_counts": {
+      "ok": 5000
+    },
+    "alias_coverage": {
+      "mapped": 100410,
+      "unmapped": 482,
+      "unknown": 0,
+      "no_mechanics": 0,
+      "total": 100892,
+      "resolved_rate": 0.995223,
+      "unresolved_rate": 0.004777,
+      "unknown_type_counts": {},
+      "unmapped_type_counts": {
+        "repairbay": 428,
+        "heavyHoverTank": 54
+      }
+    },
+    "field_missing_counts": {
+      "own_units.queue": 64620,
+      "mech.armour": 75867,
+      "mech.armour_min_damage_to_keep": 22206,
+      "mech.price": 22206,
+      "mech.tech": 22206,
+      "mech.shield": 75867,
+      "mech.is_building": 26958,
+      "mech.movement_type": 26958,
+      "mech.can_attack_air": 26958,
+      "mech.can_attack_land": 26958,
+      "mech.can_attack_underwater": 26958,
+      "mech.target_ground": 75705,
+      "mech.is_fixed_firing": 92516,
+      "mech.is_melee": 100410,
+      "mech.max_attack_range": 26958,
+      "mech.limiting_min_range": 75867,
+      "mech.limiting_range": 75867,
+      "mech.shoot_delay_ticks": 30824,
+      "mech.weapon_dps": 30953,
+      "mech.direct_damage": 30953,
+      "mech.nano_range": 22206,
+      "mech.transport_capacity": 75867,
+      "mech.place_only_on_res_pool": 67647,
+      "mech.footprint": 62830,
+      "mech.construction_footprint": 62830,
+      "mech.fog_of_war_sight_range": 22206,
+      "fog.NW": 3399,
+      "fog.N": 3399,
+      "fog.NE": 3399,
+      "fog.W": 3399,
+      "fog.C": 3399,
+      "fog.E": 3399,
+      "fog.SW": 3399,
+      "fog.S": 3399,
+      "fog.SE": 3399
+    },
+    "field_missing_per_obs": {
+      "own_units.queue": 12.924,
+      "mech.armour": 15.1734,
+      "mech.armour_min_damage_to_keep": 4.4412,
+      "mech.price": 4.4412,
+      "mech.tech": 4.4412,
+      "mech.shield": 15.1734,
+      "mech.is_building": 5.3916,
+      "mech.movement_type": 5.3916,
+      "mech.can_attack_air": 5.3916,
+      "mech.can_attack_land": 5.3916,
+      "mech.can_attack_underwater": 5.3916,
+      "mech.target_ground": 15.141,
+      "mech.is_fixed_firing": 18.5032,
+      "mech.is_melee": 20.082,
+      "mech.max_attack_range": 5.3916,
+      "mech.limiting_min_range": 15.1734,
+      "mech.limiting_range": 15.1734,
+      "mech.shoot_delay_ticks": 6.1648,
+      "mech.weapon_dps": 6.1906,
+      "mech.direct_damage": 6.1906,
+      "mech.nano_range": 4.4412,
+      "mech.transport_capacity": 15.1734,
+      "mech.place_only_on_res_pool": 13.5294,
+      "mech.footprint": 12.566,
+      "mech.construction_footprint": 12.566,
+      "mech.fog_of_war_sight_range": 4.4412,
+      "fog.NW": 0.6798,
+      "fog.N": 0.6798,
+      "fog.NE": 0.6798,
+      "fog.W": 0.6798,
+      "fog.C": 0.6798,
+      "fog.E": 0.6798,
+      "fog.SW": 0.6798,
+      "fog.S": 0.6798,
+      "fog.SE": 0.6798
+    },
+    "mask_ratio_by_feature": {
+      "own_units_n": 0.0,
+      "ally_units_n": 0.0,
+      "enemy_units_n": 0.0,
+      "own_hp_sum": 0.0002,
+      "own_hp_frac_mean": 0.0002,
+      "own_hp_frac_min": 0.0002,
+      "own_max_hp_sum": 0.0002,
+      "enemy_hp_sum": 0.1868,
+      "enemy_hp_frac_mean": 0.1868,
+      "enemy_max_hp_sum": 0.1868,
+      "ally_hp_sum": 1.0,
+      "own_act_idle_n": 0.0,
+      "own_queue_sum": 0.0006,
+      "own_static_armour_mean": 1.0,
+      "own_static_armour_min_damage_to_keep_mean": 0.0348,
+      "own_static_price_mean": 0.0348,
+      "own_static_tech_mean": 0.0348,
+      "own_static_shield_mean": 1.0,
+      "own_static_is_building_n": 0.0346,
+      "own_static_building_frac": 0.0348,
+      "own_static_movement_building_n": 0.0346,
+      "own_static_movement_land_n": 0.0346,
+      "own_static_movement_air_n": 0.0346,
+      "own_static_movement_water_n": 0.0346,
+      "enemy_static_is_building_n": 0.0326,
+      "own_static_can_attack_air_n": 0.0346,
+      "own_static_can_attack_air_frac": 0.0348,
+      "own_static_can_attack_land_n": 0.0346,
+      "own_static_can_attack_land_frac": 0.0348,
+      "own_static_can_attack_underwater_n": 0.0346,
+      "own_static_target_ground_n": 0.9674,
+      "own_static_is_fixed_firing_n": 0.3186,
+      "own_static_is_melee_n": 0.9998,
+      "own_static_weapon_count_sum": 0.0002,
+      "own_static_weapon_count_mean": 0.0002,
+      "own_static_max_attack_range_max": 0.0348,
+      "own_static_max_attack_range_mean": 0.0348,
+      "own_static_limiting_min_range_mean": 1.0,
+      "own_static_limiting_range_max": 1.0,
+      "own_static_shoot_delay_mean": 0.0422,
+      "own_static_dps_mean": 0.0422,
+      "own_static_direct_damage_mean": 0.0422,
+      "enemy_static_can_attack_air_n": 0.0326,
+      "enemy_static_can_attack_land_n": 0.0326,
+      "enemy_static_can_attack_underwater_n": 0.0326,
+      "enemy_static_max_attack_range_max": 0.2194,
+      "enemy_static_weapon_count_sum": 0.1874,
+      "enemy_static_is_fixed_firing_n": 0.3916,
+      "enemy_static_is_melee_n": 0.8132,
+      "self_funds": 0.0,
+      "self_income": 0.0,
+      "self_expense": 0.0,
+      "counts_own": 0.0,
+      "counts_ally": 0.0,
+      "counts_enemy": 0.0,
+      "counts_own_buildings": 0.0,
+      "trainable": 0.0,
+      "own_builder_n": 0.0,
+      "own_factory_n": 0.0,
+      "own_extractor_n": 0.0,
+      "own_static_nano_range_mean": 0.0348,
+      "own_static_nano_range_max": 0.0348,
+      "own_static_transport_capacity_sum": 1.0,
+      "own_static_place_only_on_res_pool_n": 0.0434,
+      "map_tiles_w": 0.0,
+      "map_tiles_h": 0.0,
+      "fog_NW": 0.6798,
+      "fog_N": 0.6798,
+      "fog_NE": 0.6798,
+      "fog_W": 0.6798,
+      "fog_C": 0.6798,
+      "fog_E": 0.6798,
+      "fog_SW": 0.6798,
+      "fog_S": 0.6798,
+      "fog_SE": 0.6798,
+      "fog_mean": 0.6798,
+      "own_pos_x_mean": 0.0002,
+      "own_pos_y_mean": 0.0002,
+      "own_pos_span_x": 0.0002,
+      "own_pos_span_y": 0.0002,
+      "enemy_pos_x_mean": 0.1868,
+      "enemy_pos_y_mean": 0.1868,
+      "enemy_pos_span_x": 0.1868,
+      "enemy_pos_span_y": 0.1868,
+      "own_visible_n": 0.0,
+      "own_visible_frac": 0.0002,
+      "enemy_visible_n": 0.0,
+      "enemy_visible_frac": 0.1868,
+      "nearest_enemy_dist_min": 0.1868,
+      "nearest_enemy_dist_mean": 0.1868,
+      "enemy_hp_frac_min": 0.1868,
+      "enemy_avg_age_since_seen": 0.1868,
+      "enemy_static_movement_air_n": 0.0326,
+      "enemy_static_movement_land_n": 0.0326,
+      "enemy_static_movement_water_n": 0.0326,
+      "enemy_static_movement_building_n": 0.0326,
+      "own_static_footprint_area_mean": 0.0368,
+      "own_static_construction_footprint_area_mean": 0.0368,
+      "own_static_fog_of_war_sight_range_mean": 0.0348,
+      "own_static_fog_of_war_sight_range_max": 0.0348
+    },
+    "present_ratio_by_feature": {
+      "own_units_n": 1.0,
+      "ally_units_n": 1.0,
+      "enemy_units_n": 1.0,
+      "own_hp_sum": 0.9998,
+      "own_hp_frac_mean": 0.9998,
+      "own_hp_frac_min": 0.9998,
+      "own_max_hp_sum": 0.9998,
+      "enemy_hp_sum": 0.8132,
+      "enemy_hp_frac_mean": 0.8132,
+      "enemy_max_hp_sum": 0.8132,
+      "ally_hp_sum": 0.0,
+      "own_act_idle_n": 1.0,
+      "own_queue_sum": 0.9994,
+      "own_static_armour_mean": 0.0,
+      "own_static_armour_min_damage_to_keep_mean": 0.9652,
+      "own_static_price_mean": 0.9652,
+      "own_static_tech_mean": 0.9652,
+      "own_static_shield_mean": 0.0,
+      "own_static_is_building_n": 0.9654,
+      "own_static_building_frac": 0.9652,
+      "own_static_movement_building_n": 0.9654,
+      "own_static_movement_land_n": 0.9654,
+      "own_static_movement_air_n": 0.9654,
+      "own_static_movement_water_n": 0.9654,
+      "enemy_static_is_building_n": 0.9674,
+      "own_static_can_attack_air_n": 0.9654,
+      "own_static_can_attack_air_frac": 0.9652,
+      "own_static_can_attack_land_n": 0.9654,
+      "own_static_can_attack_land_frac": 0.9652,
+      "own_static_can_attack_underwater_n": 0.9654,
+      "own_static_target_ground_n": 0.0326,
+      "own_static_is_fixed_firing_n": 0.6814,
+      "own_static_is_melee_n": 0.0002,
+      "own_static_weapon_count_sum": 0.9998,
+      "own_static_weapon_count_mean": 0.9998,
+      "own_static_max_attack_range_max": 0.9652,
+      "own_static_max_attack_range_mean": 0.9652,
+      "own_static_limiting_min_range_mean": 0.0,
+      "own_static_limiting_range_max": 0.0,
+      "own_static_shoot_delay_mean": 0.9578,
+      "own_static_dps_mean": 0.9578,
+      "own_static_direct_damage_mean": 0.9578,
+      "enemy_static_can_attack_air_n": 0.9674,
+      "enemy_static_can_attack_land_n": 0.9674,
+      "enemy_static_can_attack_underwater_n": 0.9674,
+      "enemy_static_max_attack_range_max": 0.7806,
+      "enemy_static_weapon_count_sum": 0.8126,
+      "enemy_static_is_fixed_firing_n": 0.6084,
+      "enemy_static_is_melee_n": 0.1868,
+      "self_funds": 1.0,
+      "self_income": 1.0,
+      "self_expense": 1.0,
+      "counts_own": 1.0,
+      "counts_ally": 1.0,
+      "counts_enemy": 1.0,
+      "counts_own_buildings": 1.0,
+      "trainable": 1.0,
+      "own_builder_n": 1.0,
+      "own_factory_n": 1.0,
+      "own_extractor_n": 1.0,
+      "own_static_nano_range_mean": 0.9652,
+      "own_static_nano_range_max": 0.9652,
+      "own_static_transport_capacity_sum": 0.0,
+      "own_static_place_only_on_res_pool_n": 0.9566,
+      "map_tiles_w": 1.0,
+      "map_tiles_h": 1.0,
+      "fog_NW": 0.3202,
+      "fog_N": 0.3202,
+      "fog_NE": 0.3202,
+      "fog_W": 0.3202,
+      "fog_C": 0.3202,
+      "fog_E": 0.3202,
+      "fog_SW": 0.3202,
+      "fog_S": 0.3202,
+      "fog_SE": 0.3202,
+      "fog_mean": 0.3202,
+      "own_pos_x_mean": 0.9998,
+      "own_pos_y_mean": 0.9998,
+      "own_pos_span_x": 0.9998,
+      "own_pos_span_y": 0.9998,
+      "enemy_pos_x_mean": 0.8132,
+      "enemy_pos_y_mean": 0.8132,
+      "enemy_pos_span_x": 0.8132,
+      "enemy_pos_span_y": 0.8132,
+      "own_visible_n": 1.0,
+      "own_visible_frac": 0.9998,
+      "enemy_visible_n": 1.0,
+      "enemy_visible_frac": 0.8132,
+      "nearest_enemy_dist_min": 0.8132,
+      "nearest_enemy_dist_mean": 0.8132,
+      "enemy_hp_frac_min": 0.8132,
+      "enemy_avg_age_since_seen": 0.8132,
+      "enemy_static_movement_air_n": 0.9674,
+      "enemy_static_movement_land_n": 0.9674,
+      "enemy_static_movement_water_n": 0.9674,
+      "enemy_static_movement_building_n": 0.9674,
+      "own_static_footprint_area_mean": 0.9632,
+      "own_static_construction_footprint_area_mean": 0.9632,
+      "own_static_fog_of_war_sight_range_mean": 0.9652,
+      "own_static_fog_of_war_sight_range_max": 0.9652
+    },
+    "features": {
+      "own_units_n": {
+        "group": "C1",
+        "present_count": 5000,
+        "masked_count": 0,
+        "present_rate": 1.0,
+        "masked_rate": 0.0,
+        "mean_when_present": 15.253
+      },
+      "ally_units_n": {
+        "group": "C1",
+        "present_count": 5000,
+        "masked_count": 0,
+        "present_rate": 1.0,
+        "masked_rate": 0.0,
+        "mean_when_present": 0.0
+      },
+      "enemy_units_n": {
+        "group": "C1",
+        "present_count": 5000,
+        "masked_count": 0,
+        "present_rate": 1.0,
+        "masked_rate": 0.0,
+        "mean_when_present": 4.9254
+      },
+      "own_hp_sum": {
+        "group": "C1",
+        "present_count": 4999,
+        "masked_count": 1,
+        "present_rate": 0.9998,
+        "masked_rate": 0.0002,
+        "mean_when_present": 10354.741548
+      },
+      "own_hp_frac_mean": {
+        "group": "C1",
+        "present_count": 4999,
+        "masked_count": 1,
+        "present_rate": 0.9998,
+        "masked_rate": 0.0002,
+        "mean_when_present": 0.909769
+      },
+      "own_hp_frac_min": {
+        "group": "C1",
+        "present_count": 4999,
+        "masked_count": 1,
+        "present_rate": 0.9998,
+        "masked_rate": 0.0002,
+        "mean_when_present": 0.44505
+      },
+      "own_max_hp_sum": {
+        "group": "C1",
+        "present_count": 4999,
+        "masked_count": 1,
+        "present_rate": 0.9998,
+        "masked_rate": 0.0002,
+        "mean_when_present": 10812.426485
+      },
+      "enemy_hp_sum": {
+        "group": "C1",
+        "present_count": 4066,
+        "masked_count": 934,
+        "present_rate": 0.8132,
+        "masked_rate": 0.1868,
+        "mean_when_present": 2288.505411
+      },
+      "enemy_hp_frac_mean": {
+        "group": "C1",
+        "present_count": 4066,
+        "masked_count": 934,
+        "present_rate": 0.8132,
+        "masked_rate": 0.1868,
+        "mean_when_present": 0.847316
+      },
+      "enemy_max_hp_sum": {
+        "group": "C1",
+        "present_count": 4066,
+        "masked_count": 934,
+        "present_rate": 0.8132,
+        "masked_rate": 0.1868,
+        "mean_when_present": 2593.524348
+      },
+      "ally_hp_sum": {
+        "group": "C1",
+        "present_count": 0,
+        "masked_count": 5000,
+        "present_rate": 0.0,
+        "masked_rate": 1.0,
+        "mean_when_present": null
+      },
+      "own_act_idle_n": {
+        "group": "C1",
+        "present_count": 5000,
+        "masked_count": 0,
+        "present_rate": 1.0,
+        "masked_rate": 0.0,
+        "mean_when_present": 8.0832
+      },
+      "own_queue_sum": {
+        "group": "C1",
+        "present_count": 4997,
+        "masked_count": 3,
+        "present_rate": 0.9994,
+        "masked_rate": 0.0006,
+        "mean_when_present": 0.985992
+      },
+      "own_static_armour_mean": {
+        "group": "C1",
+        "present_count": 0,
+        "masked_count": 5000,
+        "present_rate": 0.0,
+        "masked_rate": 1.0,
+        "mean_when_present": null
+      },
+      "own_static_armour_min_damage_to_keep_mean": {
+        "group": "C1",
+        "present_count": 4826,
+        "masked_count": 174,
+        "present_rate": 0.9652,
+        "masked_rate": 0.0348,
+        "mean_when_present": 1.0
+      },
+      "own_static_price_mean": {
+        "group": "C1",
+        "present_count": 4826,
+        "masked_count": 174,
+        "present_rate": 0.9652,
+        "masked_rate": 0.0348,
+        "mean_when_present": 684.547173
+      },
+      "own_static_tech_mean": {
+        "group": "C1",
+        "present_count": 4826,
+        "masked_count": 174,
+        "present_rate": 0.9652,
+        "masked_rate": 0.0348,
+        "mean_when_present": 1.131728
+      },
+      "own_static_shield_mean": {
+        "group": "C1",
+        "present_count": 0,
+        "masked_count": 5000,
+        "present_rate": 0.0,
+        "masked_rate": 1.0,
+        "mean_when_present": null
+      },
+      "own_static_is_building_n": {
+        "group": "C1",
+        "present_count": 4827,
+        "masked_count": 173,
+        "present_rate": 0.9654,
+        "masked_rate": 0.0346,
+        "mean_when_present": 2.700849
+      },
+      "own_static_building_frac": {
+        "group": "C1",
+        "present_count": 4826,
+        "masked_count": 174,
+        "present_rate": 0.9652,
+        "masked_rate": 0.0348,
+        "mean_when_present": 0.292505
+      },
+      "own_static_movement_building_n": {
+        "group": "C1",
+        "present_count": 4827,
+        "masked_count": 173,
+        "present_rate": 0.9654,
+        "masked_rate": 0.0346,
+        "mean_when_present": 2.700849
+      },
+      "own_static_movement_land_n": {
+        "group": "C1",
+        "present_count": 4827,
+        "masked_count": 173,
+        "present_rate": 0.9654,
+        "masked_rate": 0.0346,
+        "mean_when_present": 7.011601
+      },
+      "own_static_movement_air_n": {
+        "group": "C1",
+        "present_count": 4827,
+        "masked_count": 173,
+        "present_rate": 0.9654,
+        "masked_rate": 0.0346,
+        "mean_when_present": 0.757821
+      },
+      "own_static_movement_water_n": {
+        "group": "C1",
+        "present_count": 4827,
+        "masked_count": 173,
+        "present_rate": 0.9654,
+        "masked_rate": 0.0346,
+        "mean_when_present": 0.0
+      },
+      "enemy_static_is_building_n": {
+        "group": "C1",
+        "present_count": 4837,
+        "masked_count": 163,
+        "present_rate": 0.9674,
+        "masked_rate": 0.0326,
+        "mean_when_present": 0.509613
+      },
+      "own_static_can_attack_air_n": {
+        "group": "C2",
+        "present_count": 4827,
+        "masked_count": 173,
+        "present_rate": 0.9654,
+        "masked_rate": 0.0346,
+        "mean_when_present": 1.426145
+      },
+      "own_static_can_attack_air_frac": {
+        "group": "C2",
+        "present_count": 4826,
+        "masked_count": 174,
+        "present_rate": 0.9652,
+        "masked_rate": 0.0348,
+        "mean_when_present": 0.136668
+      },
+      "own_static_can_attack_land_n": {
+        "group": "C2",
+        "present_count": 4827,
+        "masked_count": 173,
+        "present_rate": 0.9654,
+        "masked_rate": 0.0346,
+        "mean_when_present": 8.561011
+      },
+      "own_static_can_attack_land_frac": {
+        "group": "C2",
+        "present_count": 4826,
+        "masked_count": 174,
+        "present_rate": 0.9652,
+        "masked_rate": 0.0348,
+        "mean_when_present": 0.740126
+      },
+      "own_static_can_attack_underwater_n": {
+        "group": "C2",
+        "present_count": 4827,
+        "masked_count": 173,
+        "present_rate": 0.9654,
+        "masked_rate": 0.0346,
+        "mean_when_present": 0.0
+      },
+      "own_static_target_ground_n": {
+        "group": "C2",
+        "present_count": 163,
+        "masked_count": 4837,
+        "present_rate": 0.0326,
+        "masked_rate": 0.9674,
+        "mean_when_present": 0.993865
+      },
+      "own_static_is_fixed_firing_n": {
+        "group": "C2",
+        "present_count": 3407,
+        "masked_count": 1593,
+        "present_rate": 0.6814,
+        "masked_rate": 0.3186,
+        "mean_when_present": 0.009686
+      },
+      "own_static_is_melee_n": {
+        "group": "C2",
+        "present_count": 1,
+        "masked_count": 4999,
+        "present_rate": 0.0002,
+        "masked_rate": 0.9998,
+        "mean_when_present": 0.0
+      },
+      "own_static_weapon_count_sum": {
+        "group": "C2",
+        "present_count": 4999,
+        "masked_count": 1,
+        "present_rate": 0.9998,
+        "masked_rate": 0.0002,
+        "mean_when_present": 11.167033
+      },
+      "own_static_weapon_count_mean": {
+        "group": "C2",
+        "present_count": 4999,
+        "masked_count": 1,
+        "present_rate": 0.9998,
+        "masked_rate": 0.0002,
+        "mean_when_present": 0.672387
+      },
+      "own_static_max_attack_range_max": {
+        "group": "C2",
+        "present_count": 4826,
+        "masked_count": 174,
+        "present_rate": 0.9652,
+        "masked_rate": 0.0348,
+        "mean_when_present": 159.663282
+      },
+      "own_static_max_attack_range_mean": {
+        "group": "C2",
+        "present_count": 4826,
+        "masked_count": 174,
+        "present_rate": 0.9652,
+        "masked_rate": 0.0348,
+        "mean_when_present": 110.604334
+      },
+      "own_static_limiting_min_range_mean": {
+        "group": "C2",
+        "present_count": 0,
+        "masked_count": 5000,
+        "present_rate": 0.0,
+        "masked_rate": 1.0,
+        "mean_when_present": null
+      },
+      "own_static_limiting_range_max": {
+        "group": "C2",
+        "present_count": 0,
+        "masked_count": 5000,
+        "present_rate": 0.0,
+        "masked_rate": 1.0,
+        "mean_when_present": null
+      },
+      "own_static_shoot_delay_mean": {
+        "group": "C2",
+        "present_count": 4789,
+        "masked_count": 211,
+        "present_rate": 0.9578,
+        "masked_rate": 0.0422,
+        "mean_when_present": 63.292887
+      },
+      "own_static_dps_mean": {
+        "group": "C2",
+        "present_count": 4789,
+        "masked_count": 211,
+        "present_rate": 0.9578,
+        "masked_rate": 0.0422,
+        "mean_when_present": 37.114889
+      },
+      "own_static_direct_damage_mean": {
+        "group": "C2",
+        "present_count": 4789,
+        "masked_count": 211,
+        "present_rate": 0.9578,
+        "masked_rate": 0.0422,
+        "mean_when_present": 34.142131
+      },
+      "enemy_static_can_attack_air_n": {
+        "group": "C2",
+        "present_count": 4837,
+        "masked_count": 163,
+        "present_rate": 0.9674,
+        "masked_rate": 0.0326,
+        "mean_when_present": 0.618152
+      },
+      "enemy_static_can_attack_land_n": {
+        "group": "C2",
+        "present_count": 4837,
+        "masked_count": 163,
+        "present_rate": 0.9674,
+        "masked_rate": 0.0326,
+        "mean_when_present": 3.728137
+      },
+      "enemy_static_can_attack_underwater_n": {
+        "group": "C2",
+        "present_count": 4837,
+        "masked_count": 163,
+        "present_rate": 0.9674,
+        "masked_rate": 0.0326,
+        "mean_when_present": 0.017986
+      },
+      "enemy_static_max_attack_range_max": {
+        "group": "C2",
+        "present_count": 3903,
+        "masked_count": 1097,
+        "present_rate": 0.7806,
+        "masked_rate": 0.2194,
+        "mean_when_present": 146.675634
+      },
+      "enemy_static_weapon_count_sum": {
+        "group": "C2",
+        "present_count": 4063,
+        "masked_count": 937,
+        "present_rate": 0.8126,
+        "masked_rate": 0.1874,
+        "mean_when_present": 5.178932
+      },
+      "enemy_static_is_fixed_firing_n": {
+        "group": "C2",
+        "present_count": 3042,
+        "masked_count": 1958,
+        "present_rate": 0.6084,
+        "masked_rate": 0.3916,
+        "mean_when_present": 0.0286
+      },
+      "enemy_static_is_melee_n": {
+        "group": "C2",
+        "present_count": 934,
+        "masked_count": 4066,
+        "present_rate": 0.1868,
+        "masked_rate": 0.8132,
+        "mean_when_present": 0.0
+      },
+      "self_funds": {
+        "group": "C3",
+        "present_count": 5000,
+        "masked_count": 0,
+        "present_rate": 1.0,
+        "masked_rate": 0.0,
+        "mean_when_present": 955.1544
+      },
+      "self_income": {
+        "group": "C3",
+        "present_count": 5000,
+        "masked_count": 0,
+        "present_rate": 1.0,
+        "masked_rate": 0.0,
+        "mean_when_present": 31.376
+      },
+      "self_expense": {
+        "group": "C3",
+        "present_count": 5000,
+        "masked_count": 0,
+        "present_rate": 1.0,
+        "masked_rate": 0.0,
+        "mean_when_present": 0.0
+      },
+      "counts_own": {
+        "group": "C3",
+        "present_count": 5000,
+        "masked_count": 0,
+        "present_rate": 1.0,
+        "masked_rate": 0.0,
+        "mean_when_present": 15.253
+      },
+      "counts_ally": {
+        "group": "C3",
+        "present_count": 5000,
+        "masked_count": 0,
+        "present_rate": 1.0,
+        "masked_rate": 0.0,
+        "mean_when_present": 0.0
+      },
+      "counts_enemy": {
+        "group": "C3",
+        "present_count": 5000,
+        "masked_count": 0,
+        "present_rate": 1.0,
+        "masked_rate": 0.0,
+        "mean_when_present": 4.9254
+      },
+      "counts_own_buildings": {
+        "group": "C3",
+        "present_count": 5000,
+        "masked_count": 0,
+        "present_rate": 1.0,
+        "masked_rate": 0.0,
+        "mean_when_present": 5.016
+      },
+      "trainable": {
+        "group": "C3",
+        "present_count": 5000,
+        "masked_count": 0,
+        "present_rate": 1.0,
+        "masked_rate": 0.0,
+        "mean_when_present": 1.0
+      },
+      "own_builder_n": {
+        "group": "C3",
+        "present_count": 5000,
+        "masked_count": 0,
+        "present_rate": 1.0,
+        "masked_rate": 0.0,
+        "mean_when_present": 1.6422
+      },
+      "own_factory_n": {
+        "group": "C3",
+        "present_count": 5000,
+        "masked_count": 0,
+        "present_rate": 1.0,
+        "masked_rate": 0.0,
+        "mean_when_present": 1.4054
+      },
+      "own_extractor_n": {
+        "group": "C3",
+        "present_count": 5000,
+        "masked_count": 0,
+        "present_rate": 1.0,
+        "masked_rate": 0.0,
+        "mean_when_present": 1.644
+      },
+      "own_static_nano_range_mean": {
+        "group": "C3",
+        "present_count": 4826,
+        "masked_count": 174,
+        "present_rate": 0.9652,
+        "masked_rate": 0.0348,
+        "mean_when_present": 85.0
+      },
+      "own_static_nano_range_max": {
+        "group": "C3",
+        "present_count": 4826,
+        "masked_count": 174,
+        "present_rate": 0.9652,
+        "masked_rate": 0.0348,
+        "mean_when_present": 85.0
+      },
+      "own_static_transport_capacity_sum": {
+        "group": "C3",
+        "present_count": 0,
+        "masked_count": 5000,
+        "present_rate": 0.0,
+        "masked_rate": 1.0,
+        "mean_when_present": null
+      },
+      "own_static_place_only_on_res_pool_n": {
+        "group": "C3",
+        "present_count": 4783,
+        "masked_count": 217,
+        "present_rate": 0.9566,
+        "masked_rate": 0.0434,
+        "mean_when_present": 1.718587
+      },
+      "map_tiles_w": {
+        "group": "C4",
+        "present_count": 5000,
+        "masked_count": 0,
+        "present_rate": 1.0,
+        "masked_rate": 0.0,
+        "mean_when_present": 110.0
+      },
+      "map_tiles_h": {
+        "group": "C4",
+        "present_count": 5000,
+        "masked_count": 0,
+        "present_rate": 1.0,
+        "masked_rate": 0.0,
+        "mean_when_present": 110.0
+      },
+      "fog_NW": {
+        "group": "C4",
+        "present_count": 1601,
+        "masked_count": 3399,
+        "present_rate": 0.3202,
+        "masked_rate": 0.6798,
+        "mean_when_present": 0.34321
+      },
+      "fog_N": {
+        "group": "C4",
+        "present_count": 1601,
+        "masked_count": 3399,
+        "present_rate": 0.3202,
+        "masked_rate": 0.6798,
+        "mean_when_present": 0.782017
+      },
+      "fog_NE": {
+        "group": "C4",
+        "present_count": 1601,
+        "masked_count": 3399,
+        "present_rate": 0.3202,
+        "masked_rate": 0.6798,
+        "mean_when_present": 0.225821
+      },
+      "fog_W": {
+        "group": "C4",
+        "present_count": 1601,
+        "masked_count": 3399,
+        "present_rate": 0.3202,
+        "masked_rate": 0.6798,
+        "mean_when_present": 0.596833
+      },
+      "fog_C": {
+        "group": "C4",
+        "present_count": 1601,
+        "masked_count": 3399,
+        "present_rate": 0.3202,
+        "masked_rate": 0.6798,
+        "mean_when_present": 0.930924
+      },
+      "fog_E": {
+        "group": "C4",
+        "present_count": 1601,
+        "masked_count": 3399,
+        "present_rate": 0.3202,
+        "masked_rate": 0.6798,
+        "mean_when_present": 0.498045
+      },
+      "fog_SW": {
+        "group": "C4",
+        "present_count": 1601,
+        "masked_count": 3399,
+        "present_rate": 0.3202,
+        "masked_rate": 0.6798,
+        "mean_when_present": 0.260044
+      },
+      "fog_S": {
+        "group": "C4",
+        "present_count": 1601,
+        "masked_count": 3399,
+        "present_rate": 0.3202,
+        "masked_rate": 0.6798,
+        "mean_when_present": 0.596846
+      },
+      "fog_SE": {
+        "group": "C4",
+        "present_count": 1601,
+        "masked_count": 3399,
+        "present_rate": 0.3202,
+        "masked_rate": 0.6798,
+        "mean_when_present": 0.188776
+      },
+      "fog_mean": {
+        "group": "C4",
+        "present_count": 1601,
+        "masked_count": 3399,
+        "present_rate": 0.3202,
+        "masked_rate": 0.6798,
+        "mean_when_present": 0.491391
+      },
+      "own_pos_x_mean": {
+        "group": "C4",
+        "present_count": 4999,
+        "masked_count": 1,
+        "present_rate": 0.9998,
+        "masked_rate": 0.0002,
+        "mean_when_present": 1017.314019
+      },
+      "own_pos_y_mean": {
+        "group": "C4",
+        "present_count": 4999,
+        "masked_count": 1,
+        "present_rate": 0.9998,
+        "masked_rate": 0.0002,
+        "mean_when_present": 987.929394
+      },
+      "own_pos_span_x": {
+        "group": "C4",
+        "present_count": 4999,
+        "masked_count": 1,
+        "present_rate": 0.9998,
+        "masked_rate": 0.0002,
+        "mean_when_present": 687.578516
+      },
+      "own_pos_span_y": {
+        "group": "C4",
+        "present_count": 4999,
+        "masked_count": 1,
+        "present_rate": 0.9998,
+        "masked_rate": 0.0002,
+        "mean_when_present": 853.711542
+      },
+      "enemy_pos_x_mean": {
+        "group": "C4",
+        "present_count": 4066,
+        "masked_count": 934,
+        "present_rate": 0.8132,
+        "masked_rate": 0.1868,
+        "mean_when_present": 1013.068133
+      },
+      "enemy_pos_y_mean": {
+        "group": "C4",
+        "present_count": 4066,
+        "masked_count": 934,
+        "present_rate": 0.8132,
+        "masked_rate": 0.1868,
+        "mean_when_present": 1040.627042
+      },
+      "enemy_pos_span_x": {
+        "group": "C4",
+        "present_count": 4066,
+        "masked_count": 934,
+        "present_rate": 0.8132,
+        "masked_rate": 0.1868,
+        "mean_when_present": 253.627152
+      },
+      "enemy_pos_span_y": {
+        "group": "C4",
+        "present_count": 4066,
+        "masked_count": 934,
+        "present_rate": 0.8132,
+        "masked_rate": 0.1868,
+        "mean_when_present": 222.436301
+      },
+      "own_visible_n": {
+        "group": "C4",
+        "present_count": 5000,
+        "masked_count": 0,
+        "present_rate": 1.0,
+        "masked_rate": 0.0,
+        "mean_when_present": 15.253
+      },
+      "own_visible_frac": {
+        "group": "C4",
+        "present_count": 4999,
+        "masked_count": 1,
+        "present_rate": 0.9998,
+        "masked_rate": 0.0002,
+        "mean_when_present": 1.0
+      },
+      "enemy_visible_n": {
+        "group": "C4",
+        "present_count": 5000,
+        "masked_count": 0,
+        "present_rate": 1.0,
+        "masked_rate": 0.0,
+        "mean_when_present": 4.9254
+      },
+      "enemy_visible_frac": {
+        "group": "C4",
+        "present_count": 4066,
+        "masked_count": 934,
+        "present_rate": 0.8132,
+        "masked_rate": 0.1868,
+        "mean_when_present": 1.0
+      },
+      "nearest_enemy_dist_min": {
+        "group": "C4",
+        "present_count": 4066,
+        "masked_count": 934,
+        "present_rate": 0.8132,
+        "masked_rate": 0.1868,
+        "mean_when_present": 179.017929
+      },
+      "nearest_enemy_dist_mean": {
+        "group": "C4",
+        "present_count": 4066,
+        "masked_count": 934,
+        "present_rate": 0.8132,
+        "masked_rate": 0.1868,
+        "mean_when_present": 480.226854
+      },
+      "enemy_hp_frac_min": {
+        "group": "C4",
+        "present_count": 4066,
+        "masked_count": 934,
+        "present_rate": 0.8132,
+        "masked_rate": 0.1868,
+        "mean_when_present": 0.576307
+      },
+      "enemy_avg_age_since_seen": {
+        "group": "C4",
+        "present_count": 4066,
+        "masked_count": 934,
+        "present_rate": 0.8132,
+        "masked_rate": 0.1868,
+        "mean_when_present": 0.0
+      },
+      "enemy_static_movement_air_n": {
+        "group": "C4",
+        "present_count": 4837,
+        "masked_count": 163,
+        "present_rate": 0.9674,
+        "masked_rate": 0.0326,
+        "mean_when_present": 0.305768
+      },
+      "enemy_static_movement_land_n": {
+        "group": "C4",
+        "present_count": 4837,
+        "masked_count": 163,
+        "present_rate": 0.9674,
+        "masked_rate": 0.0326,
+        "mean_when_present": 2.902212
+      },
+      "enemy_static_movement_water_n": {
+        "group": "C4",
+        "present_count": 4837,
+        "masked_count": 163,
+        "present_rate": 0.9674,
+        "masked_rate": 0.0326,
+        "mean_when_present": 0.0
+      },
+      "enemy_static_movement_building_n": {
+        "group": "C4",
+        "present_count": 4837,
+        "masked_count": 163,
+        "present_rate": 0.9674,
+        "masked_rate": 0.0326,
+        "mean_when_present": 0.509613
+      },
+      "own_static_footprint_area_mean": {
+        "group": "C4",
+        "present_count": 4816,
+        "masked_count": 184,
+        "present_rate": 0.9632,
+        "masked_rate": 0.0368,
+        "mean_when_present": 2.015202
+      },
+      "own_static_construction_footprint_area_mean": {
+        "group": "C4",
+        "present_count": 4816,
+        "masked_count": 184,
+        "present_rate": 0.9632,
+        "masked_rate": 0.0368,
+        "mean_when_present": 2.177225
+      },
+      "own_static_fog_of_war_sight_range_mean": {
+        "group": "C4",
+        "present_count": 4826,
+        "masked_count": 174,
+        "present_rate": 0.9652,
+        "masked_rate": 0.0348,
+        "mean_when_present": 15.571249
+      },
+      "own_static_fog_of_war_sight_range_max": {
+        "group": "C4",
+        "present_count": 4826,
+        "masked_count": 174,
+        "present_rate": 0.9652,
+        "masked_rate": 0.0348,
+        "mean_when_present": 19.516991
+      }
+    },
+    "groups": {
+      "C1": {
+        "feature_count": 25,
+        "mean_present_rate": 0.843736,
+        "features_any_present": 22,
+        "features_all_masked": [
+          "ally_hp_sum",
+          "own_static_armour_mean",
+          "own_static_shield_mean"
+        ]
+      },
+      "C2": {
+        "feature_count": 24,
+        "mean_present_rate": 0.734783,
+        "features_any_present": 22,
+        "features_all_masked": [
+          "own_static_limiting_min_range_mean",
+          "own_static_limiting_range_max"
+        ]
+      },
+      "C3": {
+        "feature_count": 15,
+        "mean_present_rate": 0.9258,
+        "features_any_present": 14,
+        "features_all_masked": [
+          "own_static_transport_capacity_sum"
+        ]
+      },
+      "C4": {
+        "feature_count": 36,
+        "mean_present_rate": 0.756839,
+        "features_any_present": 36,
+        "features_all_masked": []
+      }
+    },
+    "c1_c4_coverage": {
+      "C1": {
+        "feature_count": 25,
+        "mean_present_rate": 0.843736,
+        "features_any_present": 22,
+        "features_all_masked": [
+          "ally_hp_sum",
+          "own_static_armour_mean",
+          "own_static_shield_mean"
+        ]
+      },
+      "C2": {
+        "feature_count": 24,
+        "mean_present_rate": 0.734783,
+        "features_any_present": 22,
+        "features_all_masked": [
+          "own_static_limiting_min_range_mean",
+          "own_static_limiting_range_max"
+        ]
+      },
+      "C3": {
+        "feature_count": 15,
+        "mean_present_rate": 0.9258,
+        "features_any_present": 14,
+        "features_all_masked": [
+          "own_static_transport_capacity_sum"
+        ]
+      },
+      "C4": {
+        "feature_count": 36,
+        "mean_present_rate": 0.756839,
+        "features_any_present": 36,
+        "features_all_masked": []
+      }
+    }
+  },
+  "action_distribution": {
+    "move": 6889,
+    "attack_move": 184,
+    "build": 242,
+    "unknown": 55,
+    "produce": 684,
+    "repair": 79,
+    "attack": 779,
+    "patrol": 68,
+    "guard": 48,
+    "load_into": 2,
+    "upgrade": 8,
+    "reclaim": 46
+  },
+  "parse_status_distribution": {
+    "counts": {
+      "ok": 8657,
+      "unknown": 55,
+      "inferred": 372
+    },
+    "key_missing": 0
+  },
+  "candidate_coverage": {
+    "agent_dir": "/root/rw/b11_hybrid_dify/code/b11_agent",
+    "mechanics_table_status": {
+      "mech_table": "ok",
+      "reason": "",
+      "path": "/root/rw/b11_hybrid_dify/code/b11_agent/skills/_shared/mechanics_table.json",
+      "schema": "mechanics-table/1",
+      "generator_version": "1.0.1",
+      "counts": {
+        "units": 132,
+        "aliases": 63,
+        "aliases_mapped": 61,
+        "aliases_unmapped": 2,
+        "missing_field_units": 0,
+        "missing_field_keys": {}
+      },
+      "source": {
+        "unit_aliases_schema": "unit-aliases/1",
+        "unit_aliases_sha256": "f488bd873e73780967f6d7a882ae8ae24c7459064e7de5f36a3cf11b16fef1e3",
+        "unit_mechanics_generator_version": "1.0.2",
+        "unit_mechanics_schema": "unit-mechanics/1",
+        "unit_mechanics_sha256": "8f2d20575957731bc671807d3525896190a9aa409ecf03c99ea4874817a3cca3"
+      }
+    },
+    "profile_keys": [
+      "BUILD_WAIT_MAX_FRAMES",
+      "CIRCLE_RADIUS",
+      "DEFENSE_RADIUS",
+      "EFFECT_WINDOW_FRAMES",
+      "EMERGENCY_ENEMY_DIST",
+      "EMERGENCY_HP_RATIO",
+      "ENGAGE_RANGE",
+      "EXPAND_MIN",
+      "FIRST_ATTACK_DEADLINE_PROGRESS",
+      "FORCE_SPEND_LIMIT",
+      "PRODUCE_MIN",
+      "RECON_GAP_FRAMES",
+      "REPAIR_COOLDOWN_FRAMES",
+      "REPAIR_HP_RATIO",
+      "RETREAT_HP_RATIO",
+      "SPOT_ENEMY_EXCLUSION_PX",
+      "SPOT_LOSS_EXCLUDE_FRAMES",
+      "TECH_MIN",
+      "UNFINISHED_STALL_FRAMES"
+    ],
+    "skill_tool_scopes": {
+      "10_opening_economy": [
+        "build",
+        "train",
+        "move",
+        "note",
+        "query"
+      ],
+      "20_expansion": [
+        "build",
+        "move",
+        "note",
+        "query"
+      ],
+      "30_tech_upgrade": [
+        "upgrade",
+        "note",
+        "query"
+      ],
+      "40_production": [
+        "train",
+        "note",
+        "query"
+      ],
+      "50_recon": [
+        "train",
+        "move",
+        "attack_move",
+        "patrol",
+        "note",
+        "query"
+      ],
+      "60_defense": [
+        "build",
+        "move",
+        "attack_move",
+        "stop",
+        "set_attack_mode",
+        "guard",
+        "note",
+        "query"
+      ],
+      "70_combat_attack": [
+        "attack_unit",
+        "attack_move",
+        "move",
+        "stop",
+        "set_attack_mode",
+        "note",
+        "query"
+      ],
+      "80_logistics": [
+        "repair",
+        "move",
+        "stop",
+        "note",
+        "query"
+      ],
+      "90_emergency": [
+        "build",
+        "train",
+        "move",
+        "attack_move",
+        "stop",
+        "guard",
+        "note",
+        "query"
+      ],
+      "99_fallback": [
+        "note",
+        "query",
+        "move"
+      ]
+    },
+    "tool_to_action": {
+      "build": "build",
+      "train": "produce",
+      "move": "move",
+      "attack_move": "attack_move",
+      "attack_unit": "attack",
+      "repair": "repair",
+      "upgrade": "upgrade",
+      "guard": "guard",
+      "patrol": "patrol"
+    },
+    "candidate_skill_counts": {
+      "60_defense": 4210,
+      "70_combat_attack": 4019,
+      "10_opening_economy": 5000,
+      "40_production": 3997,
+      "90_emergency": 261,
+      "80_logistics": 1279,
+      "20_expansion": 4
+    },
+    "candidate_action_type_obs_counts": {
+      "attack": 4019,
+      "guard": 4210,
+      "produce": 5000,
+      "move": 5000,
+      "build": 5000,
+      "attack_move": 4210,
+      "repair": 1279
+    },
+    "obs_with_empty_candidates": 0,
+    "route_errors": 0,
+    "route_error_samples": [],
+    "actions_matched": 9084,
+    "actions_unmatched_key": 0,
+    "action_in_candidates_covered": 8830,
+    "action_in_candidates_rate": 0.972039,
+    "build_attack_total": 1021,
+    "build_attack_covered": 1017,
+    "build_attack_candidate_coverage": 0.996082,
+    "strict_action_in_candidates_covered": 7742,
+    "strict_action_in_candidates_rate": 0.852268,
+    "strict_build_attack_total": 1021,
+    "strict_build_attack_covered": 919,
+    "strict_build_attack_candidate_coverage": 0.900098,
+    "strict_metric_note": "second metric excludes candidate skills present in 100% of sampled obs (always-candidate skills); still a skill-scope union proxy, not strict route conditions",
+    "always_candidate_skills": [
+      "10_opening_economy"
+    ],
+    "candidate_method": "skill tool scope union upper-bound proxy: branch strategy.route_candidates -> tools.SKILL_TOOL_SCOPES -> action_type mapping",
+    "upper_bound": true,
+    "proxy_caveats": [
+      "candidate set is the union of action types implied by candidate skills' tool scopes, not a strict set of executable commands/parameters",
+      "always-candidate skills (e.g. 10_opening_economy) structurally cover move/produce/build, so the upper-bound proxy is not strong evidence by itself",
+      "pairs_v2 lacks runtime menus/world_map.metalSpots/waypoints/tasks; route triggers are approximated",
+      "repair/patrol/upgrade/reclaim/load_into/unknown may be uncovered due to missing runtime fields or skill trigger conditions",
+      "strict second metric excludes always-candidate skills but remains a skill-scope union proxy, not strict route conditions"
+    ],
+    "router_adaptation": {
+      "max_hp_to_maxHp": true,
+      "hp_preserved": true,
+      "playerId_complete_synthesized": true,
+      "waypoints_tasks_not_synthesized": true,
+      "menus_empty": true,
+      "metalSpots_empty": true
+    },
+    "per_action_type_coverage": {
+      "move": {
+        "total": 6889,
+        "covered": 6889,
+        "strict_covered": 6083,
+        "coverage": 1.0,
+        "strict_coverage": 0.883002
+      },
+      "attack_move": {
+        "total": 184,
+        "covered": 171,
+        "strict_covered": 171,
+        "coverage": 0.929348,
+        "strict_coverage": 0.929348
+      },
+      "build": {
+        "total": 242,
+        "covered": 242,
+        "strict_covered": 144,
+        "coverage": 1.0,
+        "strict_coverage": 0.595041
+      },
+      "unknown": {
+        "total": 55,
+        "covered": 0,
+        "strict_covered": 0,
+        "coverage": 0.0,
+        "strict_coverage": 0.0
+      },
+      "produce": {
+        "total": 684,
+        "covered": 684,
+        "strict_covered": 500,
+        "coverage": 1.0,
+        "strict_coverage": 0.730994
+      },
+      "repair": {
+        "total": 79,
+        "covered": 21,
+        "strict_covered": 21,
+        "coverage": 0.265823,
+        "strict_coverage": 0.265823
+      },
+      "attack": {
+        "total": 779,
+        "covered": 775,
+        "strict_covered": 775,
+        "coverage": 0.994865,
+        "strict_coverage": 0.994865
+      },
+      "patrol": {
+        "total": 68,
+        "covered": 0,
+        "strict_covered": 0,
+        "coverage": 0.0,
+        "strict_coverage": 0.0
+      },
+      "guard": {
+        "total": 48,
+        "covered": 48,
+        "strict_covered": 48,
+        "coverage": 1.0,
+        "strict_coverage": 1.0
+      },
+      "load_into": {
+        "total": 2,
+        "covered": 0,
+        "strict_covered": 0,
+        "coverage": 0.0,
+        "strict_coverage": 0.0
+      },
+      "upgrade": {
+        "total": 8,
+        "covered": 0,
+        "strict_covered": 0,
+        "coverage": 0.0,
+        "strict_coverage": 0.0
+      },
+      "reclaim": {
+        "total": 46,
+        "covered": 0,
+        "strict_covered": 0,
+        "coverage": 0.0,
+        "strict_coverage": 0.0
+      }
+    },
+    "missing_runtime_fields": [
+      "menus (pairs_v2 has no runtime action menus; passed {})",
+      "world_map.metalSpots (absent; passed [])",
+      "world_map.totalFrames (absent; fallback config.TOTAL_FRAMES)",
+      "ownedUnits[].waypoints / tasks / busy (absent; left absent -> _busy false/idle approximation)",
+      "ownedUnits[].playerId / complete (synthesized from pairs_v2 player_index and own_units membership)",
+      "visibleEnemies / enemies mapped from enemy_units (max_hp mapped to maxHp; hp/maxHp absent in stripped variant -> hp_ratio fallback)",
+      "resources.credits mapped from self.funds; frame mapped from obs.tick (tick/frame scale approximate)"
+    ],
+    "approximation_note": "Candidate coverage is an UPPER-BOUND PROXY: union of action types implied by rule_router candidate skills' tool scopes (SKILL_TOOL_SCOPES read-only from branch tools.py), not strict executable commands. pairs_v2 lacks runtime menus/metalSpots/waypoints/tasks; missing fields are recorded and never fabricated. unit max_hp is mapped to runtime maxHp for hp_ratio/damaged_present; busy state is not synthesized."
+  },
+  "leakage_scan": {
+    "pass": true,
+    "violations": [],
+    "scanned_feature_sources": true
+  },
+  "shadow_evidence": {
+    "mode_off": {
+      "written": false,
+      "file_exists_after_off": false,
+      "result": {
+        "written": false,
+        "mode": "off",
+        "reason": "mode_off"
+      }
+    },
+    "append_only": {
+      "first_written": true,
+      "second_written": true,
+      "bytes_first": 136,
+      "bytes_second": 272,
+      "prefix_preserved": true,
+      "lines_second": 2
+    },
+    "record_not_mutated": true,
+    "decide": {
+      "returned": null,
+      "candidates_unchanged": true,
+      "obs_unchanged": true
+    },
+    "sample_log": {
+      "path": "/root/rw/b11_hybrid_dify/policy_prior/reports/shadow_sample.jsonl",
+      "written": 3,
+      "bytes": 33245,
+      "records": 3
+    }
+  },
+  "disk": {
+    "path": "/",
+    "total_bytes": 105558630400,
+    "used_bytes": 92062621696,
+    "free_bytes": 9077133312,
+    "free_gb": 8.454,
+    "used_percent": 87.21
+  },
+  "stop_conditions": [
+    {
+      "name": "required_obs_field_missing_rate",
+      "value": 0.0,
+      "threshold": "<= 0.05",
+      "pass": true
+    },
+    {
+      "name": "action_in_candidates_rate",
+      "value": 0.972039,
+      "threshold": ">= 0.70",
+      "pass": true
+    },
+    {
+      "name": "build_attack_candidate_coverage",
+      "value": 0.996082,
+      "threshold": ">= 0.60",
+      "pass": true
+    },
+    {
+      "name": "leakage_scan",
+      "value": true,
+      "threshold": "no violation (any = STOP)",
+      "pass": true
+    },
+    {
+      "name": "disk_free_gb",
+      "value": 8.454,
+      "threshold": ">= 5 GB",
+      "pass": true
+    },
+    {
+      "name": "h4_alias_resolved_rate",
+      "value": 0.995223,
+      "threshold": ">= 0.95",
+      "pass": true
+    }
+  ],
+  "triggered": [],
+  "verdict": "GO",
+  "elapsed_s": 14.897
+}

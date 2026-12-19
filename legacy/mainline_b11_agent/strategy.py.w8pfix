@@ -1,0 +1,1282 @@
+"""Translate LLM function-call tool_calls into SDK intents.
+
+Core API:
+    translate_tool_call(name, args, menus, observation, world_map, world_epoch)
+        → list[{"route": str, "intent": dict}]
+
+Preserved helpers (lifted verbatim from original strategy.py):
+    point(x, y, world_map)    — clamp coords inside playable bounds
+    owned(observation, player_id)  — completed units for a player
+    valid(action)             — usable menu predicate
+
+Also kept for backwards compatibility:
+    parse_llm_json, translate_strategy  — still present but unused by the
+    new function-calling pipeline; they are invoked only by any external
+    callers that reference this module's phase-1 surface.
+"""
+from __future__ import annotations
+
+import json
+import re
+from typing import Any
+
+
+# ---------------------------------------------------------------------------
+# Exceptions
+# ---------------------------------------------------------------------------
+
+class StrategyError(Exception):
+    """Base for anything that can go wrong while translating."""
+
+
+class ToolValidationError(StrategyError):
+    """translate_tool_call rejected the LLM's args — should NOT be submitted."""
+
+    def __init__(self, tool_name: str, reason: str, detail: str = ""):
+        super().__init__(f"tool_validation:{tool_name}:{reason}")
+        self.tool_name = tool_name
+        self.reason = reason
+        self.detail = detail
+
+
+class SchemaValidationError(StrategyError):
+    """parse_llm_json rejected the LLM's text output (legacy path)."""
+
+
+class TranslationError(StrategyError):
+    """translate_tool_call couldn't produce SDK intents (tool not supported)."""
+
+
+# ---------------------------------------------------------------------------
+# Helpers (lifted verbatim from original strategy.py)
+# ---------------------------------------------------------------------------
+
+def point(x: float, y: float, world_map: dict[str, Any]) -> dict[str, float]:
+    """Clamp a desired target inside the playable map bounds."""
+    return {
+        "x": min(max(32.0, float(x)), world_map.get("width", 4000) - 32.0),
+        "y": min(max(32.0, float(y)), world_map.get("height", 4000) - 32.0),
+    }
+
+
+def owned(observation: dict[str, Any], player_id: str) -> list[dict[str, Any]]:
+    """Return completed units/buildings belonging to the nominated player."""
+    return [
+        u for u in observation.get("ownedUnits", [])
+        if u.get("playerId") == player_id and u.get("complete", 0) >= 1
+    ]
+
+
+def valid(action: dict[str, Any]) -> bool:
+    """True when an SDK action advertisement is currently usable."""
+    return (
+        action.get("visible") is True
+        and action.get("locked") is False
+        and action.get("available") is True
+    )
+
+
+# ---------------------------------------------------------------------------
+# translate_tool_call — the new pipeline entrypoint
+# ---------------------------------------------------------------------------
+
+def translate_tool_call(
+    name: str,
+    args: dict[str, Any],
+    menus: dict[str, list[dict[str, Any]]],
+    observation: dict[str, Any],
+    world_map: dict[str, Any],
+    world_epoch: str | None = None,
+) -> list[dict[str, Any]]:
+    """Translate one LLM tool_call into zero or more SDK request bundles.
+
+    Args:
+        name:          tool name (move, attack_move, attack_unit, stop,
+                       set_attack_mode, patrol, guard, repair, build, train,
+                       upgrade, expand, note, query)
+        args:          tool arguments dict from the LLM
+        menus:         {actorId: [actions]} from /v1/units/{id}/actions
+        observation:   /v1/observe response data dict
+        world_map:     /v1/map response data dict
+        world_epoch:   current worldEpoch string (used for validation context;
+                       SDK client.prepare() requires it but agent.py injects it)
+
+    Returns:
+        List of {"route": "commands"|"actions", "intent": dict}.
+        Empty list for meta-tools (expand/note/query) that don't emit SDK calls.
+
+    Raises:
+        ToolValidationError  when args are malformed or fail menu validation
+        TranslationError     when the tool name is unknown
+    """
+    dispatch = {
+        "move": _translate_move,
+        "attack_move": _translate_attack_move,
+        "attack_unit": _translate_attack_unit,
+        "stop": _translate_stop,
+        "set_attack_mode": _translate_set_attack_mode,
+        "patrol": _translate_patrol,      # approximation: two attack_move legs
+        "guard": _translate_guard,        # approximation: attack_move + defensive
+        "repair": _translate_repair,
+        "build": _translate_build,
+        "train": _translate_train,
+        "upgrade": _translate_upgrade,
+        "expand": lambda *a, **kw: [],   # meta-only
+        "note": lambda *a, **kw: [],     # meta-only
+        "query": lambda *a, **kw: [],    # meta-only
+    }
+    # NOTE: "rally" intentionally absent — setRally is structurally
+    # unreachable in SDK 0.2.0 (always 400); removed per
+    # ARCH-20261208-002 v1.0.2 §10 W3.
+
+    handler = dispatch.get(name)
+    if handler is None:
+        raise TranslationError(f"unknown_tool:{name}")
+
+    return handler(args, menus, observation, world_map, world_epoch)
+
+
+# ---------------------------------------------------------------------------
+# Individual translators
+# ---------------------------------------------------------------------------
+
+def _extract_point(args: dict, world_map: dict) -> dict[str, float]:
+    """Pull {x, y} from args and clamp to map bounds."""
+    pt = args.get("point")
+    if not isinstance(pt, dict) or "x" not in pt or "y" not in pt:
+        raise ToolValidationError("move", "missing_point", str(args))
+    return point(float(pt["x"]), float(pt["y"]), world_map)
+
+
+def _require_subjects(args: dict, tool_name: str) -> list[str]:
+    subs = args.get("subjects")
+    if not isinstance(subs, list) or not subs:
+        raise ToolValidationError(tool_name, "missing_subjects", str(args))
+    return [str(s) for s in subs]
+
+
+def _translate_move(args, menus, observation, world_map, world_epoch) -> list[dict]:
+    subjects = _require_subjects(args, "move")
+    clamped = _extract_point(args, world_map)
+    return [{
+        "route": "commands",
+        "intent": {
+            "subjects": subjects,
+            "kind": "move",
+            "queuePolicy": "replace",
+            "point": clamped,
+        },
+    }]
+
+
+def _translate_attack_move(args, menus, observation, world_map, world_epoch) -> list[dict]:
+    """attack_move: native kind, does NOT exist as menu action — pure command."""
+    subjects = _require_subjects(args, "attack_move")
+    clamped = _extract_point(args, world_map)
+    return [{
+        "route": "commands",
+        "intent": {
+            "subjects": subjects,
+            "kind": "attack_move",
+            "queuePolicy": "replace",
+            "point": clamped,
+        },
+    }]
+
+
+def _translate_attack_unit(args, menus, observation, world_map, world_epoch) -> list[dict]:
+    """attack: kind with targetId, no point (PROTOCOL §Mutation body)."""
+    subjects = _require_subjects(args, "attack_unit")
+    target_id = args.get("target_id")
+    if not target_id or not isinstance(target_id, str):
+        raise ToolValidationError("attack_unit", "missing_target_id", str(args))
+    return [{
+        "route": "commands",
+        "intent": {
+            "subjects": subjects,
+            "kind": "attack",
+            "targetId": str(target_id),
+            "queuePolicy": "replace",
+        },
+    }]
+
+
+def _translate_stop(args, menus, observation, world_map, world_epoch) -> list[dict]:
+    subjects = _require_subjects(args, "stop")
+    return [{
+        "route": "commands",
+        "intent": {
+            "subjects": subjects,
+            "kind": "stop",
+            "queuePolicy": "replace",
+        },
+    }]
+
+
+def _translate_build(args, menus, observation, world_map, world_epoch) -> list[dict]:
+    """build: validate actionId against builder's menu, extract tech."""
+    action = args.get("action")
+    builder = args.get("builder")
+    if not action or not isinstance(action, str):
+        raise ToolValidationError("build", "missing_action", str(args))
+    if not builder or not isinstance(builder, str):
+        raise ToolValidationError("build", "missing_builder", str(args))
+
+    # Validate builder exists in our observation
+    our_ids = {u["id"] for u in owned(observation, observation.get("playerId", ""))}
+    if builder not in our_ids:
+        raise ToolValidationError(
+            "build", "builder_not_in_owned",
+            f"builder_id={builder} owned_ids={sorted(our_ids)[:20]}",
+        )
+
+    # A builder already running a task (waypoints non-empty) must not be
+    # re-targeted every LLM cycle: queuePolicy=replace would cancel the
+    # in-progress build and restart it at a new spot forever.
+    busy_unit = next(
+        (u for u in owned(observation, observation.get("playerId", ""))
+         if u.get("id") == builder and (u.get("waypoints") or [])),
+        None,
+    )
+    if busy_unit is not None:
+        raise ToolValidationError(
+            "build", "builder_busy",
+            f"builder={builder} waypoints={len(busy_unit.get('waypoints') or [])} "
+            f"— builder is already executing a task; wait for it to finish or send stop first",
+        )
+
+    # Validate actionId against builder's menu. placeBuilding entries are usable
+    # through the `commands` route (kind=build + buildType) even though the menu
+    # marks them supported=false — that flag only covers the `actions` route.
+    builder_menus = menus.get(builder, [])
+    matched = None
+    for act in builder_menus:
+        if act.get("actionId") != action:
+            continue
+        if (act.get("actionType") == "placeBuilding"
+                or act.get("buildType")
+                or act.get("commandRoute") == "build"):
+            matched = act
+            break
+
+    if matched is None:
+        placeable = [f"{a.get('actionId')}->{a.get('buildType') or a.get('producedType')}"
+                     for a in builder_menus if a.get("actionType") == "placeBuilding"][:12]
+        raise ToolValidationError(
+            "build", "action_not_in_builder_menu",
+            f"action={action} buildable={placeable}",
+        )
+
+    build_type = matched.get("buildType") or matched.get("producedType")
+    if not build_type or not isinstance(build_type, str):
+        raise ToolValidationError(
+            "build", "missing_build_type",
+            f"action={action} menu_entry={matched.get('actionId')}",
+        )
+
+    x = args.get("x")
+    y = args.get("y")
+    if x is None or y is None:
+        raise ToolValidationError(
+            "build", "missing_point",
+            f"action={action} build_type={build_type} — build requires x and y",
+        )
+
+    target_x, target_y = float(x), float(y)
+
+    # Deduplicate concurrent build targets: another owned builder already
+    # heading to the same point would just shadow this one until it arrives.
+    for other in owned(observation, observation.get("playerId", "")):
+        if other.get("id") == builder:
+            continue
+        for wp in (other.get("waypoints") or []):
+            if wp.get("kind") != "build":
+                continue
+            p = wp.get("point") or {}
+            try:
+                ox, oy = float(p.get("x")), float(p.get("y"))
+            except (TypeError, ValueError):
+                continue
+            if abs(ox - target_x) <= 8 and abs(oy - target_y) <= 8:
+                raise ToolValidationError(
+                    "build", "duplicate_build_target",
+                    f"builder={builder} target=({target_x:.0f},{target_y:.0f}) "
+                    f"already claimed by builder={other.get('id')} — pick a different spot "
+                    f"or wait for it to finish",
+                )
+
+    intent: dict[str, Any] = {
+        "subjects": [builder],
+        "kind": "build",
+        "buildType": build_type,
+        "point": point(target_x, target_y, world_map),
+        "queuePolicy": "replace",
+    }
+
+    return [{"route": "commands", "intent": intent}]
+
+
+def _translate_train(args, menus, observation, world_map, world_epoch) -> list[dict]:
+    """train: validate actionId against factory's menu, route='actions'."""
+    action = args.get("action")
+    factory = args.get("factory")
+    if not action or not isinstance(action, str):
+        raise ToolValidationError("train", "missing_action", str(args))
+    if not factory or not isinstance(factory, str):
+        raise ToolValidationError("train", "missing_factory", str(args))
+
+    # Validate factory exists
+    our_units = owned(observation, observation.get("playerId", ""))
+    our_ids = {u["id"] for u in our_units}
+    if factory not in our_ids:
+        factories = sorted(
+            f"{u['id']}:{u.get('type')}" for u in our_units
+            if "factory" in str(u.get("type", "")).lower() or u.get("type") == "commandCenter"
+        )[:8]
+        raise ToolValidationError(
+            "train", "factory_not_in_owned",
+            f"factory_id={factory} valid_factories={factories}",
+        )
+
+    # Validate actionId against factory's menu (must be queueUnit-like)
+    factory_menus = menus.get(factory, [])
+    matched = None
+    for act in factory_menus:
+        if act.get("actionId") == action:
+            if act.get("displayType") in ("queueUnit", None):  # None = default
+                if not act.get("supported", True):
+                    available = [
+                        a.get("actionId") for a in factory_menus
+                        if a.get("displayType") in ("queueUnit", None) and a.get("supported", True)
+                    ][:12]
+                    raise ToolValidationError(
+                        "train", "action_not_supported",
+                        f"action={action} support_reason={act.get('supportReason','')} "
+                        f"available={available}",
+                    )
+                matched = act
+                break
+
+    if matched is None:
+        available = [
+            a.get("actionId") for a in factory_menus
+            if a.get("displayType") in ("queueUnit", None) and a.get("supported", True)
+        ]
+        raise ToolValidationError(
+            "train", "action_not_in_factory_queue",
+            f"action={action} available_queue_units={available}",
+        )
+
+    return [{
+        "route": "actions",
+        # Envelope-level semantic kind (W6 O-3): NOT part of the wire body —
+        # agent.py copies it onto the IntentEnvelope so evidence.jsonl /
+        # llmSubmittedByKind / telemetry can classify produce vs upgrade.
+        "kind": "produce",
+        "intent": {
+            "actorId": factory,
+            "actionId": action,
+            "cancel": False,
+        },
+    }]
+
+
+def _mobile_subjects(subjects: list[str], observation: dict, tool_name: str) -> list[str]:
+    """Filter subjects down to mobile combat units (no structures/builders).
+
+    Structures have no stance and cannot manoeuvre; the engine rejects them
+    with native_command_precondition.  Shared by set_attack_mode / guard /
+    patrol degradation paths.
+    """
+    _structure_marks = ("commandCenter", "Factory", "extractor", "turret", "wall",
+                        "Antinuke", "nuke", "Fabricator")
+    ours = {u["id"]: u for u in owned(observation, observation.get("playerId", ""))}
+    mobile = [
+        s for s in subjects
+        if s in ours and not any(m in str(ours[s].get("type", "")) for m in _structure_marks)
+    ]
+    if not mobile:
+        raise ToolValidationError(
+            tool_name, "no_combat_subject",
+            f"subjects={subjects} — structures/builders cannot hold a stance or "
+            f"manoeuvre; pass mobile combat units only",
+        )
+    return mobile
+
+
+# ---------------------------------------------------------------------------
+# Native stance mapping (W6 O-5 fix)
+# ---------------------------------------------------------------------------
+# The native posture enum `com.corrodinggames.rts.game.units.a` has exactly
+# these constants (javap of game-lib.jar, 2026-12-09):
+#     outOfRange / onlyInRange / returnFire / holdFire / guardArea /
+#     aggressive / mixed
+# W6 O-5 evidence: stance="defensive" was rejected twice with 400
+# native_command_precondition (even with the unit idle) while "aggressive"
+# returned 200 on the same actor — Enum.valueOf throws
+# IllegalArgumentException for unknown names and the dispatcher maps that to
+# native_command_precondition (NativeAgentDispatcher.java:125).  So
+# LLM-facing stance words are translated to valid native constants here.
+NATIVE_STANCE_MAP = {
+    "aggressive": "aggressive",   # chase and engage everything in range
+    "defensive": "guardArea",     # native guard: engage nearby threats, hold ground
+    "hold": "holdFire",           # do not fire on own initiative
+}
+
+
+def _translate_set_attack_mode(args, menus, observation, world_map, world_epoch) -> list[dict]:
+    """set_attack_mode: native stance switch.
+
+    The `commands` schema exposes kind=set_attack_mode with a hidden `stance`
+    string.  The value MUST be a native posture enum constant name — anything
+    else reaches Enum.valueOf, throws IllegalArgumentException and comes back
+    as 400 native_command_precondition (W6 O-5: both "defensive" submissions
+    were rejected this way).  LLM-facing stances are mapped via
+    NATIVE_STANCE_MAP; unknown values are rejected client-side so no doomed
+    request ever reaches the wire.
+    """
+    stance = args.get("stance")
+    native_stance = NATIVE_STANCE_MAP.get(stance)
+    if native_stance is None:
+        raise ToolValidationError(
+            "set_attack_mode", "invalid_stance",
+            f"stance={stance} allowed={sorted(NATIVE_STANCE_MAP)}",
+        )
+    subjects = _require_subjects(args, "set_attack_mode")
+    combat = _mobile_subjects(subjects, observation, "set_attack_mode")
+    return [{
+        "route": "commands",
+        "intent": {
+            "subjects": combat,
+            "kind": "set_attack_mode",
+            "stance": native_stance,
+            "queuePolicy": "replace",
+        },
+    }]
+
+
+def _translate_patrol(args, menus, observation, world_map, world_epoch) -> list[dict]:
+    """patrol: APPROXIMATION — SDK 0.2.0 has no native patrol route.
+
+    Degraded into two (or more, with loops) attack_move legs:
+      leg out   : attack_move to the requested point, queuePolicy=replace
+      leg back  : attack_move to the first subject's current position,
+                  queuePolicy=append
+    The envelope queue (agent.py) keeps both legs alive for the same actor,
+    so neither leg is overwritten.  Units engage enemies en route because the
+    legs are attack_move, not silent move — documented in prompt.py.
+    """
+    subjects = _require_subjects(args, "patrol")
+    mobile = _mobile_subjects(subjects, observation, "patrol")
+    clamped = _extract_point(args, world_map)
+
+    loops = args.get("loops", 1)
+    if not isinstance(loops, int) or not (1 <= loops <= 3):
+        loops = 1
+
+    # Round-trip anchor: current position of the first mobile subject
+    ours = {u["id"]: u for u in owned(observation, observation.get("playerId", ""))}
+    anchor = None
+    for s in mobile:
+        u = ours.get(s)
+        if u is not None and u.get("x") is not None and u.get("y") is not None:
+            anchor = (float(u["x"]), float(u["y"]))
+            break
+    if anchor is None:
+        raise ToolValidationError(
+            "patrol", "no_subject_position",
+            f"subjects={subjects} — no subject has a known position",
+        )
+    back_point = point(anchor[0], anchor[1], world_map)
+
+    bundles: list[dict] = []
+    for i in range(loops):
+        bundles.append({
+            "route": "commands",
+            "intent": {
+                "subjects": list(mobile),
+                "kind": "attack_move",
+                "queuePolicy": "replace" if i == 0 else "append",
+                "point": dict(clamped),
+            },
+        })
+        bundles.append({
+            "route": "commands",
+            "intent": {
+                "subjects": list(mobile),
+                "kind": "attack_move",
+                "queuePolicy": "append",
+                "point": dict(back_point),
+            },
+        })
+    return bundles
+
+
+def _translate_guard(args, menus, observation, world_map, world_epoch) -> list[dict]:
+    """guard: APPROXIMATION — SDK 0.2.0 has no native guard route.
+
+    Degraded into two envelopes:
+      leg 1: attack_move to the guard point, queuePolicy=append
+      leg 2: set_attack_mode with native guardArea stance (LLM-facing
+             "defensive", replace) so the unit engages only nearby threats
+             and holds its ground — the exact native guard semantics.
+             W6 O-5: previously sent the literal string "defensive", which
+             is not a native enum constant and was rejected 400.
+    """
+    subjects = _require_subjects(args, "guard")
+    mobile = _mobile_subjects(subjects, observation, "guard")
+    clamped = _extract_point(args, world_map)
+
+    return [
+        {
+            "route": "commands",
+            "intent": {
+                "subjects": list(mobile),
+                "kind": "attack_move",
+                "queuePolicy": "append",
+                "point": dict(clamped),
+            },
+        },
+        {
+            "route": "commands",
+            "intent": {
+                "subjects": list(mobile),
+                "kind": "set_attack_mode",
+                "stance": NATIVE_STANCE_MAP["defensive"],
+                "queuePolicy": "replace",
+            },
+        },
+    ]
+
+
+def _translate_repair(args, menus, observation, world_map, world_epoch) -> list[dict]:
+    """repair: native kind='repair' with targetId (SDK 0.2.0 reachable)."""
+    subjects = _require_subjects(args, "repair")
+    target_id = args.get("target_id")
+    if not target_id or not isinstance(target_id, str):
+        raise ToolValidationError("repair", "missing_target_id", str(args))
+
+    # Repair only applies to our own damaged units/buildings.
+    our_ids = {u["id"] for u in owned(observation, observation.get("playerId", ""))}
+    if str(target_id) not in our_ids:
+        raise ToolValidationError(
+            "repair", "target_not_owned",
+            f"target={target_id} owned_ids={sorted(our_ids)[:20]}",
+        )
+
+    return [{
+        "route": "commands",
+        "intent": {
+            "subjects": subjects,
+            "kind": "repair",
+            "targetId": str(target_id),
+            "queuePolicy": "replace",
+        },
+    }]
+
+
+def _translate_upgrade(args, menus, observation, world_map, world_epoch) -> list[dict]:
+    """upgrade: menu action on route='actions' (factory/extractor/turret T2)."""
+    action = args.get("action")
+    actor = args.get("actor")
+    if not action or not isinstance(action, str):
+        raise ToolValidationError("upgrade", "missing_action", str(args))
+    if not actor or not isinstance(actor, str):
+        raise ToolValidationError("upgrade", "missing_actor", str(args))
+
+    our_units = owned(observation, observation.get("playerId", ""))
+    our_ids = {u["id"] for u in our_units}
+    if actor not in our_ids:
+        raise ToolValidationError(
+            "upgrade", "actor_not_in_owned",
+            f"actor={actor} owned_ids={sorted(our_ids)[:20]}",
+        )
+
+    # Validate the actionId against the actor's current menu: it must exist,
+    # be visible/locked=false/available, and look like an upgrade entry.
+    actor_menus = menus.get(actor, [])
+    matched = None
+    for act in actor_menus:
+        if act.get("actionId") != action:
+            continue
+        looks_like_upgrade = (
+            "upgrade" in str(act.get("actionId", "")).lower()
+            or "upgrade" in str(act.get("displayType", "")).lower()
+            or "upgrade" in str(act.get("actionType", "")).lower()
+        )
+        if looks_like_upgrade and valid(act):
+            if act.get("supported", True):
+                matched = act
+            else:
+                raise ToolValidationError(
+                    "upgrade", "action_not_supported",
+                    f"action={action} support_reason={act.get('supportReason', '')}",
+                )
+            break
+
+    if matched is None:
+        available = [
+            a.get("actionId") for a in actor_menus
+            if "upgrade" in str(a.get("actionId", "")).lower() and valid(a)
+        ][:12]
+        raise ToolValidationError(
+            "upgrade", "action_not_in_actor_menu",
+            f"action={action} available_upgrades={available}",
+        )
+
+    return [{
+        "route": "actions",
+        # Envelope-level semantic kind (W6 O-3): distinguish upgrade from
+        # produce in evidence/telemetry without polluting the wire body.
+        "kind": "upgrade",
+        "intent": {
+            "actorId": actor,
+            "actionId": action,
+            "cancel": False,
+        },
+    }]
+
+
+# ---------------------------------------------------------------------------
+# Tactical hints (W7 AC5/AC6 behavior guidance) — ROLLBACK PATH ONLY
+# ---------------------------------------------------------------------------
+# ARCH-20261209-003 §8.4 retires tactical_hints from the active decision path:
+# the skill layer replaces both hints (attack_hint → 70_combat trigger + slice;
+# repair_hint → 80_logistics trigger + damaged[] slice).  The function is kept
+# ONLY for the SKILL_LAYER_ENABLED=False rollback path (§13 code coexistence:
+# "False = W7-terminal behaviour, byte-equivalent").  Never call it from the
+# skill path.
+
+# Structures/builders are neither attack subjects nor combat units.
+_NON_COMBAT_MARKS = ("commandCenter", "Factory", "extractor", "turret", "wall",
+                     "Antinuke", "nuke", "Fabricator", "builder")
+
+
+def tactical_hints(observation: dict[str, Any]) -> list[str]:
+    """Context-only tactical suggestions for the LLM decision layer (W7).
+
+    Returns short hint strings that agent.py feeds into
+    prompt.build_context(hints=...).  These are SUGGESTIONS derived purely
+    from the current /v1/observe snapshot — nothing is submitted, and the LLM
+    is free to ignore them (ARCH §5 boundary: the LLM owns all decisions).
+    """
+    hints: list[str] = []
+    player_id = observation.get("playerId", "")
+    ours = owned(observation, player_id)
+    enemies = observation.get("visibleEnemies") or []
+
+    # --- Attack suggestion: closest (combat unit, visible enemy) pair ---
+    combat = [
+        u for u in ours
+        if not any(m in str(u.get("type", "")) for m in _NON_COMBAT_MARKS)
+        and u.get("x") is not None and u.get("y") is not None
+    ]
+    if enemies and combat:
+        best = None
+        for u in combat:
+            for e in enemies:
+                if not isinstance(e, dict):
+                    continue
+                ex, ey = e.get("x"), e.get("y")
+                if ex is None or ey is None:
+                    continue
+                d = ((float(u["x"]) - float(ex)) ** 2
+                     + (float(u["y"]) - float(ey)) ** 2) ** 0.5
+                if best is None or d < best[0]:
+                    best = (d, u["id"], str(e.get("id", "?")), str(e.get("type", "?")))
+        if best is not None:
+            dist, uid, eid, etype = best
+            hints.append(
+                f"attack_hint: enemy {etype} id={eid} visible at ~{dist:.0f}px; "
+                f"closest combat unit id={uid} — consider "
+                f"attack_unit(subjects=['{uid}'], target_id='{eid}')"
+            )
+
+    # --- Repair suggestion: damaged owned units/buildings ---
+    damaged = [
+        u for u in ours
+        if isinstance(u.get("hp"), (int, float))
+        and isinstance(u.get("maxHp"), (int, float)) and u["maxHp"] > 0
+        and u["hp"] < u["maxHp"] * 0.95
+    ]
+    if damaged:
+        idle_builders = [
+            u["id"] for u in ours
+            if str(u.get("type", "")) == "builder" and not (u.get("waypoints") or [])
+        ]
+        detail = ", ".join(
+            f"id={u['id']}({u['type']}) {u['hp']:.0f}/{u['maxHp']:.0f}"
+            for u in damaged[:3]
+        )
+        if idle_builders:
+            hints.append(
+                f"repair_hint: damaged own units [{detail}]; idle builders="
+                f"{idle_builders[:3]} — consider repair(subjects=[builder], target_id=...)"
+            )
+        else:
+            hints.append(
+                f"repair_hint: damaged own units [{detail}]; no idle builder right now"
+            )
+    return hints
+
+
+# ---------------------------------------------------------------------------
+# Legacy translate_strategy / parse_llm_json (phase-1 compatibility)
+# ---------------------------------------------------------------------------
+# These exist so any external code importing strategy_mod.translate_strategy
+# or parse_llm_json continues to work.  They are NOT used by the new function-
+# calling pipeline — see agent.py for the new path.
+
+_STRATEGY_SCHEMA_DEFINITION: dict[str, Any] = {
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "title": "LLM Strategy Directive v1 (legacy)",
+    "type": "object",
+    "required": ["decision_type", "target_actor", "action_kind", "params"],
+    "properties": {
+        "decision_type": {"type": "string", "enum": ["single_action"]},
+        "target_actor": {"type": "string"},
+        "action_kind": {"type": "string", "enum": ["move", "build", "production"]},
+        "params": {"type": "object"},
+        "reasoning": {"type": "string"},
+    },
+    "additionalProperties": False,
+}
+
+_SCHEMA_REQUIRED = ("decision_type", "target_actor", "action_kind", "params")
+_ACTION_KIND_ENUM = ("move", "build", "production")
+_DECISION_TYPE_ENUM = ("single_action",)
+
+
+def parse_llm_json(raw: str, expected_schema: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Legacy: parse plain-text LLM output as STRATEGY_SCHEMA v1 JSON."""
+    if not raw:
+        raise SchemaValidationError("empty_llm_response")
+    cleaned = raw.strip()
+    cleaned = re.sub(r"^```(?:json)?\s*", "", cleaned, count=1, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\s*```$", "", cleaned, count=1)
+    try:
+        payload = json.loads(cleaned)
+    except json.JSONDecodeError as exc:
+        raise SchemaValidationError(f"json_decode_error:{exc.msg}") from exc
+    if not isinstance(payload, dict):
+        raise SchemaValidationError("top_level_not_object")
+    for key in _SCHEMA_REQUIRED:
+        if key not in payload:
+            raise SchemaValidationError(f"missing_required_field:{key}")
+    if payload["decision_type"] not in _DECISION_TYPE_ENUM:
+        raise SchemaValidationError(f"bad_decision_type:{payload['decision_type']!r}")
+    if payload["action_kind"] not in _ACTION_KIND_ENUM:
+        raise SchemaValidationError(f"bad_action_kind:{payload['action_kind']!r}")
+    params = payload["params"]
+    if not isinstance(params, dict):
+        raise SchemaValidationError("params_not_object")
+    return payload
+
+
+def translate_strategy(
+    strategy: dict[str, Any],
+    observe: dict[str, Any],
+    world_map: dict[str, Any],
+    menus: dict[str, list[dict[str, Any]]],
+    state: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Legacy: map a STRATEGY_SCHEMA decision to SDK intents (phase-1 path)."""
+    ak = strategy["action_kind"]
+    target_actor = strategy["target_actor"]
+    params = strategy["params"]
+    player_id = state.get("playerId")
+    world_epoch = state.get("worldEpoch")
+    if not player_id or not world_epoch:
+        return []
+    units = owned(observe, player_id)
+
+    if ak == "move":
+        subject = _pick_actor(units, target_actor)
+        if subject is None:
+            return []
+        tp = params["target_position"]
+        return [{
+            "route": "commands",
+            "intent": {
+                "subjects": [subject["id"]],
+                "kind": "move",
+                "queuePolicy": "replace",
+                "point": point(tp["x"], tp["y"], world_map),
+            },
+        }]
+    if ak == "build":
+        build_type = params["build_type"]
+        tp = params["target_position"]
+        clamped = point(tp["x"], tp["y"], world_map)
+        for u in units:
+            u_menus = menus.get(u["id"], [])
+            build_actions = [
+                a for a in u_menus
+                if valid(a) and a.get("commandRoute") == "build"
+                and a.get("buildType") == build_type
+            ]
+            if build_actions:
+                act = build_actions[0]
+                return [{
+                    "route": "commands",
+                    "intent": {
+                        "subjects": [u["id"]],
+                        "kind": "build",
+                        "buildType": build_type,
+                        "tech": act.get("buildTech", 1),
+                        "queuePolicy": "replace",
+                        "point": clamped,
+                    },
+                }]
+        return []
+    if ak == "production":
+        production_type = params["production_type"]
+        candidate_units = [u for u in units if "Factory" in u.get("type", "")]
+        for factory in candidate_units:
+            acts = [
+                a for a in menus.get(factory["id"], [])
+                if valid(a) and a.get("supported") is True
+                and a.get("displayType") == "queueUnit"
+                and a.get("producedType") == production_type
+            ]
+            if acts:
+                return [{
+                    "route": "actions",
+                    "intent": {
+                        "actorId": factory["id"],
+                        "actionId": acts[0]["actionId"],
+                    },
+                }]
+        return []
+    return []
+
+
+def _pick_actor(units: list[dict], target_actor: str) -> dict | None:
+    ta = target_actor.lower()
+    if ta in ("commandcenter", "command_center"):
+        return next((u for u in units if u.get("type") == "commandCenter"), None)
+    if ta in ("anylandfactory", "landfactory", "factory", "anyfactory"):
+        return next((u for u in units if "Factory" in u.get("type", "")), None)
+    return units[0] if units else None
+
+
+# ---------------------------------------------------------------------------
+# Skill decision layer (ARCH-20261209-003 v1.0.1 §7/§8/§10 W2)
+# ---------------------------------------------------------------------------
+# Implements: load_profile / new_ledger / rule_router (§7.2 ladder, validated
+# offline by the H1 probe with 100%/100%/100% on the three gates) /
+# validate_skill_scope (§4 S3 + §7.3-4 boundary path) / ledger helpers (§8.1).
+# The ladder mirrors analysis/h1_route_probe.py exactly (R-mod-1 retreat
+# trigger, R-mod-2 P5>=P6 weighted ordering) so the in-game router matches the
+# probe that passed the §15-3 pause gate.
+
+_BUILDING_MARKS = ("commandCenter", "Factory", "extractor", "turret", "wall",
+                   "Antinuke", "nuke", "Fabricator", "bunker", "outpost")
+_FACTORY_TYPES = ("landFactory", "airFactory", "seaFactory")
+_EXTRACTOR_MARKS = ("extractor", "refinery")
+_REPAIRABLE_TYPES = ("builder",) + _FACTORY_TYPES   # 80_logistics target domain (§6.1)
+
+
+def _is_structure(u: dict) -> bool:
+    return any(m in str(u.get("type", "")) for m in _BUILDING_MARKS)
+
+
+def _dist(u: dict, e: dict) -> float:
+    try:
+        return ((float(u["x"]) - float(e["x"])) ** 2
+                + (float(u["y"]) - float(e["y"])) ** 2) ** 0.5
+    except (TypeError, ValueError, KeyError):
+        return 1e9
+
+
+def _busy(u: dict) -> bool:
+    return bool(u.get("waypoints") or u.get("tasks"))
+
+
+def load_profile(mode: str | None = None) -> dict[str, float]:
+    """Load route thresholds: config defaults overlaid by profiles/<mode>.md.
+
+    Profile files are read-only resources under config.SKILLS_DIR; any parse
+    failure falls back to defaults (loader discipline §11-W1: never raise).
+    """
+    import os as _os
+    import config as _config
+    params = dict(_config.SKILL_ROUTE_DEFAULTS)
+    mode = (mode or _config.GAME_MODE or "duel").lower()
+    path = _os.path.join(_config.SKILLS_DIR, "profiles", f"{mode}.md")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line or line.startswith("#") or ":" not in line:
+                    continue
+                key, _, val = line.partition(":")
+                key = key.strip()
+                if key in params:
+                    try:
+                        params[key] = float(val.strip())
+                    except ValueError:
+                        pass
+    except Exception:
+        pass
+    return params
+
+
+def new_ledger() -> dict:
+    """Skill ledger (§8.1). Created in main() and passed by reference (§6.2
+    closure discipline — no module-level mutable state)."""
+    return {
+        "current_skill": None,          # last selected skill id
+        "step_no": 0,                   # progressive-operation step counter
+        "last_receipts": [],            # cap 3: recent engine receipts
+        "cooldowns": {},                # target_id -> until_frame
+        "no_effect_blacklist": set(),   # this-game "accepted but no effect" targets
+        "actor_last_intent": {},        # actor_key -> {kind, frame, effect}
+        # --- implementation additions (documented deviations, same structure) ---
+        "skill_hold_cycles": 0,         # §13 hysteresis counter
+        "cycle_no": 0,
+        "zero_candidate_streak": 0,     # §7.3 fallback circuit breaker
+        "fallback_strikes": 0,
+        "no_select_skill_count": 0,
+        "out_of_scope_count": 0,
+        "pending_effects": [],          # repair/attack effect tracking rows
+        "unit_hp_cache": {},            # unit_id -> (hp, maxHp, frame) from observe
+        "unit_dead": set(),             # unit ids observed dead/missing after being seen
+        "first_attack_seen": False,
+    }
+
+
+def ledger_note_receipt(ledger: dict, intent_id: str, kind: str, actor: str,
+                        http_status: int, effect: str, frame: int,
+                        target_id: str | None = None) -> None:
+    """Append an engine receipt to the ledger (§8.1 last_receipts, cap 3).
+
+    effect ∈ confirmed | pending | no_effect | rejected.  404 on a target
+    action puts the target on cooldown (§6.1 failure feedback).
+    """
+    import config as _config
+    ledger["last_receipts"].append({
+        "intent_id": intent_id, "kind": kind, "actor": actor,
+        "httpStatus": http_status, "effect": effect,
+    })
+    del ledger["last_receipts"][:-3]
+    ledger["actor_last_intent"][actor] = {"kind": kind, "frame": frame, "effect": effect}
+    if http_status == 404 and target_id:
+        ledger["cooldowns"][str(target_id)] = frame + _config.SKILL_ROUTE_DEFAULTS["REPAIR_COOLDOWN_FRAMES"]
+
+
+def ledger_observe(ledger: dict, observation: dict, frame: int,
+                   player_id: str | None = None) -> None:
+    """Fold an observe snapshot into the ledger (main loop, §8.2).
+
+    Updates unit_hp_cache / unit_dead and settles pending_effects:
+    HP recovery → confirmed; no recovery after EFFECT_WINDOW_FRAMES → no_effect
+    blacklist (§8.3 repair antidote / F-01 closure).
+    """
+    import config as _config
+    seen: set[str] = set()
+    for u in observation.get("ownedUnits", []):
+        if player_id and u.get("playerId") != player_id:
+            continue
+        uid = str(u.get("id", ""))
+        if not uid:
+            continue
+        seen.add(uid)
+        hp = u.get("hp")
+        if isinstance(hp, (int, float)):
+            ledger["unit_hp_cache"][uid] = (float(hp), float(u.get("maxHp") or hp), frame)
+        seen.add(uid)
+    # units that disappeared from ownedUnits after having been seen = dead
+    # (§9.1 target_missing_reason="dead" evidence)
+    for uid in [k for k in ledger["unit_hp_cache"] if k not in seen]:
+        ledger["unit_dead"].add(uid)
+        del ledger["unit_hp_cache"][uid]
+    # settle pending effects
+    window = _config.SKILL_ROUTE_DEFAULTS["EFFECT_WINDOW_FRAMES"]
+    still_pending = []
+    for row in ledger.get("pending_effects", []):
+        target = row["target_id"]
+        snap = ledger["unit_hp_cache"].get(target)
+        if snap is not None:
+            hp_now = snap[0]
+            if hp_now > row["hp_at_submit"] + 1e-6:
+                row["effect"] = "confirmed"
+                ledger_note_receipt(ledger, row["intent_id"], row["kind"],
+                                    row["actor"], 200, "confirmed", frame, target)
+                continue
+        if frame - row["frame_at_submit"] > window:
+            row["effect"] = "no_effect"
+            ledger["no_effect_blacklist"].add(str(target))
+            ledger_note_receipt(ledger, row["intent_id"], row["kind"],
+                                row["actor"], 200, "no_effect", frame, target)
+            continue
+        still_pending.append(row)
+    ledger["pending_effects"] = still_pending
+
+
+def ledger_track_effect(ledger: dict, intent_id: str, kind: str, actor: str,
+                        target_id: str, frame: int) -> None:
+    """Register a submitted target action whose HP/位移 effect must be observed."""
+    snap = ledger["unit_hp_cache"].get(str(target_id))
+    hp0 = snap[0] if snap else None
+    ledger["pending_effects"].append({
+        "intent_id": intent_id, "kind": kind, "actor": actor,
+        "target_id": str(target_id), "frame_at_submit": frame,
+        "hp_at_submit": hp0 if hp0 is not None else 0.0,
+    })
+
+
+def ledger_context_lines(ledger: dict) -> list[str]:
+    """≤6-line ledger summary for the per-cycle context (§8.2)."""
+    lines = ["-- skill ledger"]
+    lines.append(f"current_skill={ledger['current_skill']} step_no={ledger['step_no']}")
+    for r in ledger["last_receipts"][-3:]:
+        lines.append(
+            f"receipt {r['intent_id']} {r['kind']} actor={r['actor']} "
+            f"http={r['httpStatus']} effect={r['effect']}")
+    lines.append(f"cooldowns={len(ledger['cooldowns'])} blacklist={len(ledger['no_effect_blacklist'])}")
+    return lines[:6]
+
+
+def rule_router(observe: dict[str, Any],
+                menus: dict[str, list[dict[str, Any]]],
+                world_map: dict[str, Any],
+                ledger: dict | None = None,
+                profile: dict[str, float] | None = None,
+                frame: int = 0) -> list[dict[str, Any]]:
+    """§7.2 route priority ladder → candidate list [{skill_id, score, reason}].
+
+    Score semantics: non-zero on hit; P0 highest; ties broken by ladder order.
+    Mirrors analysis/h1_route_probe.py (H1 probe: coverage 100%, consistency
+    97.5%, hard-case redirect 100%).
+    """
+    if profile is None:
+        profile = load_profile()
+    lid = ledger if ledger is not None else new_ledger()
+
+    ours = owned(observe, observe.get("playerId", ""))
+    enemies = [e for e in (observe.get("visibleEnemies") or observe.get("enemies") or [])
+               if isinstance(e, dict) and e.get("x") is not None]
+    credits = float(observe.get("credits", observe.get("money", 0)) or 0)
+    buildings = [u for u in ours if _is_structure(u)]
+    extractors = [u for u in ours if any(m in str(u.get("type", "")) for m in _EXTRACTOR_MARKS)]
+    factories = [u for u in ours if any(f in str(u.get("type", "")) for f in _FACTORY_TYPES)]
+    combat = [u for u in ours if not _is_structure(u)
+              and str(u.get("type", "")) != "builder"]
+    builders = [u for u in ours if str(u.get("type", "")) == "builder"]
+
+    def hp_ratio(u):
+        m = u.get("maxHp") or u.get("hp") or 0
+        return float(u.get("hp") or 0) / float(m) if m else 1.0
+
+    # damaged[]: builder∪factory domain (§6.1 80 trigger), blacklist/cooldown filtered
+    damaged = sorted(
+        (u for u in ours
+         if any(t in str(u.get("type", "")) for t in _REPAIRABLE_TYPES)
+         and hp_ratio(u) < profile["REPAIR_HP_RATIO"]
+         and str(u.get("id")) not in lid["no_effect_blacklist"]
+         and lid["cooldowns"].get(str(u.get("id")), 0) <= frame),
+        key=hp_ratio)
+    idle_builders = [u["id"] for u in builders if not _busy(u)]
+    idle_factories = [u for u in factories if not _busy(u)]
+    retreat_units = [u for u in combat if hp_ratio(u) < profile["RETREAT_HP_RATIO"]]
+
+    # metal spots occupancy (free = no owned extractor within 30px)
+    free_spots = []
+    for s in (world_map.get("metalSpots") or []):
+        try:
+            sx, sy = float(s.get("x", 0)), float(s.get("y", 0))
+        except (TypeError, ValueError, AttributeError):
+            continue
+        occupied = any(
+            _dist(u, {"x": sx, "y": sy}) < 30.0 for u in extractors)
+        if not occupied:
+            free_spots.append((sx, sy))
+
+    # progress: prefer world_map.totalFrames; fall back to config.TOTAL_FRAMES
+    # (W7 baseline 225000) so the 5% opening gate works without map metadata.
+    import config as _config
+    progress = 0.0
+    try:
+        total = float(world_map.get("totalFrames") or 0) or float(_config.TOTAL_FRAMES)
+        if total > 0 and frame > 0:
+            progress = min(frame / total, 1.0)
+    except (TypeError, ValueError):
+        pass
+
+    candidates: list[dict[str, Any]] = []
+
+    def add(skill_id, score, reason):
+        candidates.append({"skill_id": skill_id, "score": score, "reason": reason})
+
+    # P0 90_emergency
+    emergency = [b for b in buildings
+                 if hp_ratio(b) < profile["EMERGENCY_HP_RATIO"]
+                 and any(_dist(e, b) < profile["EMERGENCY_ENEMY_DIST"] for e in enemies)]
+    if emergency:
+        b = emergency[0]
+        add("90_emergency", 100,
+            f"建筑#{b.get('id')} hp={hp_ratio(b):.2f}<0.5 且敌距<400")
+
+    # P1 60_defense (enemy near base; R-mod-1: independent retreat trigger)
+    near = [e for e in enemies
+            if min((_dist(e, b) for b in buildings), default=1e9) < profile["DEFENSE_RADIUS"]]
+    if near:
+        e0 = near[0]
+        d0 = min((_dist(e0, b) for b in buildings), default=1e9)
+        reason = f"敌#{e0.get('id')}距建筑{d0:.0f}px<DEFENSE_RADIUS"
+        score = 90
+        if retreat_units:
+            reason += "；含hp<0.15max战斗单位→retreat"
+            score = 95
+        add("60_defense", score, reason)
+    elif retreat_units:
+        u0 = retreat_units[0]
+        add("60_defense", 89,
+            f"战斗单位#{u0.get('id')} hp={u0.get('hp'):.0f}<0.15max→retreat(撤向基地,停接战)")
+
+    # P2 70_combat (idle combat unit within ENGAGE_RANGE of a visible enemy)
+    engaged = []
+    for e in enemies:
+        for u in combat:
+            if not _busy(u):
+                d = _dist(e, u)
+                if d < profile["ENGAGE_RANGE"]:
+                    engaged.append((d, e, u))
+    if engaged:
+        d, e, u = min(engaged, key=lambda x: x[0])
+        add("70_combat", 80,
+            f"敌#{e.get('id')}距idle战斗单位#{u.get('id')} {d:.0f}px<ENGAGE_RANGE")
+
+    # P3 80_logistics (preconditions all satisfied)
+    if damaged and idle_builders:
+        t = damaged[0]
+        add("80_logistics", 70,
+            f"受损{t.get('type')}#{t.get('id')} hp={t.get('hp'):.0f} 且 idle_builder={idle_builders[0]}")
+
+    # P4 10_opening
+    if progress < 0.05 or len(extractors) < 2 or len(factories) < 1:
+        add("10_opening_economy", 60,
+            f"进度{progress * 100:.1f}% extractors={len(extractors)} factories={len(factories)}")
+
+    # P5 20_expansion (R-mod-2: weighted 59 ≥ P6 weighted 58, ladder order)
+    if free_spots and credits > profile["EXPAND_MIN"] and progress >= 0.05:
+        score, note = 50, f"credits={credits:.0f}>EXPAND_MIN 空矿点={len(free_spots)}"
+        if credits > profile["FORCE_SPEND_LIMIT"]:
+            score, note = 59, note + " >强制消费上限→加权(囤钱解药)"
+        add("20_expansion", score, note)
+
+    # P6 40_production
+    if idle_factories and credits > profile["PRODUCE_MIN"]:
+        score, note = 45, f"factory idle 且 credits={credits:.0f}>PRODUCE_MIN"
+        if credits > profile["FORCE_SPEND_LIMIT"]:
+            score, note = 58, note + " >强制消费上限→加权(囤钱解药)"
+        add("40_production", score, note)
+
+    # P7 30_tech (upgrade present in menus of an idle upgradable actor)
+    if credits > profile["TECH_MIN"]:
+        upgrade_actors = []
+        for u in factories + extractors:
+            if _busy(u):
+                continue
+            for act in menus.get(str(u.get("id")), []):
+                if "upgrade" in str(act.get("actionId", "")).lower() and valid(act):
+                    upgrade_actors.append(u.get("id"))
+                    break
+        if upgrade_actors:
+            add("30_tech", 40, f"存在idle可升级建筑#{upgrade_actors[0]} credits={credits:.0f}>TECH_MIN")
+
+    # P8 50_recon (no visible enemy for > RECON_GAP and no scout alive)
+    if not enemies:
+        recon_alive = any("fighter" in str(u.get("type", "")).lower()
+                          or "scout" in str(u.get("type", "")).lower()
+                          or "spyDrone" in str(u.get("type", ""))
+                          for u in ours)
+        gap = lid.get("_no_enemy_since_frame")
+        if gap is None:
+            lid["_no_enemy_since_frame"] = frame
+            gap = frame
+        if combat and not recon_alive and (frame - gap) > profile["RECON_GAP_FRAMES"]:
+            add("50_recon", 30, f"无视野敌{frame - gap:.0f}帧>RECON_GAP 且无侦察单位")
+    else:
+        lid["_no_enemy_since_frame"] = None
+
+    # §13 hysteresis: keep current skill ≥N cycles unless a P0-P2 candidate exists
+    cur = lid.get("current_skill")
+    if cur and any(c["score"] >= 80 for c in candidates):
+        lid["skill_hold_cycles"] = 0
+    elif cur and lid.get("skill_hold_cycles", 0) < _hold_cycles_limit():
+        hold = next((c for c in candidates if c["skill_id"] == cur), None)
+        if hold is None and cur in _SKILL_ALWAYS_AVAILABLE:
+            add(cur, max((c["score"] for c in candidates), default=0) + 1,
+                "路由滞回:保持当前Skill(§13)")
+        elif hold is not None:
+            hold["score"] += 5
+        lid["skill_hold_cycles"] = lid.get("skill_hold_cycles", 0) + 1
+    else:
+        lid["skill_hold_cycles"] = 0
+
+    candidates.sort(key=lambda c: -c["score"])
+    return candidates
+
+
+_SKILL_ALWAYS_AVAILABLE = ("10_opening_economy", "20_expansion", "40_production")
+
+
+def _hold_cycles_limit() -> int:
+    import config as _config
+    return _config.SKILL_HOLD_CYCLES
+
+
+def validate_skill_scope(tool_calls: list[dict],
+                         candidate_ids: set[str],
+                         scopes: dict[str, tuple[str, ...]] | None = None) -> dict:
+    """§4-S3 / §7.3 hard scope validation for one LLM response (pure function).
+
+    Returns {"chosen_skill", "allowed_calls", "rejected_calls", "events"}
+    where each event is a dict for audit/rejection feedback:
+      - missing_select_skill: every action call rejected (§7.3-4)
+      - skill_out_of_scope: chosen skill not in candidate set → fallback
+        scope applied to this cycle's actions (§7.3, explicit)
+      - tool_out_of_scope: individual call outside the skill's allowed_tools
+    select_skill calls never reach the engine (meta-only).
+    """
+    import tools as _tools
+    if scopes is None:
+        scopes = _tools.SKILL_TOOL_SCOPES
+    select_calls = [tc for tc in tool_calls if tc.get("name") == "select_skill"]
+    action_calls = [tc for tc in tool_calls if tc.get("name") != "select_skill"]
+    events: list[dict] = []
+    rejected: list[dict] = []
+    chosen = None
+    if select_calls:
+        args = select_calls[0].get("args") or {}
+        sid = str(args.get("skill_id", ""))
+        if sid in candidate_ids:
+            chosen = sid
+        else:
+            # §7.3: LLM chose a skill outside the candidate set → explicit
+            # downgrade to the fallback minimal action set (never silent).
+            chosen = "99_fallback"
+            events.append({"type": "skill_out_of_scope", "skill_id": sid})
+    else:
+        # §7.3-4 boundary path: no select_skill → reject ALL action calls
+        chosen = None
+        for tc in action_calls:
+            rejected.append({"call": tc, "reason": "no_select_skill_boundary"})
+        events.append({"type": "missing_select_skill", "rejected": len(action_calls)})
+        return {"chosen_skill": None, "allowed_calls": [], "rejected_calls": rejected,
+                "events": events, "nominal_skill": (
+                    sorted(candidate_ids)[0] if candidate_ids else "99_fallback")}
+
+    scope = set(scopes.get(chosen, ()))
+    allowed = []
+    for tc in action_calls:
+        name = tc.get("name", "?")
+        if name in scope and name not in _tools.FORBIDDEN_TOOLS:
+            allowed.append(tc)
+        else:
+            rejected.append({"call": tc, "reason": f"tool_out_of_scope:{chosen}:{name}"})
+            events.append({"type": "tool_out_of_scope", "skill_id": chosen, "tool": name})
+    return {"chosen_skill": chosen, "allowed_calls": allowed,
+            "rejected_calls": rejected, "events": events}

@@ -1,0 +1,12 @@
+{
+  "note": "pre-T-20261219-001 state (A01 role-split baseline)",
+  "files": {
+    "agent.py": "8d64baf4ba66dfb28a44b5e9cf135a1ca14567ad613abbb3e6ff855013ec1bef",
+    "prompt.py": "12d74a62a327976e397c225d04f82686859bc54af11ff06f2b104a0263056889",
+    "config.py": "65e49377ee4188671f502fd32676489256e65e33956604e83986c94fd677b24e",
+    "tools.py": "a1575b4e7cf6449c27d17b31de3ee2a6d436621d275ffa08f4d6c992eef44d2d",
+    "strategy.py": "fea0ec219ccd281969da0f3722e860dd6ff4758dd1963835d170178200fa7ea5",
+    "roles/economy_commander.md": "ff0471d4e18aa56b8477922ec9a2c4437e697d9ffe85a25a8d2260d79352d42f",
+    "roles/military_commander.md": "6271608270b660379201417eab5412408aa921f909752bfe9c4e1af60cefe659"
+  }
+}

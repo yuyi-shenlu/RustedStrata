@@ -1,0 +1,31 @@
+{
+  "task": "T-20261218-003",
+  "arch": "ARCH-20261218-003-RECEIPT-V2 v1.1",
+  "backup_dir": "/root/rw/b11_hybrid_dify/code/backups/receipt_v2_20261218",
+  "created": "2026-12-18",
+  "files": {
+    "agent.py": {
+      "sha256": "be25e5068aef948b4ea59d1b13d4fe4e8afbfe663019756077b489eba01a6c5f",
+      "bytes": 102783
+    },
+    "prompt.py": {
+      "sha256": "21bad5704b1104c3dd8d256837c507fc9d427a03d790c67469670023240da8d1",
+      "bytes": 58347
+    },
+    "config.py": {
+      "sha256": "c743601d72f3629c07a3cfbe02fe806a2ec5f0d209b14e69b49d043747b3d70e",
+      "bytes": 17512
+    },
+    "run_selfcheck.py": {
+      "sha256": "df9f3371420958d852ec5e57242c9e40f7680f740a1b62695dfae3aa0011499f",
+      "bytes": 240433
+    },
+    "README.md": {
+      "sha256": "fece9a5764d46f3e77752a959c7bce224fd2525ec3dba5093bce267da1c435c1",
+      "bytes": 6879
+    }
+  },
+  "new_files": [
+    "test_receipt_v2.py"
+  ]
+}

@@ -1,0 +1,174 @@
+# 交接文档：B11 规则+LLM 混编分支（当前状态）
+
+- **doc_id**: `HANDOFF-20261217-B11-HYBRID-DIFY`
+- **交接时间**: 2026-12-17 +08:00
+- **项目**: B11 LLM Agent —— 让 Agent 学会打一局《铁锈战争》
+- **分支目录**: `/root/rw/b11_hybrid_dify/`
+- **主线目录（只读，不得改动）**: `/root/rw/b09_probe/sdk/b11_agent/`
+- **当前状态**: 引擎机制接入 P1–P5 已完成；llm-skill 诊断与 D3 最小改进已完成并通过独立审查；**所有高风险新能力默认关闭/未接入运行时，未启动游戏、未跑训练、未改 Dify**
+- **前序交接**: `HANDOFF-20261214-B11-HYBRID-DIFY.md`（Dify 影子画布）、`HANDOFF-20261216-POLICY-PRIOR.md`（MLP/policy_prior 规划，其中“未实施”已被 P5 更新）
+
+---
+
+## 0. 30 秒上手
+
+1. **分支只动 `/root/rw/b11_hybrid_dify/`**；主线 `b09_probe/sdk/b11_agent/` 绝不动；分支 `agent-sdk`/`analysis` 是只读符号链接，不要改链接目标。
+2. **本轮唯一影响决策的改动**：`skills/10_opening_economy/route.md` 的 trigger 从恒真 `progress>=0` 改为 `progress < 0.10 OR extractors_n < 2`，并同步 `exit_conditions.md`。其余新功能默认关闭。
+3. **默认开关**：
+   - `B11_DECISION_SHADOW` 默认 `0`（关闭）；开启后只向 `<out>/decision_shadow.jsonl` 追加记录，不改候选/动作/LLM 调用。
+   - `B11_REPAIR_DOMAIN_MODE` 未设置 = `legacy`；`extended` 只做过离线对比，**未启用**。
+   - `damage_rules` 默认 `none`；离线模拟 `model` 默认 `legacy`；`policy_prior` 仅 shadow 样例，**未接入运行时**。
+4. **没有分支运行期日志**：12-14 fork 后未跑过游戏；诊断统计来自旧 `pairs_v2`（12-05）与主线 `bridge.log`，不能直接当作分支实战失败率。启动受控对局采集真实日志需人类另行批准。
+5. **服务器磁盘**：约 8.5GiB 可用（92% 已用），不要复制 `pairs_v2` 或落大文件。
+
+---
+
+## 1. 三条线边界（不变）
+
+| 线 | 定位 | 目录 | 状态 |
+|---|---|---|---|
+| 主线 | 纯 llm-skill 运行时 | `/root/rw/b09_probe/sdk/b11_agent/` | 只读；本轮所有改动均未写入 |
+| 本分支 | 规则+LLM 混编 + 机制表 + policy_prior + 诊断/日志 | `/root/rw/b11_hybrid_dify/` | 当前工作区 |
+| 归档 | 只读历史快照 | `/root/rw/b11_project/` | 不参与运行 |
+
+红线：
+- 不改主线、不改 `agent-sdk` 符号链接目标、不改 Dify 生产 workflow（app `7c9afff1…`）；
+- 不改 P4/P5 已验收的 `mechanics_table.json` 与 `policy_prior/`（除非人类明确批准新任务）；
+- 不重写旧 golden/自检期望；P4 分支基线已有 13 项 FAIL，作为基线债保留，不新增；
+- 成功以 replay/observe 状态变化为准，不以 `submitted`/日志为准；
+- 不泄露服务器/API 凭据；启动游戏、训练、上线切换均需人类明确批准。
+
+---
+
+## 2. 当前分支目录
+
+```
+/root/rw/b11_hybrid_dify/
+├── BRANCH.md
+├── HANDOFF-20261214-B11-HYBRID-DIFY.md   # 旧交接（Dify 影子画布）
+├── HANDOFF-20261216-POLICY-PRIOR.md      # 旧交接（policy_prior 规划）
+├── HANDOFF-20261217-B11-HYBRID-DIFY.md   # 本文档（最新）
+├── code/
+│   ├── b11_agent/                        # fork 分支：6 py + skills + run_selfcheck.py
+│   └── backups/                          # P4/P5/D3 备份
+├── policy_prior/                         # P5：__init__/policy_prior.py/schema/validator/run_m2/reports
+├── analysis_llmskill/                    # D3：离线路由评估 + shadow 汇总 + 小样例
+├── docs/                                 # 旧文档 + 代码表完整 md
+├── dify/                                 # 影子画布 DSL/脚本
+└── verification/                         # 验证输出（只读参考）
+```
+
+---
+
+## 3. 已完成工作
+
+### 3.1 引擎机制接入（P1–P5）
+
+- **P1/P2/P3（本地 `tools/offsim/`，未上传服务器）**：
+  - 生成 `unit_mechanics.json` / `unit_aliases.json`；`mechanics.py`/`unit_alias.py` 只读接口；legacy golden 冻结。
+  - 离线模拟器新增可选 `model="v2"` 与 `damage_rules` 开关；默认仍 `legacy`/`none`。
+  - P3 核对 DR-01/DR-02 公式并补字段；因本地数据 `armour` 0/132、无护盾/建筑目标，`dr01/dr01_dr02` 与 v2 逐字节一致（no-op，`keep_legacy_default`）。
+- **P4（服务器分支）**：
+  - 新增 `code/b11_agent/skills/_shared/mechanics_table.json`（当前 v1.0.1，168,905 B，SHA `e0a170c4…e1a194`；P5 返工扩表，旧表备份在 `code/backups/p5_mechanics_table_20261216/`）。
+  - `strategy.py` 加载机制表 fail-visible，新增 6 个只读诊断 atom（未被 route.md 引用，默认不影响决策）。
+  - `run_selfcheck.py` 新增 C24a–e；`C9a/C9b/C24a–e` PASS；分支 fork 既有 13 项 FAIL（`C7a/C7c/C7f/C10a/C15f/C16a/C16d/C20f/C20h/C21b/C21c/C21f/C22b`）作为基线债保留，不改旧 golden。
+- **P5（服务器分支 `policy_prior/`）**：
+  - 特征表首版 shadow C1–C4，100 个特征；`feature_version=1.1.0`，`alias_version=1.0.0`；`mode=off` 默认；`decide()` 返回 `None`，零决策影响。
+  - M2 只读抽样：rich `/root/rw/pairs_v2` → `GO`（required 缺失 0.0%、动作∈候选集 97.20%、严格第二指标 85.23%、build/attack 99.61%）；stripped `/root/rw/train_data/pairs_v2` → `STOP`（required 缺失 38.31%）。
+  - 候选覆盖明确为“工具范围并集上界代理”，非严格可执行命令；未训练模型、未接运行时 hook、C5/C6 延后。
+
+### 3.2 llm-skill 诊断与 D3 最小改进
+
+- **D1 诊断**（本地 `knowledge/execution_records/DIAG-20261216-LLM-SKILL-D1.md`）：
+  - 分支可下发原生命令仅 SDK 0.2.0 的 7 种 `move/attack_move/attack/stop/set_attack_mode/build/repair` + `actions` 路由的 `produce/upgrade`；`patrol/guard` 为近似；`reclaim/load_into/load_up/rally` 被 `FORBIDDEN_TOOLS` 禁止；`follow/setPassiveTarget/touchTarget`、自定义 action/触发器无运行时接口；`[ai]` 不可复用。
+  - 分支 12-14 fork 后无运行期日志；旧 `pairs_v2` 统计：`move` 75.95%、`attack` 7.68%、`produce` 7.62%、`build` 2.96%、`attack_move` 2.01%、`repair` 0.88%、`reclaim` 0.84%、`patrol` 0.79%、`unknown` 0.62%、`guard` 0.40%、`upgrade` 0.23%、`load_into` 0.03%；obs 抽样单位 idle 58.0%、builder idle 41.17%、生产建筑 queue=0 66.65%。
+  - `10_opening_economy` 的 `trigger: progress>=0` 恒真 → 候选出现率 100%；严格覆盖 85.23%，`repair` 21/79，`patrol/upgrade/reclaim/load_into/unknown` 0%。
+  - mainline `bridge.log`（非分支 Dify）219 请求中 160 超时（73.06%），仅作风险提示。
+- **D2 设计**（本地 `knowledge/requirements_design/ARCH-20261216-LLM-SKILL-IMPROVEMENT.md` v1.2.0，approved）：
+  - 人类批准（2026-12-16）：实施 D3；接受限缩 D-USER-GATES-OPEN（`progress>=0.10 AND extractors_n>=2` 时 10 不再候选；滞回最多回填 3 周期例外）；接受先“去除恒真+运行期度量”；暂不启动受控对局。
+- **D3 实现（服务器分支）**：
+  - `skills/10_opening_economy/route.md`：保留 `always_available: true`；trigger 改为 `progress < 0.10 OR extractors_n < 2`；`exit_conditions.md` 同步写明限缩与 3 周期例外。
+  - `skills/_shared/action_boundary.md`：补齐 SDK 0.2.0 可用/近似/禁止边界与不可调用接口清单（保留 C8f 关键词）。
+  - `skills/_shared/unit_classes.md` + `strategy.py`：repair 域数据开关，默认 `legacy`；`_repair_types_for_mode` / `B11_REPAIR_DOMAIN_MODE` 支持离线单次 legacy/extended 对比；extended 未默认启用。
+  - `config.py` / `agent.py`：新增默认 off 的 `decision_shadow`（`B11_DECISION_SHADOW=0`），每周期 submit/结果处理后、循环继续前调用 helper，只追加、异常隔离、20MB 上限、`schema=decision-shadow/1`，不改候选/翻译/提交/LLM 结果。
+  - 新增 `analysis_llmskill/`：`eval_skill_route.py`（离线评估 M1/M2/M3、10 候选率/opening share、空候选率、repair legacy/extended）与 `summarize_decision_shadow.py`（只读汇总 JSONL）。
+  - `run_selfcheck.py` 新增 C25a–f；未改写旧期望。
+  - 验证结果：`PYTHONDONTWRITEBYTECODE=1 python3 -B run_selfcheck.py` → **126/139 PASS, 13 FAIL**，13 项 FAIL 集合与基线完全一致；C9a/C9b/C19i/C21a①/C8f/C21h/C24a–e/C25a–f 全 PASS。
+  - 离线评估（pairs_v2 5,000 obs / 9,084 actions，约 6 秒）：开局 10 候选率 100%、非开局 0%、overall 93.84%（仅披露，不据此调参）、空候选 0.02%、route 错误 0；M1=85.2268%、M2=97.0057%、M3=90.0098%，`verdict=GO`。
+  - repair 对比：legacy 26.58%（21/79）→ extended 49.37%（39/79），但 `80_logistics` 候选率 +13.78pp > 10pp 门禁，`repair_switch_recommended=false`，**默认保持 legacy**。
+  - shadow：默认关闭零写入；开启只追加、前缀保持、off/on 候选/翻译/payload 逐字段一致；未启动受控对局。
+
+---
+
+## 4. 当前关键 SHA / 体积
+
+### 4.1 分支改动文件（2026-12-17 实测）
+
+| 文件 | SHA256 |
+|---|---|
+| `code/b11_agent/strategy.py` | `2fcc6ff3ff2538237bf6e49a552e1ecd627cbb911b9c2c1190fd0facdb805cae` |
+| `code/b11_agent/run_selfcheck.py` | `705f6b5f92549a03ae732f0aa0662d7ee783a816a215f49c1a2399af2edd0ab3` |
+| `code/b11_agent/agent.py` | `ffe8212b2fdd31bd3a1a46ab339a00da1a68da9cff288678261f694ae9caf569` |
+| `code/b11_agent/config.py` | `76a4d549e9a9ee28c3cf5a24f6d21c177618847dad2607520a118aec366e4170` |
+| `skills/10_opening_economy/route.md` | `8e662ee30e166a27b9de968753df9dd4a04b23bd1c9374bf739186b3fb0aa65b` |
+| `skills/10_opening_economy/exit_conditions.md` | `0dd367e0a61d39ccb7a227a17383724c69d85f79bfd388b4a8d07b10dd711dd8` |
+| `skills/_shared/action_boundary.md` | `1f62c067b2bafcf542ea99e1e4f174a04d3841ab0c080228280d36598e9a02e6` |
+| `skills/_shared/unit_classes.md` | `5bda133244da591e53e6da869b420fe74aec01b1b93ee9c14a9e4f250d995c01` |
+| `skills/_shared/mechanics_table.json` | `e0a170c4e7d012e92d98aabafa816a491337d93c1d98a1a192607eb4d1e1a194` |
+| `docs/代码表1.15超强版(兼容)0830_完整版.md` | `0adc051815b8ad6e9f36dba11613ab75a27ce87ea3e7397732376d584575feb6`（213,636 B） |
+
+其他 D3 文件：`skills/80_logistics/repair_rules.md`、`skills/80_logistics/SKILL.md`（hash 见 `IMP-20261216-LLM-SKILL-D3.md`）；`analysis_llmskill/` 下 5 个文件。
+
+### 4.2 主线当前 SHA（本轮未改动）
+
+```
+agent.py        aee1b9a3dc7b4d880772c5a28ce454bcf27672c759fd7d111cdc304d2a5969d9
+config.py       762745bfcf656b8fe1d90f94dfd5d672930953805b555f3e6f45fcb122b9e18e
+llm_client.py   227d1552f6a2403a1f5f7fce98dc4a183070677a73c973e82735dc20a38fd79b
+prompt.py       3c9d2db1a4449928c3f0bc3cc5c03b6ab99e499ac119ff3b7f248c00627c8682
+strategy.py     71e09f42b2778144dd021890a5deb4a92e3fd855a9c5f13660a5fe69f258ee94
+tools.py        1dd8f09f73a46b1494c0c8542c724ed16d70098180829a34a89aec7c9bfe6df3
+run_selfcheck.py 833330d5db10eeb02883e1d593cedd5e66f223f632ad616e53a8fda0bb32dba1
+```
+
+> 注意：主线 `config.py`/`llm_client.py` 等 SHA 与旧交接 `HANDOFF-20261214` 记录不同（旧 `config.py 9edde322…`、`llm_client.py e0ef9eea…`）；不是本轮改动，来源待查，同步前需先对齐。
+
+### 4.3 备份与报告
+
+- 分支备份：`code/backups/d3_llmskill_20261216/`（10 个改前文件 + `hashes_before.json`，460,319 B）；`code/backups/p4_mechanics_20261216/`；`code/backups/p5_mechanics_table_20261216/`；`code/backups/*.phase0_20261214`。
+- 本地报告：`knowledge/execution_records/IMP-20261216-ENGINE-MECHANICS-P{1..5}.md`、`VERIFY-20261216-ENGINE-MECHANICS-DR01-DR02.md`、`DIAG-20261216-LLM-SKILL-D1.md`、`IMP-20261216-LLM-SKILL-D3.md`；本地设计 `knowledge/requirements_design/ARCH-20261216-LLM-SKILL-IMPROVEMENT.md` v1.2.0。
+- 服务器 `policy_prior/reports/`：M2/validate/shadow 样例；`analysis_llmskill/reports/`：route_v2_report.json、decision_shadow_summary.json、decision_shadow_sample.jsonl（2,015 B 合成样例）。
+
+---
+
+## 5. 已知限制 / 未完成
+
+1. **无分支运行期日志**：没有真实分支对局数据，无法给出分支 LLM 真实失败率/超时率/技能选择率；D3 的候选统计来自旧 `pairs_v2` 代理，不能直接调参。
+2. **SDK 0.2.0 接口限制**：`patrol/guard` 近似；`reclaim/load_into/load_up/rally` 被禁止；`follow/setPassiveTarget/touchTarget`、自定义 `displayType`、触发器、`addWaypoint_*` 无运行时接口；`[ai]` 仅引擎内置配置，不可复用。
+3. **10_opening_economy 修复程度**：仅去掉恒真；旧 replay 代理下 overall 仍约 93.84%（开局样本占 93.84%），非开局为 0%；后续需运行期数据再评估收紧。
+4. **repair 扩展未启用**：extended 覆盖 49.37% 但 `80_logistics` 增幅 13.78pp 超门禁，默认 legacy。
+5. **机制知识未进入决策**：P4 机制 atom 仅诊断；`damage_rules` 默认关；`policy_prior` 仅 shadow、无模型/无 hook；`armour/shield/limitingMinRange` 等源缺失仍 mask。
+6. **P4 基线债**：13 项 FAIL 仍在（含 C21b manifest digest 旧期望 `dc3eec80…` vs 实际 `507de5a0…`），未改写旧期望。
+7. **Dify/LLM 延迟**：分支 Dify 路径未单独度量；mainline bridge 73% 超时仅作风险提示。
+8. **受控对局未启动**；未跑训练；C5/C6 特征延后。
+
+---
+
+## 6. 下一步（均需人类批准/另开任务）
+
+1. 批准启动一次最小受控对局，开启 `B11_DECISION_SHADOW=1` 采集真实 skill/工具/effect/LLM 延迟；注意 20MB 上限约 1–2 小时触顶（可调 `B11_DECISION_SHADOW_MAX_BYTES`）。
+2. 基于真实日志再决定是否收紧 `10_opening_economy` trigger、是否切 repair extended、是否补接口。
+3. D4：机制 atom / damage_rules / policy_prior 接入决策的评估与审批。
+4. 另立任务清理 13 项基线 FAIL / 对齐主线 fork 漂移（先查清主线 SHA 差异来源）。
+5. 若继续更新文档/代码：改前备份、记录改前/改后 SHA、不覆盖旧备份、清理临时文件/pyc、不打印凭据。
+
+---
+
+## 7. 参考
+
+- 旧交接：`/root/rw/b11_hybrid_dify/HANDOFF-20261214-B11-HYBRID-DIFY.md`、`HANDOFF-20261216-POLICY-PRIOR.md`
+- 分支说明：`/root/rw/b11_hybrid_dify/BRANCH.md`
+- 代码表完整 md：`/root/rw/b11_hybrid_dify/docs/代码表1.15超强版(兼容)0830_完整版.md`
+- 本地任务卡：`knowledge/execution_records/TASK-20261216-LLM-SKILL-IMPROVEMENT.md`（COMPLETED）
+
+*本文档只描述现状与边界；不授权启动游戏、训练、改 Dify 或改主线。*

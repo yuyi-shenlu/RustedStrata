@@ -1,0 +1,106 @@
+# 实施报告：判图告警接入影子画布（可视化复核）
+
+- **doc_id**: `IMP-20261214-003`
+- **前置**: `DEC-20261214-001-HYBRID-SPLIT` v1.2、`IMP-20261214-002`（影子 workflow）
+- **执行时间**: 2026-12-14 11:16–11:28 +08:00
+- **用户诉求**: "接上影子画布，告警在 Dify 上可视化给我复核"
+- **边界**: 只改影子 app（`89aba5a8…`）；不改生产 workflow、主线六 `.py`、不开热点路径；不发布工具、不跑游戏、无密钥输出。
+
+---
+
+## 1. 做了什么（接入方式）
+
+在原 7 节点决策链上**并行加一条判图旁路**，主链一字未动：
+
+```
+start ─┬─→ params → rule_view → decision → scope → response ─┐
+       │                                                      ├─→ end
+       └─→ map_classify (判图/告警) ──────────────────────────┘
+```
+
+三处增量（基于**当前 live draft** 增量修改，保留画布已有微调）：
+1. `start` 新增可编辑变量 `map_meta_json`（paragraph, 非必填）——你在运行表单直接填地图元数据。
+2. 新增 Code 节点 `map_classify`（"1b. 判图 / 告警"）——内联 `classify_map` 逻辑（Dify Code 不能 import 本地模块），输出 `map_kind / map_evidence / map_authoritative / map_warn_count / map_warnings_md / map_review_json / opening_plan_json`。
+3. `end` 新增上述 7 个输出；加边 `start→map_classify→end`。
+
+**判图口径**（逐字对齐 `opening_plan.py` 与文档 §3.1/§9.3/§0 错判表15）：
+- `land_reachable=True/False` → 权威档 land/sea（L2）；
+- 否则地图名陆图/海图 L1 信号；
+- 地形（水/连通域）**只告警不判档**（见水即海图口径已废）；
+- 缺省落 land + 告警；`map_type` 明确排除作判据并告警。
+
+---
+
+## 2. 验证（4 组，全通过）
+
+基于 S3 输入只改 `map_meta_json`，主决策链 chosen 全部保持 `20_expansion`：
+
+| 用例 | 输入 meta | 期望 | 实际 map_kind | 证据 | 告警数 | 主链 chosen |
+|---|---|---|---|---|---|---|
+| V1 | land_reachable=true | land | **land** ✓ | L2-到达性权威 | 1 | 20_expansion |
+| V2 | land_reachable=false | sea | **sea** ✓ | L2-到达性权威 | 0 | 20_expansion |
+| V3 | water_tiles=400 + 6 连通域 | land | **land** ✓ | L1-缺省 | 4 | 20_expansion |
+| V4 | name=30p湖陆图 | land | **land** ✓ | L1-地图名 | 0 | 20_expansion |
+
+**关键点**：
+- **见水不判海图**（V3）：有水 + 连通域信号仍落 land，告警 3→4，旧口径彻底不生效；
+- **权威档可切换**（V1↔V2）：改 `land_reachable` 直接切 land/sea；
+- **旁路隔离**：4 组主链 chosen 完全一致，判图节点不影响原决策链；
+- 服务端 GET draft 确认画布持久化 8 节点（`map_classify` 在列）；导出 DSL `app.yaml` 含 `map_classify`（12 处）/8 节点齐全。
+
+---
+
+## 3. 你怎么复核（操作）
+
+1. 打开画布：`https://chaowei.shenlu.help:8081/console/app/89aba5a8-eaf4-4be8-b409-29347037e3b1`
+2. 点右上角「运行」，在 `map_meta_json` 填一份元数据，例如：
+   - 权威陆图：`{"land_reachable": true, "map_type": "skirmish"}`
+   - 权威海图：`{"land_reachable": false}`
+   - 只有水信号（应告警、仍落陆图）：`{"water_tiles": 400, "connected_components": 6}`
+3. 运行后看输出区的 `map_kind`、`map_review_json`（结论+证据+信号+告警）和 `map_warnings_md`（可读告警清单）。
+4. 想改口径就直接点 `1b. 判图 / 告警` 节点改代码（如加新信号、改缺省档）。
+
+---
+
+## 4. 踩坑与修复（留存）
+
+- **409 `draft_workflow_not_sync`**：POST draft 时必须带当前 `hash`（乐观锁），否则被拒。已从 GET draft 取 hash 写入 payload。
+- **导出 405**：`/export` 用 GET 不是 POST；第一次导出 downloaded 的其实是错误页，改 GET 后拿到正确 zip（2 次导出中第二次 HTTP=200）。
+- **`$$` 导致 401**：cookie jar 路径改固定值 `/tmp/shmapjar_20261214`。
+- **DSL `app.yaml` 检查误判**：导出 zip 里 workflow 在 `app.yaml`，首次校验脚本读错 entry 报 False，直接确认 `app.yaml` 内容后判图节点完整存在。
+
+---
+
+## 5. 产物与边界
+
+- 影子 app：8 节点（新增 `map_classify`），draft hash 由 `d70b088a…` 更新为 `80eeca10…`。
+- 分支新增：`dify/shadow_map_draft_builder.py`、`dify/shadow_map_draft_payload.json`、`dify/shadow_map_run_result_20261214.json`、`dify/shadow-workflow-dsl-map-20261214.zip`（含判图节点的新 DSL，不覆盖旧 v1）。
+- 本地脚本（`analysis/`）：`_dify_shadow_getdraft_20261214.py`、`_dify_shadow_map_draft_20261214.py`、`_dify_shadow_map_apply_20261214.py`、`_dify_shadow_map_sync_20261214.py`。
+- 边界核对：生产 workflow `7c9afff1…` 未动、主线六 `.py` 未动、影子 app 未发布为工具、未跑游戏、无密钥输出。
+
+---
+
+## 6. 追加：画布节点注释（11:35–11:45）
+
+**用户诉求**："你在画布上都要写注释啊"——画布供人工复核，节点须自解释。
+
+**做法**：给全部 8 个节点的 `data.desc` 写中文描述（画布节点卡片可见），每条说明四要素：**作用 / 依据口径 / 证据等级 / 微调入口**。摘要：
+
+| 节点 | 注释要点 |
+|---|---|
+| start | 双路输入；map_meta_json 可填 land_reachable/地图名/地形；`map_type` 非判据 |
+| map_classify | 到达性第一；见水不判海(旧口径废)；缺省陆图；改口径=改本节点代码 |
+| params | EXPAND_MIN 1500→5000 实测改决策；改阈值入口 |
+| rule_view | P0-P9 命中理由，只读展示 |
+| decision | LLM 实际决策；改提示词入口；不接管热路径 |
+| scope | 白名单硬校验，越界裁剪，P1 已验证 |
+| response | 四态组装；P3：isError 恒 false 不可用于错误判定 |
+| end | 复核看 map_warnings_md / map_review_json |
+
+**踩坑（P5）**：尝试加 Dify 的 note 便签节点做"总说明"，画布可显示，但运行报 `No class mapping found for node type: note`——**该自部署 Dify 运行器不支持 note 节点**。已移除便签，仅保留节点 `desc`；移除后冒烟测试恢复通过：`status=succeeded, map_kind=land, warn=4, chosen=20_expansion`。结论：**注释一律写 `data.desc`，不要用 note 节点**。
+
+**验证**：POST draft HTTP=200，GET draft 确认 8 节点 desc 落地、note 节点数=0；导出 DSL `app.yaml` 含 8 处 `desc:`；冒烟通过。
+
+**产物**：`analysis/_dify_shadow_annotate_20261214.py`（写注释+便签，含失败回退）、`_dify_shadow_annotate_fix_20261214.py`（移除 note）、`_dify_shadow_annotate_smoke_20261214.py`（冒烟）、`_dify_shadow_annotate_export_20261214.zip`（最终 DSL，8 节点注释版）；draft hash `d70b088a…` → `dc2e5198…`（含 note）→ `d88263ca…`（移除 note 后最终）。
+
+**追加边界**：只改影子 app draft；生产 workflow、主线六 `.py` 未动；未发布工具、未跑游戏、无密钥输出。

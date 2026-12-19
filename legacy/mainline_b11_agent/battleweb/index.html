@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>B11 战斗实况 · BattleWeb</title>
+    <style>
+      html, body { margin: 0; padding: 0; height: 100%; background: #101216; overflow: hidden; }
+      #stage { position: fixed; inset: 0; cursor: grab; }
+      #stage.dragging { cursor: grabbing; }
+      canvas { position: absolute; left: 0; top: 0; }
+      #hud {
+        position: fixed; top: 8px; left: 8px; z-index: 10;
+        color: #dfe6ee; font: 13px/1.5 "Segoe UI", sans-serif;
+        background: rgba(10, 12, 16, 0.78); border: 1px solid #2c333c;
+        border-radius: 6px; padding: 8px 12px; pointer-events: none; white-space: pre;
+      }
+      #hud .bad { color: #ff7070; }
+      #hud .wait { color: #ffc860; }
+      #hud .ok { color: #70d080; }
+      #legend {
+        position: fixed; bottom: 8px; left: 8px; z-index: 10;
+        color: #9aa5b1; font: 12px/1.5 "Segoe UI", sans-serif;
+        background: rgba(10, 12, 16, 0.78); border: 1px solid #2c333c;
+        border-radius: 6px; padding: 6px 10px; pointer-events: none;
+      }
+    </style>
+    <script type="module" crossorigin src="/battle/assets/index-C7bkIGCb.js"></script>
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="baseCanvas"></canvas>
+      <canvas id="liveCanvas"></canvas>
+    </div>
+    <div id="hud">连接中…</div>
+    <div id="legend">拖拽平移 · 滚轮缩放 · 蓝=我方 红=视野内敌人 · 血条随 HP 缩短 · 黄圈=矿点</div>
+  </body>
+</html>
