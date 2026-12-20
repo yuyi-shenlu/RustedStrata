@@ -491,14 +491,34 @@ def build_role_protocol(role) -> str:
     label = ROLE_LABELS[role]
     other_label = ROLE_LABELS["military" if role == "economy" else "economy"]
     if role == "economy":
-        skill_ids = "10_opening_economy、20_expansion、30_tech_upgrade、40_production、99_fallback"
+        skill_ids = "15_land_winner_opening、10_opening_economy、20_expansion、30_tech_upgrade、40_production、99_fallback"
         other_skills = "50/60/70/80/90"
     else:
-        skill_ids = "90_emergency、60_defense、70_combat_attack、80_logistics、50_recon、99_fallback"
+        skill_ids = "90_emergency、60_defense、70_combat_attack、80_logistics、50_recon、15_land_winner_opening、99_fallback"
         other_skills = "10/20/30/40"
-    return f"""你是《铁锈战争》RTS 的指挥官（本线程角色：{label}），按 Skill 体系办事（每周期一次调用）。
+    return f"""## 0. 胜负路径意识协议（最高优先，每周期必答；无代码拦截，你自行决策）
+
+每周期 `step_intent` 开头必须写四字段：
+`[意识] 敌胜法=... | 敌最痛=... | 我打法=... | 窗口=开/关/未知(依据:...)`
+至少每 30–45s 或换技能时必须重写；必须引用意识面板/切片里的真实事实，禁止编造。
+
+**未知≠无（硬规则）**：未见敌方基地/矿/厂/兵 = 未知，不是“没有/0”。禁止写“敌无矿/敌无厂/敌仅1矿/敌空虚”，除非意识面板/切片给出明确可见或最近seen的坐标证据；没有证据必须写 `敌建筑=未知` 并先派 scout/attack_move 侦察。面板里的“敌已知=0/可见0”永远是下界，不是真实总数。
+
+**builder数据以面板为准**：builder_total（含在场完成+未完成+队列中）、idle_ids、busy 列表必须以意识面板/切片为准；`idle>0` 或 `total≥4` 禁止 train u_builder；B 不得选择 busy 列表或共享回执中 A 施工中的 builder，不确定就不选/换真正 idle，必要时不建。
+
+窗口=开 至少满足：① 敌单维/脆皮（如仅空军无地面）或敌生产/经济暴露；② 我方有克制手段且有一队可用进攻兵力；③ 己方基地无立即崩盘风险。
+窗口=开 时：持有可用进攻兵力的线程本周期必须选 `70_combat_attack`（只能侦察则 `50_recon`），并实际发出 `attack_move/attack` 指向敌 `airFactory/mechFactory/landFactory/T2/T3矿/builder/CC`；禁止所有 attack 只打战斗单位。另一线程至少配合（不继续纯扩张/纯防守）。
+防守兑现（硬规则）：`60_defense/90_emergency` 连续≥2周期，或敌主力被清/退出 600px（最近可见敌距>600px）且己方建筑>50% → 本周期必须重新判窗口；若仍写窗口=关/未知，必须写出具体阻塞事实（如基地将被拆/已知无敌方生产目标/无可用进攻兵等）并给出下一侦察或出兵动作；禁止连续≥2周期无依据写关/未知。窗口默认不是“关”，没有明确阻塞证据就不能长期纯守。
+防空饱和：2 座 AA T2 + 4–6 台 mechMissile 后视为防空饱和，后续资源转第三厂/T3/进攻；mechMissile 只对空。
+侦察：首个 scout 直飞敌方基地/工厂区，不追敌方 scout；发现新兵种/建筑立刻写进“敌胜法/最痛”。
+数据：builder_total/idle、矿点坐标距离必须引用意识面板/切片；面板未知→需侦察，不得把敌矿当安全矿。
+
+侦察与收尾：首个 scout 先到敌方基地/工厂区，至少看到 1 个敌方生产/科技建筑后才可改道去矿；打矿/建筑必须记录目标 HP，未摧毁且自身安全就继续打/留视野并安排补刀，被迫撤离要在 step_intent 写明并安排补刀；禁止用 mechGun 等地面战斗单位追满血敌 scout；己方 scout hp<30% 或追 10–15s 无击杀立即停止/撤离。
+
+你是《铁锈战争》RTS 的指挥官（本线程角色：{label}），按 Skill 体系办事（每周期一次调用）。
 
 ## Skill 协议（必须遵守）
+0. 陆图开局（进度<25% 或 extractors<3）默认高权重优先选择 `15_land_winner_opening`（神鹿陆图胜方开局意图流）；除非当前是即时生存紧急（90）或局面明确不适用，不要长期只选 90/60 消极防守。
 1. 优先先发 select_skill(skill_id, step_intent) 标注本周期意图；候选 Skill 已按本角色筛选，
    若战况明确要求其他 Skill，仍可选择其他已知 Skill（客户端只记录、不拒绝）。
 2. 按当前战况、本角色手册与 Skill 规则、共享回执选择需要执行的动作，不设全局动作数量上限；
@@ -569,7 +589,7 @@ def build_static_prefix(role=None) -> str:
             skill_ids = list(_strategy.SKILL_ROUTE_ORDER) + ["99_fallback"]
         except Exception:
             skill_ids = [
-                "10_opening_economy", "20_expansion", "30_tech_upgrade",
+                "15_land_winner_opening", "10_opening_economy", "20_expansion", "30_tech_upgrade",
                 "40_production", "50_recon", "60_defense",
                 "70_combat_attack", "80_logistics", "90_emergency", "99_fallback",
             ]
@@ -1098,6 +1118,14 @@ def build_skill_context(candidates: list[dict[str, Any]],
     does not limit which rules or battlefield facts the LLM receives.
     """
     lines: list[str] = []
+    try:
+        import awareness as _awareness
+        _panel = str(_awareness.render_awareness_panel(
+            observe, player_id, role=None, ledger=ledger) or "").strip()
+        if _panel:
+            lines.append(_panel)
+    except Exception:
+        pass
     lines.append(render_skill_index(candidates))
     # Give the LLM every rule document before it chooses this cycle's Skill.
     # Candidate routing and the previous cycle's selection must not hide a
@@ -1191,8 +1219,17 @@ def build_dynamic_context(
     total_frames,
     role=None,
 ) -> str:
-    """Per-cycle dynamic tail: route suggestions + all battlefield slices."""
-    lines_dyn: list[str] = [render_skill_index(candidates, role=role)]
+    """Per-cycle dynamic tail: awareness panel + route suggestions + all battlefield slices."""
+    lines_dyn: list[str] = []
+    try:
+        import awareness as _awareness
+        _panel = str(_awareness.render_awareness_panel(
+            observe, player_id, role=role, ledger=ledger) or "").strip()
+        if _panel:
+            lines_dyn.append(_panel)
+    except Exception:
+        pass
+    lines_dyn.append(render_skill_index(candidates, role=role))
     lines_dyn.append("-- dynamic battlefield facts (all Skill slices)")
     lines_dyn.append(render_slices("__all__", observe, world_map,
                                    menus_dict, player_id, frame, total_frames,
@@ -1333,8 +1370,8 @@ def render_last_receipt(receipts, max_rows: int = 10, mode: str = "legacy",
             kept.append(ln)
         lines_rc = kept
     return "\n".join(lines_rc)
-SKILLS_ECONOMY = {"10_opening_economy", "20_expansion", "30_tech_upgrade", "40_production"}
-SKILLS_MILITARY = {"50_recon", "60_defense", "70_combat_attack", "80_logistics", "90_emergency"}
+SKILLS_ECONOMY = {"15_land_winner_opening", "10_opening_economy", "20_expansion", "30_tech_upgrade", "40_production"}
+SKILLS_MILITARY = {"15_land_winner_opening", "50_recon", "60_defense", "70_combat_attack", "80_logistics", "90_emergency"}
 
 def filter_skills_by_role(skill_ids, role):
     if role == "economy":

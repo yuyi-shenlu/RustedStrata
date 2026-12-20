@@ -443,6 +443,7 @@ def _translate_train(args, menus, observation, world_map, world_epoch, ledger=No
         raise ToolValidationError("train", "missing_action", str(args))
     if not factory or not isinstance(factory, str):
         raise ToolValidationError("train", "missing_factory", str(args))
+    cancel = bool(args.get("cancel", False))
 
     # Validate factory exists
     our_units = owned(observation, observation.get("playerId", ""))
@@ -457,34 +458,38 @@ def _translate_train(args, menus, observation, world_map, world_epoch, ledger=No
             f"factory_id={factory} valid_factories={factories}",
         )
 
-    # Validate actionId against factory's menu (must be queueUnit-like)
+    # Validate actionId against factory's menu (must be queueUnit-like).
+    # cancel=true is a pure passthrough of the SDK cancel field (engine enforces
+    # playerCancel); do not reject based on available/supported so the LLM's
+    # cancel decision is never intercepted by code.
     factory_menus = menus.get(factory, [])
     matched = None
-    for act in factory_menus:
-        if act.get("actionId") == action:
-            if act.get("displayType") in ("queueUnit", None):  # None = default
-                if not act.get("supported", True):
-                    available = [
-                        a.get("actionId") for a in factory_menus
-                        if a.get("displayType") in ("queueUnit", None) and a.get("supported", True)
-                    ][:12]
-                    raise ToolValidationError(
-                        "train", "action_not_supported",
-                        f"action={action} support_reason={act.get('supportReason','')} "
-                        f"available={available}",
-                    )
-                matched = act
-                break
+    if not cancel:
+        for act in factory_menus:
+            if act.get("actionId") == action:
+                if act.get("displayType") in ("queueUnit", None):  # None = default
+                    if not act.get("supported", True):
+                        available = [
+                            a.get("actionId") for a in factory_menus
+                            if a.get("displayType") in ("queueUnit", None) and a.get("supported", True)
+                        ][:12]
+                        raise ToolValidationError(
+                            "train", "action_not_supported",
+                            f"action={action} support_reason={act.get('supportReason','')} "
+                            f"available={available}",
+                        )
+                    matched = act
+                    break
 
-    if matched is None:
-        available = [
-            a.get("actionId") for a in factory_menus
-            if a.get("displayType") in ("queueUnit", None) and a.get("supported", True)
-        ]
-        raise ToolValidationError(
-            "train", "action_not_in_factory_queue",
-            f"action={action} available_queue_units={available}",
-        )
+        if matched is None:
+            available = [
+                a.get("actionId") for a in factory_menus
+                if a.get("displayType") in ("queueUnit", None) and a.get("supported", True)
+            ]
+            raise ToolValidationError(
+                "train", "action_not_in_factory_queue",
+                f"action={action} available_queue_units={available}",
+            )
 
     bundle = _attach_defer({
         "route": "actions",
@@ -495,11 +500,12 @@ def _translate_train(args, menus, observation, world_map, world_epoch, ledger=No
         "intent": {
             "actorId": factory,
             "actionId": action,
-            "cancel": False,
+            "cancel": cancel,
         },
     }, args, observation, "train")
-    _auto_defer_shortfall(bundle, observation, ledger, "train",
-                          _menu_cost_credits(matched), bundle.get("defer_until_game_ms"))
+    if not cancel:
+        _auto_defer_shortfall(bundle, observation, ledger, "train",
+                              _menu_cost_credits(matched), bundle.get("defer_until_game_ms"))
     return [bundle]
 
 
@@ -705,6 +711,7 @@ def _translate_upgrade(args, menus, observation, world_map, world_epoch, ledger=
         raise ToolValidationError("upgrade", "missing_action", str(args))
     if not actor or not isinstance(actor, str):
         raise ToolValidationError("upgrade", "missing_actor", str(args))
+    cancel = bool(args.get("cancel", False))
 
     our_units = owned(observation, observation.get("playerId", ""))
     our_ids = {u["id"] for u in our_units}
@@ -718,33 +725,34 @@ def _translate_upgrade(args, menus, observation, world_map, world_epoch, ledger=
     # be visible/locked=false/available, and look like an upgrade entry.
     actor_menus = menus.get(actor, [])
     matched = None
-    for act in actor_menus:
-        if act.get("actionId") != action:
-            continue
-        looks_like_upgrade = (
-            "upgrade" in str(act.get("actionId", "")).lower()
-            or "upgrade" in str(act.get("displayType", "")).lower()
-            or "upgrade" in str(act.get("actionType", "")).lower()
-        )
-        if looks_like_upgrade and valid(act):
-            if act.get("supported", True):
-                matched = act
-            else:
-                raise ToolValidationError(
-                    "upgrade", "action_not_supported",
-                    f"action={action} support_reason={act.get('supportReason', '')}",
-                )
-            break
+    if not cancel:
+        for act in actor_menus:
+            if act.get("actionId") != action:
+                continue
+            looks_like_upgrade = (
+                "upgrade" in str(act.get("actionId", "")).lower()
+                or "upgrade" in str(act.get("displayType", "")).lower()
+                or "upgrade" in str(act.get("actionType", "")).lower()
+            )
+            if looks_like_upgrade and valid(act):
+                if act.get("supported", True):
+                    matched = act
+                else:
+                    raise ToolValidationError(
+                        "upgrade", "action_not_supported",
+                        f"action={action} support_reason={act.get('supportReason', '')}",
+                    )
+                break
 
-    if matched is None:
-        available = [
-            a.get("actionId") for a in actor_menus
-            if "upgrade" in str(a.get("actionId", "")).lower() and valid(a)
-        ][:12]
-        raise ToolValidationError(
-            "upgrade", "action_not_in_actor_menu",
-            f"action={action} available_upgrades={available}",
-        )
+        if matched is None:
+            available = [
+                a.get("actionId") for a in actor_menus
+                if "upgrade" in str(a.get("actionId", "")).lower() and valid(a)
+            ][:12]
+            raise ToolValidationError(
+                "upgrade", "action_not_in_actor_menu",
+                f"action={action} available_upgrades={available}",
+            )
 
     bundle = _attach_defer({
         "route": "actions",
@@ -754,11 +762,12 @@ def _translate_upgrade(args, menus, observation, world_map, world_epoch, ledger=
         "intent": {
             "actorId": actor,
             "actionId": action,
-            "cancel": False,
+            "cancel": cancel,
         },
     }, args, observation, "upgrade")
-    _auto_defer_shortfall(bundle, observation, ledger, "upgrade",
-                          _menu_cost_credits(matched), bundle.get("defer_until_game_ms"))
+    if not cancel:
+        _auto_defer_shortfall(bundle, observation, ledger, "upgrade",
+                              _menu_cost_credits(matched), bundle.get("defer_until_game_ms"))
     return [bundle]
 
 
@@ -2620,8 +2629,8 @@ ROUTE_ID_ALIASES = {"30_tech": "30_tech_upgrade", "70_combat": "70_combat_attack
 # 候选构造序 = 旧 P0-P8 插入序（等值保证：稳定排序下并列分 candidates[0] 与索引渲染序
 # 与迁移前逐字节一致；C21c golden 钉死）。
 SKILL_ROUTE_ORDER = ("90_emergency", "60_defense", "70_combat_attack",
-                     "80_logistics", "10_opening_economy", "20_expansion",
-                     "40_production", "30_tech_upgrade", "50_recon")
+                     "80_logistics", "10_opening_economy", "15_land_winner_opening",
+                     "20_expansion", "40_production", "30_tech_upgrade", "50_recon")
 
 _ATOM_MISSING = object()   # 求值期未定义 atom 哨兵（RC-m1：判无效，绝不静默 False）
 
@@ -3292,7 +3301,7 @@ def rule_router(observe: dict[str, Any],
 # RouteDecl.always_available（10/20/40 三 skill route.md 数据位）——本常量仅为
 # fail-soft 兼容面保留（C21a 断言其与 route.md 数据逐值一致，防双源漂移）。
 # D-USER-20261210-GATES-OPEN（2026-12-10 人工指令）：不从 LLM 可选集合删除任何技能。
-_SKILL_ALWAYS_AVAILABLE = ("10_opening_economy", "20_expansion", "40_production")
+_SKILL_ALWAYS_AVAILABLE = ("10_opening_economy", "15_land_winner_opening", "20_expansion", "40_production")
 
 
 def _hold_cycles_limit() -> int:

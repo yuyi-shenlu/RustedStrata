@@ -41,3 +41,18 @@ duel: RECON_GAP_FRAMES=7500（宽松） | melee: RECON_GAP_FRAMES=3750（严格�
 - pedia-only 20 单位全字段 null（如 `builder`、`landFactory`、`commandCenter`、
   `heavyTank`）：视野未知，不臆测其视野范围。
 - `limiting_min_range` 覆盖 0/132（源缺失），本 Skill 不使用该字段。
+
+## scout 低血停追（G5 复盘）
+- scout hp<30% 或追同一目标超过 10–15s 仍未击杀 → 立即停止追击并撤离/回防；不要每周期对同一个残血 scout 连发 move 微操（G5 #124 追到 57s 自己 9HP、敌 scout 活到 297s，之后每周期还在 move）。
+- scout 只做视野/抓 builder/侦察；残血后不承担进攻任务；需要视野时再训练新的 scout。
+
+## 首个 scout 直飞敌方基地/工厂区（G7）
+- 首个 scout 的首要任务是飞向敌方基地/工厂区（airFactory/mechFactory/矿/厂/兵种构成），不追敌方 scout、不缠斗；发现新兵种/新建筑/转型立刻把 `敌胜法/敌最痛` 写进 step_intent。
+- 只有在能击杀 builder/无保护矿且不被反杀时才打；追同一目标 >10–15s 无击杀或 hp<30% 立即撤离/停追。
+- 侦察结果用于更新意识面板/判断窗口；不要把侦察兵当主力消耗。
+
+## G8 四漏洞修正（意识层 v1.1，纯规则无代码拦截）
+1. **未知≠无**：未见敌方基地/矿/厂/兵 = 未知，不是 0/没有；禁止写“敌无矿/敌无厂/敌仅1矿”，除非面板/切片给出可见或最近 seen 坐标证据；无证据就写 `敌建筑=未知` 并先派 scout/attack_move 侦察。
+2. **窗口强制重判**：`60_defense/90_emergency` 连续≥2周期，或最近可见敌距>600px 且己方建筑>50% → 本周期必须重判窗口；若仍写关/未知，必须写出具体阻塞事实与下一步侦察/出兵动作；禁止无依据连续写关/未知；窗口开时持兵线程必须选 70/50 并实际打敌生产/矿/builder。
+3. **builder_total 口径与 B 限制**：builder_total 必须含在场完成+在场未完成+队列中，idle/busy 以意识面板/切片为准；`idle>0` 或 `total≥4` 禁止 train u_builder；B 默认不建任何建筑，紧急建塔仅在可见敌人已进入己方建筑 300px 内/建筑正被攻击且 HP<50%、面板有真正 idle 且不在 busy/共享回执 A 施工中的 builder 时才可建 1 座，必须实际发 build tool_call；B 永不选 A 施工/回执 pending 的 builder，不确定就不选、换人或等 A。
+4. **侦察与收尾**：首个 scout 必须先到敌基地/工厂区，至少看到 1 个敌生产/科技建筑后才可转矿；打矿/建筑必须记录 HP，未摧毁且自身安全就继续打/留视野补刀；被迫撤离要在 step_intent 写明并安排补刀；禁止用 mechGun 等地面战斗单位追满血敌 scout；己方 scout hp<30% 或追 10–15s 无击杀停止/撤离。

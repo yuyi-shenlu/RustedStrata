@@ -1,4 +1,5 @@
-# 40_production — 军备生产（囤钱解药 + E2 贵价流水）
+# 40_production
+> **禁止生产/使用 `u_c_artillery` / `c_artillery`（自行火炮，用户指定废物单位）和所有直升机类单位；即使菜单可选也不选。主力用 mechGun/c_tank/heavyTank/plasmaTank/猛犸/轰炸机/拦截机等。** — 军备生产（囤钱解药 + E2 贵价流水）
 version: 1.3.0 | owner: skill-library | mode_params: profiles/*.md 可覆盖
 （1.1.0 变更依据：ARCH-20261210-005 v1.0.0 §5-②；新增步骤 2a 贵价流水出口 E2）
 
@@ -26,7 +27,8 @@ p50=3832≈单价3900、p25=520 欠着买[n=895,L3]，duel 第一大购买流=c_
 （T1 期 c_artillery(900) 属贵价族，计入），存量 ≥5 台 → 转向其他出口（E8 完成/E4/E3），
 仅在敌方持续消耗产生战损时补充；禁止 20+ 台无脑堆（1-5 台胜率 56%/T2 路径 62%，20+ 台 33%=败者
 画像；非 T2 路径购买 31-43%=负信号）。护栏是文本引导非拦截，最终决定权在指挥官。
-步骤 3: 每个空闲工厂最多提交一条 train 并等待回执；同一工厂已有非空队列时不重复排队。
+步骤 2b（T2 机甲厂转产）: 若己方存在 `mechFactoryT2` 或菜单出现 `u_mechMinigun` / `u_mechMissile`：下一周期先检查队列；**G6 修正 minigun 规则**：若己方已有 `mechMinigun` 数量=0、T2 机甲厂预计安全≥35s，现金不足 6000 也允许用 `defer_sec` 欠费锁定/预约 1 台 `u_mechMinigun`（只限这 1 台，禁止连排）；**第 2 台起**必须现金≥6000（买后留≥1000 应急；或稳定正收入足以覆盖且买后仍留≥1000）且工厂安全≥35s，不满足就不排，先保厂/防守/经济。 `u_mechMinigun` 为 5000、约28–31s、DPS≈97、射程210、仅对地、可越崖；先保 T2 厂安全，不满足则先保厂/防守/用第二/第三厂，不锁死最后应急金。`u_mechMissile`（900，仅对空、DPS≈32、不能打地面）只在确认敌空军时排。旧低阶 `mechGun` 订单要让位：可尝试 `train(..., cancel=true)` 取消旧订单（cancel 字段已透传但引擎 playerCancel 未验证，以回执为准、被拒不循环重发）；取消不可用就换另一座空闲厂先产 T2，或当前一辆出完立刻切 T2；不要用“队列非空不重排”为理由继续只产低阶兵。
+步骤 3: 每个空闲工厂最多提交一条 train 并等待回执；常规周期同一工厂已有非空队列时不重复排队——但科技/升级节点变化（尤其 `mechFactoryT2` 完工/解锁 T2 机甲单位）时必须先检查并重排转产 T2，绝不能以队列满为由跳过 T2 转产；cancel=true 未验证（G5 result unknown），未知/被拒不循环重发。
 当余额显著高于 FORCE_SPEND_LIMIT 且收入为正、扩张/关键升级已安排或暂不可执行时，
 可在同一周期对所有菜单可用的空闲工厂各提交一条 train，按 unit_tables 与战况选兵；
 不能只启动一厂而让其他空闲工厂长期闲置。不同工厂属于不同 actor，可并行生产。
@@ -51,6 +53,7 @@ derived: idle_factories[]、出口事实行（出口事实[贵价]，纯数据�
 
 ## 4. 常用工具建议
 preferred_tools: [train, note, query]
+param_constraints: train 可选 cancel=true（取消该厂同 actionId 的旧订单；引擎按 playerCancel 判定，回执为准）
 param_constraints: train.action ∈ factory 菜单 queueUnit 类且 supported=true
 
 ## 5. 完成退出条件
@@ -61,7 +64,7 @@ param_constraints: train.action ∈ factory 菜单 queueUnit 类且 supported=tr
 - native_condition 等 retryable 拒绝 → 按 produce_retry.md 冷却重试（≥30s 墙钟或
   队列再次为空），不得因一次拒绝放弃该工厂生产
 - train 优先用建成（complete=1.0）工厂；烂尾工厂先按 20_expansion/build_commitment.md 续建。CC 顶替只在本轮 CC 菜单含 queueUnit 且 train schema 接受该 ID 时使用。
-- 200 受理但工厂长期 busy（队列满）→ 让位，不重复排队
+- 200 受理但工厂长期 busy（队列满）→ 常规周期让位；若是 T2 机甲厂队列被低阶兵占满，优先尝试 cancel=true 取消旧订单或换第二厂产 T2，不要继续等低阶兵。
 
 ## 7. 模式参数
 duel: 产兵权重按 unit_tables.md 默认；E2 贵价流水=c_mammothTank 流（T2 先行门+少量精流护栏，
@@ -78,3 +81,9 @@ duel: 产兵权重按 unit_tables.md 默认；E2 贵价流水=c_mammothTank 流�
 - pedia-only 单位（如 `heavyTank`、`builder`、`landFactory`、`commandCenter`）机制
   字段为 null，未知不做断言。
 - 本段不改变既有生产/升级规则与步骤 1-3。
+
+## G8 四漏洞修正（意识层 v1.1，纯规则无代码拦截）
+1. **未知≠无**：未见敌方基地/矿/厂/兵 = 未知，不是 0/没有；禁止写“敌无矿/敌无厂/敌仅1矿”，除非面板/切片给出可见或最近 seen 坐标证据；无证据就写 `敌建筑=未知` 并先派 scout/attack_move 侦察。
+2. **窗口强制重判**：`60_defense/90_emergency` 连续≥2周期，或最近可见敌距>600px 且己方建筑>50% → 本周期必须重判窗口；若仍写关/未知，必须写出具体阻塞事实与下一步侦察/出兵动作；禁止无依据连续写关/未知；窗口开时持兵线程必须选 70/50 并实际打敌生产/矿/builder。
+3. **builder_total 口径与 B 限制**：builder_total 必须含在场完成+在场未完成+队列中，idle/busy 以意识面板/切片为准；`idle>0` 或 `total≥4` 禁止 train u_builder；B 默认不建任何建筑，紧急建塔仅在可见敌人已进入己方建筑 300px 内/建筑正被攻击且 HP<50%、面板有真正 idle 且不在 busy/共享回执 A 施工中的 builder 时才可建 1 座，必须实际发 build tool_call；B 永不选 A 施工/回执 pending 的 builder，不确定就不选、换人或等 A。
+4. **侦察与收尾**：首个 scout 必须先到敌基地/工厂区，至少看到 1 个敌生产/科技建筑后才可转矿；打矿/建筑必须记录 HP，未摧毁且自身安全就继续打/留视野补刀；被迫撤离要在 step_intent 写明并安排补刀；禁止用 mechGun 等地面战斗单位追满血敌 scout；己方 scout hp<30% 或追 10–15s 无击杀停止/撤离。

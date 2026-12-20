@@ -1,4 +1,5 @@
-# 10_opening_economy — 开局序列
+# 10_opening_economy — 开局序列（兜底）
+> 陆图开局高权重默认优先 `15_land_winner_opening`（神鹿陆图胜方意图流）；本 skill 仅在未选新 skill 或明确需要传统开局时作为兜底。陆图首厂默认 `b_mechFactory`（不是 landFactory），详见 15_land_winner_opening。
 version: 1.0.0 | owner: skill-library | mode_params: profiles/*.md 可覆盖
 
 ## 信息时效规则（每次决策必读）
@@ -13,7 +14,7 @@ version: 1.0.0 | owner: skill-library | mode_params: profiles/*.md 可覆盖
 
 ## 2. 注入指令（分步，每周期一小步、读回执再走下一步）
 步骤 1: 若 extractor < 2 且有 idle builder → build(b_extractorT1, 最近未占矿点, x,y)。
-步骤 2: 若 factory < 1 且有 idle builder → build(b_landFactory, 基地旁 60~120px, x,y)。
+步骤 2: 若 factory < 1 且有 idle builder → 陆图默认 build(b_mechFactory, 基地旁 60~120px, x,y)（机甲厂，胜方主线；不要默认 b_landFactory）；并立刻准备连续产 mechGun。
 步骤 3: 若 commandCenter idle 且 builder < 3 → train(u_builder)。
 步骤 4: 停止。等待回执（ledger.last_receipts），上一步 build 未完成前不要对同一 builder 重复 build。
 READ: build_order.md（开局序列模板，首局参考）

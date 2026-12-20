@@ -204,6 +204,10 @@ def train_tool(description: str) -> dict:
                 "type": "string",
                 "description": "The factory unit ID that will produce (e.g. '402').",
             },
+            "cancel": {
+                "type": "boolean",
+                "description": "Optional (default false). Set true to request cancelling the queued/current order identified by action at this factory. Passed through as the SDK action cancel field; engine playerCancel policy and receipt decide whether cancellation is allowed.",
+            },
         },
         required=["action", "factory"],
     )
@@ -247,6 +251,10 @@ def upgrade_tool(description: str) -> dict:
             "actor": {
                 "type": "string",
                 "description": "The factory/extractor/turret unit ID that will upgrade.",
+            },
+            "cancel": {
+                "type": "boolean",
+                "description": "Optional (default false). Set true to request cancelling the queued/current upgrade identified by action at this actor. Passed through as the SDK action cancel field; engine playerCancel policy and receipt decide whether cancellation is allowed.",
             },
         },
         required=["action", "actor"],

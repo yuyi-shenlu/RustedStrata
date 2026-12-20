@@ -2,6 +2,7 @@
 # 格式: ID | 名称 | 职责一行 | 触发条件摘要
 # 编号即路由优先级序号（低号优先）；本文件由 prompt.py loader 读取渲染候选行。
 10 | opening_economy | 开局序列：builder→scout→双矿→首工厂的标准经济启动 | 进度<5% 或 extractors<2 或 factories<1
+15 | land_winner_opening | 陆图胜方开局意图流（高权重默认～）：3 builder+早 scout+首厂 mechFactory+连续 mechGun→2/3 厂→抢敌 builder/矿→双空军 gunShip；禁火炮/直升机 | 陆图开局进度<25% 或 extractors<3；默认优先，生存紧急 90 或明确不适用除外
 20 | expansion | 扩张建厂：新 extractor/factory/outpost 选址与建造 | 空闲 metalSpots≥1 且 credits>1500；或 credits>FSL、factory<2、idle builder≥1（含无空矿第2工厂）
 30 | tech_upgrade | 科技升级：工厂T2(110/109)→矿机T2(无空矿)→炮塔T2→T3 affordable 即升 | 菜单有 upgrade（含数字键 110/109）且 credits≥条目费（affordable 即升，REV-D1 已激活，base 55）
 40 | production | 军备生产：工厂空闲时 queueUnit 补兵；贵价流水出口（T2 厂 affordable 即买+少量精流护栏） | factory idle 且 credits>300；出口事实[贵价]在场按步骤 2a；credits 高企时加权（囤钱解药）

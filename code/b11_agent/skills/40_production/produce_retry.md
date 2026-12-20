@@ -12,7 +12,7 @@ version: 1.0.0 | owner: skill-library | mode_params: 无
   **按冷却重试**，不得因一次拒绝放弃该工厂的生产：
   - 冷却 = 两次同参数重试间隔 ≥ INTENT_TTL(30s 墙钟) 或生产队列再次为空
     （板 idle_factories 事实行在场）先到者；
-  - 重试前核对拒绝原因：credits 不足 → 等收入；队列满 → 不重复排队；
+  - 重试前核对拒绝原因：credits 不足 → 等收入；队列满 → 常规不重复排队；但 T2 机甲厂/科技节点变化时不要被低阶队列拖住：先用 `cancel=true` 尝试取消旧订单或换空闲厂先产 `mechMinigun`；
     菜单不可用 → 改其他 available actionId。
 - 非重试类拒绝（validation:factory_not_in_owned / action_not_in_factory_queue
   等参数错误）→ 不重试原参数，改用板事实行给出的 valid_factories /

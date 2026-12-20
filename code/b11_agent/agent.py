@@ -801,7 +801,8 @@ def make_llm_daemon(
                         envelope = _make_envelope(
                             seq_val, route, intent_body,
                             sdk_intent.get("kind") or intent_body.get("kind"),
-                            defer_ms, chosen_skill, router_no_match, skill_layer)
+                            defer_ms, chosen_skill, router_no_match, skill_layer,
+                            daemon_id=daemon_id)
 
                         # ARCH-20261218-003-RECEIPT-V2 (REVIEW M1): write the
                         # pending receipt BEFORE the envelope becomes visible to
@@ -946,7 +947,7 @@ def _append_rejection(agent_state: dict, tool_name: str, action_id: str, reason:
 
 def _make_envelope(seq_val: int, route: str, intent_body: dict,
                    kind: str | None, defer_ms, chosen_skill, router_no_match,
-                   skill_layer: bool) -> dict:
+                   skill_layer: bool, daemon_id: str | None = None) -> dict:
     """Assemble one IntentEnvelope (identical to the W7 layout plus, on the
     skill path only, the envelope-level "skill"/"routerNoMatch" keys — same
     W7 "kind" precedent: never part of the intent 10-key whitelist / wire body).
@@ -958,6 +959,7 @@ def _make_envelope(seq_val: int, route: str, intent_body: dict,
         subs = intent_body.get("subjects", [])
         actor_key = subs[0] if subs else f"unknown-{uuid.uuid4().hex[:6]}"
     return {
+        "daemon_id": daemon_id,            # 观测字段：真实 daemon A/B 归属（不做决策拦截）
         "intent_id": f"i-{seq_val:06d}",   # §6.1: envelope-level id
         "seq": seq_val,                    # global monotonic FIFO
         "actor_key": actor_key,
@@ -1186,6 +1188,7 @@ def _evidence_row(env: dict, rid: str, reply, frame: int, game_ms: int,
         kind = "produce"  # route=actions intents are produce/upgrade menu actions
     is_b = kind in ("stop", "set_attack_mode")
     row = {
+        "daemon_id": env.get("daemon_id"),  # 观测字段：真实 A/B，不与 evidenceType 混用
         "intent_id": env["intent_id"],
         "request_id": rid,
         "seq": env["seq"],

@@ -22,8 +22,8 @@ version: 1.1.0 | owner: skill-library | mode_params: profiles/*.md 可覆盖
 步骤 1: 若有可行动 free_spots 且 extractor 未覆盖全部可行动矿点，为每个空闲 builder 评估一个不同、
         可达且安全的点；按 site_selection.md 排序，并可为不同 builder 并行提交互不冲突的 build。
 步骤 2: 若 credits>FORCE_SPEND_LIMIT、factory<2 且 idle_builder≥1：
-        - 仍有安全可行动空矿 → 优先补 extractor，完成地图可用经济点覆盖；
-        - 没有安全可行动空矿 → 选择基地旁 60~120px 的安全空地建第 2 landFactory。
+        - **胜方主线**：只要工厂<2 且 credits>=2000 且 idle_builder≥1 → 优先建第 2 座 mechFactory（延续机甲厂主线；不要默认 landFactory）；只有 factory>=2 后才按安全/边缘矿扩张。
+        - factory>=2 之后：才优先补 extractor；距己方最近建筑>1300px 或敌炮塔/基地 600px 内的矿点一律不建。
         第二工厂不要求存在空矿；不要因 free_spots=0 退出本 Skill。
 步骤 3: 若 factory<2 且扩张暂不可执行（无 idle builder/资金不足/敌情风险），明确让位给
         30_tech_upgrade 或 40_production，不要在本 Skill 里反复重提同一失败建造。
@@ -32,11 +32,11 @@ READ: site_selection.md
 READ: building_priority.md
 READ: build_commitment.md（建造承诺/烂尾续建规则，D-USER-20261211-SKILLUNBLOCK）
 
-禁止：把 builder 派往敌方 400px 内建造；对 busy builder 重复 build。
+禁止：把 builder 派往敌方基地/炮塔 600px 内或远离己方、无法支援的矿点，或对 busy builder 重复 build；builder 场上+队列总数超过 4 时不再补。
 
 ### 应对规则（M-13/M-14/M-15 迁入；板只报事实行，"怎么做"在本节）
 - 扩张三态应对（credits>强制消费上限时）：
-  - 可行动空矿 ≥1 且 idle_builder ≥1 → build extractor 或第 2 工厂(landFactory)——优先选可行动点
+  - **胜方主线**：factory<2 且 credits>=2000 且 idle_builder≥1 → 先建第 2 座 mechFactory；factory>=2 后才补 extractor（避开 [X]/[L]/[BL] 与无掩护中矿/远点）。
     （板标注 [X] 敌情圈 / [L] 折损 / [BL] 黑名单坐标为**事实提示非禁令**：避开与否由
     site_selection.md/no_effect_feedback.md 规则决定；B01-B04 档位 credits≤FSL 不催扩张）。
   - 可行动空矿 =0 且工厂 <2 且 idle_builder ≥1 且 credits>FORCE_SPEND_LIMIT → 建第 2 工厂，
@@ -72,3 +72,14 @@ param_constraints: build.action ∈ builder 菜单 buildable；落点距其他�
 
 ## 7. 模式参数
 duel: BUILD_PRIORITY=landFactory | melee: BUILD_PRIORITY=antiAirTurret/airFactory 四件套（L3）
+
+## G6 选址坐标硬核验（600px 敌建筑禁建）
+- 发 `build(extractor)` 前，必须在 step_intent 写出目标坐标与最近已知敌方建筑（敌方 extractor / mechFactory / turret / CC）的距离核验结果。
+- 目标点 600px 内出现任何敌方建筑，或已探明敌方战斗单位聚集 → **拒绝选址/不派 builder**；不能把记忆里的坐标或敌方已占的矿点说成“安全矿”。
+- G6 67.1s A 把 (2310,710)（P1 矿 #131）误称安全矿；builder #154 68.9s 出发，163.2s 到 (390,1290) 紧邻 P1 塔 #175/矿 #192，196.8s 前死亡。另有 (590,650)/(2630,1390) 反复撞 P1 已有矿/塔。
+- 没有兵/塔掩护、距己方建筑过远、收入为负、刚损失 builder → 停止扩张；先护矿/补塔/发展主基地。
+
+## T3 矿升级规则（G8）
+- T3 矿升级只有**超频**这一种类型：普通 T3 走 `extractorT3_0`（Upgrade - T3，4000 → `extractorT3`）；继续升级只选超频 `extractorT3_overclocked_0`（Overclock → `extractorT3_overclocked`，约 14100）。
+- 超频矿效果：**每秒产出更多，但血量减半**；高风险/前线/无塔无兵保护的矿区不升超频，保持普通 T3 或先补防御；安全矿区才升超频。
+- 在 step_intent 写明选择的 actionId/producedType 与风险判断；高风险区不要为了多产而硬升。

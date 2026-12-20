@@ -47,3 +47,8 @@ damaged[] 为空，或无可用 builder，或按 no_effect_feedback.md 诊断全
 
 ## 7. 模式参数
 duel: EFFECT_WINDOW_FRAMES=3000 同默认 | melee: 敌距阈值 400→500（多方向威胁）
+
+## B 不得 repair/move A 的施工 builder（G6 复盘）
+- B 只对**完全空闲且共享回执无 `[daemon A]` build 受理/pending** 的 builder 发 `repair`；任何 A 正在建矿/建厂/建塔的 builder 都禁止被 B 选中 repair/move。
+- G6 241.3s A 用 #513 建三厂，B 240.8/243.3s 同用 #513 repair，导致到 307s 仍无三厂；269.8–274.2s A/B 又争 #296，A build 404、#296 死亡。
+- 没有符合条件的空闲 builder 就不发 repair，改让战斗单位顶住或等下一轮；优先保证 A 的施工不被打断。
