@@ -14,6 +14,8 @@ import re
 import time
 from typing import Any
 
+import perception as _perception
+
 
 # ---------------------------------------------------------------------------
 # SYSTEM_PROMPT (fixed, ~600 tokens)
@@ -30,7 +32,7 @@ Python 代理每 1.25s 向你发送一次当前战场摘要，你通过 function
   - type 枚举: commandCenter, landFactory, airFactory, seaFactory,
     metalExtractor, refinery, turret, artillery, bunker, wall,
     builder, c_tank, c_fighter, c_cruiser, ... (游戏原生类型名)
-- visibleEnemies: 当前视野内敌方单位，只有 id, type, x, y
+- visibleEnemies: 当前视野内敌方单位，含 id, type, x, y, hp, maxHp（缺失=未知，不假设满血）
 - metalSpots: 地图上的矿点坐标，可用来决定 extractor 选址
 - menus: 每个有菜单的己方单位的 actionId 和原生状态（完整呈现，不按 Skill 过滤）
   - available 是提交端使用的原生预测可用判据；availableNow 是当前资源判据
@@ -61,7 +63,7 @@ patrol / guard / repair / build / train / upgrade / expand / note / query。
 1. 先看 credits：如果 < 200，暂停非紧急建造
 2. 每个 builder 都有活干了吗？没活 = 浪费产能
 3. 有多少 metalExtractor？< 2 个就立刻造一个
-4. 有多少 landFactory？< 1 个就立刻造一个（如果有 builder 可用）
+4. 有几座产兵工厂？< 1 按本角色手册/开局路线建首厂（经济线程默认 mechFactory，不机械要求先 landFactory；有 builder 可用再建）
 5. 当前有坦克/飞机/船只生产吗？没有 = 没在进攻；工厂空闲就 queueUnit 补兵
 6. 工厂有余钱（≥2000）且未到 T2？优先 upgrade 到 T2，T2 后产出 T2 单位
 7. 有没有敌方单位逼近？如果有，离我方基地 < 300 像素 = 紧急防守；防守时可在关键路口
@@ -71,11 +73,7 @@ patrol / guard / repair / build / train / upgrade / expand / note / query。
    attack_unit 只用于点名高价值目标（人类对局中 move 类操作占 ~76%，attack 点名 <8%）
 
 ## 攻击与维修的行为引导（重要 — 不要让单位闲置挨打）
-- **attack_unit（看到敌人就该用）**：摘要里 `visible_enemies` > 0 说明视野内出现了
-  敌方单位 — 这就是明确的交战信号。用战斗单位（c_tank / c_fighter / c_cruiser 等，
-  不是 builder、不是建筑）作 subjects，target_id 必须从 enemies 列表里选真实存在的 id
-  （优先最近的敌方战斗单位）。你的战斗单位 idle（busy=0）且视野内有敌人时，
-  不要让它原地站着 — 用 attack_unit 点名攻击，或用 attack_move 压向敌人方向。
+- **attack_unit（点名目标，不是见敌就点）**：摘要里 `visible_enemies` > 0 是“有敌情/交战信号”，不等于优先打战斗单位。先按下方目标优先级（builder/T2-T3矿 > T2厂/产兵厂/空军厂 > CC > 敌战斗单位）选目标：有明确经济/生产目标时先打目标；敌战斗单位只在挡路、近身威胁、护厂/护 builder、或可快速击杀时，才用 attack_unit 点名（target_id 必须从 enemies 列表选真实 id）；若眼前只有战斗单位挡路或没有可见经济目标，用 `attack_move` 压向敌方经济/生产方向或换轴找目标，不要原地站着，也不要把所有攻击都耗在战斗单位上。subjects 用己方战斗单位（不是 builder、不是建筑）。
 - **repair（看到受损就该用）**：owned units detail 里 hp/max < 1 的单位/建筑就是
   受损目标。有 idle（busy=0）的 builder 时，用 repair(subjects=[该builder], target_id=受损id)
   派它去修 — 修好一个 builder/extractor 比重新造便宜。不要在有敌人接近的位置派 builder 修。
@@ -504,12 +502,24 @@ def build_role_protocol(role) -> str:
 
 **未知≠无（硬规则）**：未见敌方基地/矿/厂/兵 = 未知，不是“没有/0”。禁止写“敌无矿/敌无厂/敌仅1矿/敌空虚”，除非意识面板/切片给出明确可见或最近seen的坐标证据；没有证据必须写 `敌建筑=未知` 并先派 scout/attack_move 侦察。面板里的“敌已知=0/可见0”永远是下界，不是真实总数。
 
+**面板完成态与在建（G10）**：意识面板“我方建筑(仅建成complete>=1)”只统计已完工建筑；在建/未完工单列（进度%/HP/施工builder），未完工的厂/矿不得当成已建成/已投产。在建生产建筑优先完工；敌已接触（最近可见敌距<600px 或视野内有敌战斗单位）时不得抽走其施工 builder 去开新矿/建新塔；确需中断须在 step_intent 写明放弃成本与续建者。
+
+**产能优先于长升级（G10）**：唯一投产厂/前线厂不做长升级（升级整段停摆会少产兵，先补第二厂/保兵/立塔）；机甲厂 T2 完成后下一周期优先 T2 单位（`u_mechMinigun`，对地主战）；T1 队列是否 `cancel=true` 由你按现金/安全/回执决定，未知/被拒不循环重发。T3 只对高安全、满血、非前线矿升；矿正在掉血或最近可见敌距<500px 立即停止投入（钱转兵/塔），每次 4000 前先算能否换成 ≥1 台主战单位/第二厂。
+
+**builder 与侦察/打击（G10）**：builder 不是 KPI——连续 2 个 builder 阵亡或基地被打时停止 train u_builder，改为保兵/立塔/维修。侦察验收=看到至少 1 个敌方生产建筑；被拦截或同一路径连续 2 次失败必须换轴/绕行或等 1 个战斗单位护航后再去，不再对同点重复 move/attack_move。敌主力压家时不要把全部攻击只打在敌战斗单位上：可见敌人里优先打落单 builder/矿/落单建筑，或绕后逼其回防；单机 1vN 必须写清退出条件（hp<30%/敌增援到达/目标未摧毁超时），不添油。
+
+**升级队列、T3 机会成本与建造归属（G11）**：发 upgrade/cancel 前先看面板“工厂明细/炮塔明细/建筑队列”的 queue 与 progress%；目标厂队列被 T1 单位挡住时，先用 `cancel=true` 清掉再排 T2/升级（cancel 已在 G11 验证可成功，回执 200 才认为生效、被拒/未知不循环重发）；T2 机甲厂完工后不再往该厂排 T1 mechGun（仅“厂被贴脸且现金不足”当轮可例外，并写明理由）；任何 upgrade/train/build 后下一周期必须核对队列进度/effect，禁止凭“本轮 submit=no”推断未提交，禁止对已扣款升级失忆或反向再升。T3 前先算机会成本：只剩 1 座厂或基地被接触时不做 T3；发 T3 的下一周期必须读该矿队列进度并把“已扣4000/进度%”写进 [意识]，矿掉血/敌近500px 按止损处理。
+
+**施工唯一归属与侦察续供（G11）**：面板“施工builder”是谁就以谁为准（来自 waypoints 实际命令）；在建建筑无明确施工builder时，优先用 idle builder 去续建它（烂尾在建矿/塔/厂比新开矿更致命），同一施工点不重复下 build，不把一个 builder 从在建建筑抽走；A/B 不抢同一 builder（含共享回执 pending）。scout 阵亡且面板敌建筑 stale/age>60s → 下一周期优先补 1 个 scout 或 ≥2 战斗单位换轴护航；raid/attack 前先看目标坐标 age，stale 旧坐标不得当进攻目标；同一目标连续 2 次 200 受理仍无 HP 下降/消失 → 换目标或集中 ≥2 单位，不单机添油；写明退出条件就执行。
+
+**口径统一（2026-12-21，覆盖旧文案，最高优先）**：①目标优先级（默认）：敌 builder/T2-T3矿/矿机 > 敌 T2厂/产兵厂/空军厂/landFactory/mechFactory > CC > 敌战斗单位；敌战斗单位只在挡路、近身威胁、护厂、或可快速击杀时用 attack_unit 点名；“见敌即打/优先最近敌战斗单位”是旧文案，以本条与 G10/G11 为准；有兵有敌且窗口开仍必须真的发 attack_move/attack 打敌经济/生产或压向该方向，不许以“没有好目标”空转或纯守。②生产优先级：默认便宜量产 + T2 机甲厂优先 u_mechMinigun；E2 重器出口降级为条件性次要出口——不挤掉 minigun、不掏空应急金（买后留 ≥1000）、有克制/突破收益且基地无即时危险才买，存量≥5 转其他出口；禁止“最贵优先/affordable 即买/为贵单位掏空家底”。③防空按需：无空军证据不提前造专用防空；看到敌 airFactory/空军/新空军兵种 → 按面板重估补对空（mechMissile/AA塔/拦截机）；2 座 AA T2 + 4–6 台 mechMissile 只是历史参考线，不是必达指标也不是封顶；无新敌情不无限堆；mechMissile 只对空，不当地战主力。
+
 **builder数据以面板为准**：builder_total（含在场完成+未完成+队列中）、idle_ids、busy 列表必须以意识面板/切片为准；`idle>0` 或 `total≥4` 禁止 train u_builder；B 不得选择 busy 列表或共享回执中 A 施工中的 builder，不确定就不选/换真正 idle，必要时不建。
 
 窗口=开 至少满足：① 敌单维/脆皮（如仅空军无地面）或敌生产/经济暴露；② 我方有克制手段且有一队可用进攻兵力；③ 己方基地无立即崩盘风险。
 窗口=开 时：持有可用进攻兵力的线程本周期必须选 `70_combat_attack`（只能侦察则 `50_recon`），并实际发出 `attack_move/attack` 指向敌 `airFactory/mechFactory/landFactory/T2/T3矿/builder/CC`；禁止所有 attack 只打战斗单位。另一线程至少配合（不继续纯扩张/纯防守）。
 防守兑现（硬规则）：`60_defense/90_emergency` 连续≥2周期，或敌主力被清/退出 600px（最近可见敌距>600px）且己方建筑>50% → 本周期必须重新判窗口；若仍写窗口=关/未知，必须写出具体阻塞事实（如基地将被拆/已知无敌方生产目标/无可用进攻兵等）并给出下一侦察或出兵动作；禁止连续≥2周期无依据写关/未知。窗口默认不是“关”，没有明确阻塞证据就不能长期纯守。
-防空饱和：2 座 AA T2 + 4–6 台 mechMissile 后视为防空饱和，后续资源转第三厂/T3/进攻；mechMissile 只对空。
+防空按需（口径统一）：无空军证据不提前造专用防空（防空塔只对空；mechMissile 只对空、不当地战主力）；看到敌方 airFactory/空军或新空军兵种 → 按面板/切片重估补对空（mechMissile/AA塔/拦截机）；2 座 AA T2 + 4–6 台 mechMissile 只是历史参考线，不是必达指标也不是封顶：无新敌情不无限堆，有新空军证据可继续补。
 侦察：首个 scout 直飞敌方基地/工厂区，不追敌方 scout；发现新兵种/建筑立刻写进“敌胜法/最痛”。
 数据：builder_total/idle、矿点坐标距离必须引用意识面板/切片；面板未知→需侦察，不得把敌矿当安全矿。
 
@@ -689,17 +699,15 @@ def render_slices(skill_id: str,
     progress = (frame / total_frames * 100.0) if total_frames else 0.0
     lines.append(f"frame={frame} progress={progress:.1f}% credits={credits} player={player_id}")
 
-    units = [u for u in observe.get("ownedUnits", []) if u.get("playerId") == player_id]
-    enemies = [e for e in (observe.get("visibleEnemies") or []) if isinstance(e, dict)]
-    builders = [u for u in units if str(u.get("type", "")) == "builder"]
-    factories = [u for u in units if "Factory" in str(u.get("type", ""))]
-    extractors = [u for u in units if "extractor" in str(u.get("type", "")).lower()
-                  or "refinery" in str(u.get("type", "")).lower()]
-    combat = [u for u in units
-              if str(u.get("type", "")) != "builder"
-              and not any(m in str(u.get("type", "")) for m in (
-                  "commandCenter", "Factory", "extractor", "turret", "wall",
-                  "bunker", "outpost"))]
+    # P1-2（AUDIT-20261221-001 H1）：单位分类只走 perception.split_own 单一事实源；
+    # 旧内联过滤漏 refinery/repairBay（炼油厂/维修厂混入交战略矩阵）。
+    _own = _perception.split_own(observe, player_id)
+    units = _own["own"]
+    enemies = _own["enemies"]
+    builders = _own["builders"]
+    factories = _own["factories"]
+    extractors = _own["extractors"]
+    combat = _own["combat"]
 
     def busy(u):
         return bool(u.get("waypoints") or u.get("tasks"))
@@ -770,16 +778,16 @@ def render_slices(skill_id: str,
         # F-IMPL-4 口径统一（v1.1.0 §4.4-①/C19d）：板 factories 计数与逐厂 queue 行
         # 只统计 complete≥1 的建成工厂（== owned() 口径）；在建/烂尾工厂改独立
         # "建造中"行渲染（不再渲染幻影 idle 工厂）。
-        _factories_done = [
-            u for u in factories
-            if isinstance(u.get("complete"), (int, float))
-            and not isinstance(u.get("complete"), bool)
-            and float(u.get("complete")) >= 1]
-        _factories_inprog = [
-            u for u in factories
-            if isinstance(u.get("complete"), (int, float))
-            and not isinstance(u.get("complete"), bool)
-            and 0.0 < float(u.get("complete")) < 1.0]
+        # P1-2：`complete` 语义统一走 perception.is_complete（缺失字段=已建成，
+        # 与 awareness._is_built 同源，不再出现"缺字段两边结论相反"）。
+        _factories_done = [u for u in factories if _perception.is_complete(u)]
+        _factories_inprog = []
+        for u in factories:
+            if _perception.is_complete(u):
+                continue
+            _pg = _perception.progress(u)
+            if _pg is not None and _pg > 0.0:
+                _factories_inprog.append(u)
         _qparts = []
         for _u in _factories_done[:6]:
             _q = _u.get("productionQueue")
@@ -788,8 +796,8 @@ def render_slices(skill_id: str,
         _act_txt = ",".join("({:.0f},{:.0f})".format(x, y)
                             for x, y in nearest_first(_act, 30))
         lines.append("-- economy_board (经济状态板, esports B 组档位)")
-        lines.append(f"credits={credits:.0f} 收入≈{_rate_txt}"
-                     f"(近30s差分,窗口={int(_econ_config.ECON_BOARD_INCOME_WINDOW_FRAMES)}帧)")
+        lines.append(f"credits={credits:.0f} 资金净流≈{_rate_txt}"
+                     f"(近30s差分含支出,窗口={int(_econ_config.ECON_BOARD_INCOME_WINDOW_FRAMES)}帧; 非毛收入)")
         lines.append(f"factories={len(_factories_done)}(并行度{len(_factories_done)}) "
                      f"queue=[{','.join(_qparts)}]")
         # 建造中/烂尾工厂独立行（§4.4-①③：状态 = 建造中 / 已判烂尾(停滞N帧,续建尝试M次)
@@ -870,7 +878,7 @@ def render_slices(skill_id: str,
         # 纯数据（菜单条目/菜单价/owned 计数/credits），无触发阈值、无建议语义
         # （C20g① 钉住）；数据源 = strategy.menu_outlet_fact_lines 共享实现
         # （§10，防 F-IMPL-4 类口径分歧）。ECON_OUTLET_ENABLED=false 整块不渲染。
-        if _outlet_on:
+        if _outlet_on and skill_id in ("40_production", "20_expansion"):
             lines.extend(_strategy.menu_outlet_fact_lines(
                 observe, menus_dict, credits, ledger,
                 _strategy.load_profile(), world_map))
@@ -1011,7 +1019,9 @@ def render_slices(skill_id: str,
             lines.append(f"  {u.get('id')} | {u.get('type')} | hp={u.get('hp',0):.0f}/{u.get('maxHp',0):.0f}")
         if not damaged:
             lines.append(f"  (empty — damaged[] 空集,计数=0)")
-        lines.append(f"idle_builders={[u['id'] for u in builders if not busy(u)]}")
+        if skill_id != "__all__":
+            # __all__ 下 10/20 切片已输出同一 idle_builders 行，避免重复
+            lines.append(f"idle_builders={[u['id'] for u in builders if not busy(u)]}")
     if skill_id in ("60_defense", "90_emergency") or skill_id == "__all__":
         if units and enemies:
             prox = sorted(
@@ -1121,7 +1131,8 @@ def build_skill_context(candidates: list[dict[str, Any]],
     try:
         import awareness as _awareness
         _panel = str(_awareness.render_awareness_panel(
-            observe, player_id, role=None, ledger=ledger) or "").strip()
+            observe, player_id, role=None, ledger=ledger,
+            menus=menus_dict) or "").strip()
         if _panel:
             lines.append(_panel)
     except Exception:
@@ -1190,7 +1201,7 @@ SYSTEM_PROMPT_MILITARY = '''【你是 DAEMON B · 总司令】
 只管侦察调兵打仗。不建厂不开矿（那是 A 的事）。
 
 ## 规则
-- 看见敌人就打！attack_move/attack_unit
+- 有明确目标先打敌经济/生产（builder/矿/厂/CC）；attack_unit 只用于挡路/近身/可击杀威胁，不默认先打战斗单位；窗口开必须真的发 attack_move/attack
 - 上下文 ownedUnits 带 purpose 字段。purpose=attack 的坦克直接派去打
 - visible_enemies 段有敌人坐标 id/type/x,y
 - anchor 行有基地位置。对称地图敌人大概率在对称点
@@ -1218,13 +1229,15 @@ def build_dynamic_context(
     frame,
     total_frames,
     role=None,
+    receipts=None,
 ) -> str:
     """Per-cycle dynamic tail: awareness panel + route suggestions + all battlefield slices."""
     lines_dyn: list[str] = []
     try:
         import awareness as _awareness
         _panel = str(_awareness.render_awareness_panel(
-            observe, player_id, role=role, ledger=ledger) or "").strip()
+            observe, player_id, role=role, ledger=ledger,
+            menus=menus_dict, receipts=receipts) or "").strip()
         if _panel:
             lines_dyn.append(_panel)
     except Exception:
@@ -1371,7 +1384,7 @@ def render_last_receipt(receipts, max_rows: int = 10, mode: str = "legacy",
         lines_rc = kept
     return "\n".join(lines_rc)
 SKILLS_ECONOMY = {"15_land_winner_opening", "10_opening_economy", "20_expansion", "30_tech_upgrade", "40_production"}
-SKILLS_MILITARY = {"15_land_winner_opening", "50_recon", "60_defense", "70_combat_attack", "80_logistics", "90_emergency"}
+SKILLS_MILITARY = {"50_recon", "60_defense", "70_combat_attack", "80_logistics", "90_emergency"}
 
 def filter_skills_by_role(skill_ids, role):
     if role == "economy":

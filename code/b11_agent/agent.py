@@ -273,8 +273,14 @@ def make_llm_daemon(
             time.sleep(interval)
 
     def daemon_loop():
-        nonlocal consecutive_failures
+        nonlocal consecutive_failures, ledger
         _role_audit_once = set()   # T-20261218-005: once per reason per daemon
+        # H3 (AUDIT-20261221-001 P1-1): per-daemon decision bucket. Daemon A/B
+        # used to share one ledger[current_skill / skill_hold_cycles / step_no],
+        # so each cycle overwrote the other daemon's routing state. Observation
+        # facts (receipts, known_spots, stalled_builds) stay shared.
+        if isinstance(ledger, dict) and getattr(config, "DAEMON_LEDGER_BUCKETS", True):
+            ledger = strategy_mod.daemon_ledger(ledger, daemon_id)
         while True:
             try:
                 # Heartbeat for telemetry (single-key dict write: GIL-atomic,
@@ -348,17 +354,45 @@ def make_llm_daemon(
                     router_no_match = not candidates
                     if _role:
                         _, candidates = _apply_role_split(daemon_id, "", candidates)
+                    # P1-1 (H3): recompute after role filtering — a role with
+                    # zero allowed candidates IS a router no-match even when the
+                    # global candidate list was non-empty.
+                    router_no_match = not candidates
                     skill_tool_ids = [c["skill_id"] for c in candidates]
                     _cur = ledger.get("current_skill")
-                    if _cur and _cur not in skill_tool_ids:
+                    # P1-1 (H3): only pin the previous skill when the active
+                    # role may use it (never leak the other daemon's choice
+                    # into a role that forbids it).
+                    _cur_ok = bool(_cur) and (
+                        not _role
+                        or _cur in prompt_mod.filter_skills_by_role({_cur}, _role))
+                    if _cur_ok and _cur not in skill_tool_ids:
                         skill_tool_ids.append(_cur)
                     if not skill_tool_ids:
+                        # P1-1/M5: 99_fallback gets a 2-cycle minimum dwell
+                        # (no flap fallback -> candidate -> fallback).
+                        ledger["_fallback_cycles"] = int(
+                            ledger.get("_fallback_cycles", 0) or 0) + 1
                         skill_tool_ids = ["99_fallback"]
+                    elif (int(ledger.get("_fallback_cycles", 0) or 0) == 1
+                          and not any(c.get("score", 0) >= 80 for c in candidates)):
+                        ledger["_fallback_cycles"] = 2
+                        candidates = []
+                        router_no_match = True
+                        skill_tool_ids = ["99_fallback"]
+                    else:
+                        ledger["_fallback_cycles"] = 0
                     cycle_tools = tools_mod.tools_for_skills(skill_tool_ids)
                     _ctx_mode = getattr(config, "CTX_MODE", "history")
                     if _ctx_mode == "history":
                         # DESIGN-20261218-B11-CTX-CACHE: static prefix (cached,
                         # DeepSeek prefix-cache hit) + dynamic tail + receipts.
+                        _rc_lock_r = agent_state.get("_lock")
+                        if _rc_lock_r is not None:
+                            with _rc_lock_r:
+                                _rcpts = list(agent_state.get("_ctx_receipts", []) or [])
+                        else:
+                            _rcpts = list(agent_state.get("_ctx_receipts", []) or [])
                         _static_prefix = prompt_mod.build_static_prefix(role=_role)
                         context = prompt_mod.build_dynamic_context(
                             candidates=candidates,
@@ -371,13 +405,8 @@ def make_llm_daemon(
                             frame=shared_frame,
                             total_frames=config.TOTAL_FRAMES,
                             role=_role,
+                            receipts=_rcpts,
                         )
-                        _rc_lock_r = agent_state.get("_lock")
-                        if _rc_lock_r is not None:
-                            with _rc_lock_r:
-                                _rcpts = list(agent_state.get("_ctx_receipts", []) or [])
-                        else:
-                            _rcpts = list(agent_state.get("_ctx_receipts", []) or [])
                         _rcpt_txt = prompt_mod.render_last_receipt(
                             _rcpts,
                             max_rows=getattr(config, "CTX_RECEIPT_MAX", 10),
@@ -683,6 +712,7 @@ def make_llm_daemon(
                     if chosen_skill != ledger.get("current_skill"):
                         ledger["step_no"] = 0
                     ledger["current_skill"] = chosen_skill
+                    ledger["updated_wall"] = time.time()
                     if getattr(config, "DECISION_SHADOW_ENABLED", False):
                         _sh_c = dict(agent_state.get("_shadow_cycle") or {})
                         _sh_c["skill_selected"] = chosen_skill
@@ -1211,6 +1241,9 @@ def _evidence_row(env: dict, rid: str, reply, frame: int, game_ms: int,
             tgt = str(tgt)
             row["target_id"] = tgt
             snap = (ledger or {}).get("unit_hp_cache", {}).get(tgt)
+            if snap is None:
+                # G11 evidence-only fallback: visible enemy HP cache (read-only)
+                snap = (ledger or {}).get("visible_enemy_hp_cache", {}).get(tgt)
             if snap is not None:
                 row["target_hp"] = snap[0]
                 row["target_hp_max"] = snap[1]
@@ -1705,7 +1738,7 @@ def main():
         else:
             state["logTruncated"] = True
 
-    def submit(route, intent):
+    def submit(route, intent, label=None):
         counts["submitted"] += 1
         rid = f"sdk-p{state['playerId']}-{nonce}-{counts['submitted']:05}"
         prepared = client.prepare(
@@ -1722,7 +1755,11 @@ def main():
             err_detail = str(reply.data)[:200]
             if isinstance(reply.data, dict):
                 err_kind = reply.data.get("category", reply.data.get("result", "unknown"))
-            _append_rejection(state, intent.get("kind", intent.get("actionId", "?")),
+            # TASK-20261221-006 A2: never label an actions envelope with its
+            # actionId (e.g. u_mechMinigun) as if it were the tool name.
+            tool_label = (label or intent.get("kind")
+                          or ("produce" if route == "actions" else "?"))
+            _append_rejection(state, tool_label,
                               intent.get("actionId", intent.get("actorId", "")),
                               f"sdk_rejected:{err_kind}:{err_detail}")
         return rid, reply
@@ -2058,7 +2095,26 @@ def main():
                 if _action == "skip":
                     continue
 
-                rid, reply = submit(env["route"], env["intent"])
+                # TASK-20261221-006 A3: recheck against this frame's
+                # observe/menus; stale envelopes are dropped locally instead
+                # of becoming SDK unit_unavailable / predictive rejections.
+                _label = (env.get("kind") or env["intent"].get("kind")
+                          or ("produce" if env["route"] == "actions" else "?"))
+                if getattr(config, "PRE_SUBMIT_REVALIDATE_ENABLED", False):
+                    _ok, _why = strategy_mod.revalidate_intent(
+                        env["route"], env["intent"], observation, menus)
+                    if not _ok:
+                        _append_rejection(
+                            state, _label,
+                            env["intent"].get("actionId", env["intent"].get("actorId", "")),
+                            f"stale_skipped:{_why}")
+                        audit({"note": "pre_submit_stale_skip",
+                               "intent_id": env.get("intent_id"),
+                               "route": env["route"], "tool": _label,
+                               "reason": _why, "frame": frame})
+                        continue
+
+                rid, reply = submit(env["route"], env["intent"], _label)
                 action_submitted = True
                 counts["llmConsumed"] += 1
                 counts.setdefault("llmSubmittedByKind", Counter())[env.get("kind")
@@ -2379,7 +2435,14 @@ def main():
         if config.SKILL_LAYER_ENABLED:
             # ARCH-20261209-003 §8: ledger summary for acceptance forensics
             state.update(skillLedger={
-                "current_skill": ledger.get("current_skill"),
+                "current_skill": (strategy_mod.latest_daemon_skill(ledger)
+                                  if isinstance(ledger, dict) else None)
+                                 or ledger.get("current_skill"),
+                "daemon_skills": {
+                    k: v.get("current_skill")
+                    for k, v in (ledger.get("_daemon_buckets") or {}).items()
+                    if isinstance(v, dict)
+                } if isinstance(ledger, dict) else {},
                 "skill_submit_counts": dict(ledger.get("skill_submit_counts", Counter())),
                 "routerNoMatchCount": ledger.get("router_no_match_count", 0),
                 "noSelectSkillCount": ledger.get("no_select_skill_count", 0),

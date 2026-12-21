@@ -1987,7 +1987,7 @@ _C21B_EXPECT = {  # base_score / score_rule 梯 / always_available（§2 等值�
     "30_tech_upgrade": (55, [], False),          # REV-D1：等值档 40 → 55 + affordable 门
     "40_production": (45, [45, 58], True),
     "50_recon": (30, [], False),
-    "60_defense": (90, [95, 90, 89, 62], False),  # REV-D2：+62 档（frontline 分支）
+    "60_defense": (60, [95, 90, 89, 90, 62], False),  # TASK-20261221-006 B5：base 90→60 + 显式 mech_defense_air_branch 90 档（REV-D2 +62 档保留）
     "70_combat_attack": (80, [], False),
     "80_logistics": (70, [], False),
     "90_emergency": (100, [], False),
@@ -2018,7 +2018,8 @@ _c21b_digest = _hashlib.sha256(
     "\n".join(f"{r} {h}" for r, h in _c21b_files).encode("utf-8")).hexdigest()
 check("C21b route.md 数据完整性：9+1 skill 均有 route.md 且 skill_id/trigger/score/"
       "reason 键齐备 / base_score+score_rule 梯与快照逐值一致（等值阶段 100/90/95/89/80/"
-      "70/60/59/58/45/50/40/30 快照，REV-D1 40→55 与 REV-D2 62 档为批准修订档）/"
+      "70/60/59/58/45/50/40/30 快照，REV-D1 40→55 与 REV-D2 62 档为批准修订档；"
+      "TASK-20261221-006 B5：60_defense base 90→60 + 显式 mech_defense_air_branch 90 档）/"
       "99_fallback 无 trigger（永不出候选）/ skills 全树 manifest 43 文件 SHA 钉死"
       "（D-USER-20261211-SKILLUNBLOCK：+3 规则文件 build_commitment/produce_retry/"
       "stop_rules 与 SKILL/INDEX/defaults 修订后重钉，IMPL-20261211-003 登记）",
@@ -2279,28 +2280,38 @@ check("C21f alias：LLM select_skill('30_tech') → 归一 30_tech_upgrade 且 u
               and e.get("candidates_snapshot") == ["zz_c21f_missing"]
               for e in _c21f_ev))
 
-# ---- C21g 协议回归（滞回/抢占/断路器/dedup 既有电路零回退）----
+# ---- C21g 协议回归（滞回/抢占/断路器/dedup 既有电路零回退；P0-2 修订：抢占需最小驻留）----
+_c21g_enemy = [{"id": "e1", "type": "c_tank", "x": 1250.0, "y": 1500.0, "hp": 800.0}]
 _c21g_hold_led = strategy.new_ledger()
 _c21g_hold_led["current_skill"] = "40_production"
 _c21g_hold_s = _c21_router(_c21_b_units, _c21_b_menus, 20000, ledger=_c21g_hold_led)
 _c21g_preempt_led = strategy.new_ledger()
 _c21g_preempt_led["current_skill"] = "40_production"
+# AUDIT-20261221-001 P0-2：≥80 抢占线不再 0 驻留立即清零，须 cycles>=2 且分差>10
 _c21g_p0_s = _c21_router(_c21_p0_units, _c21_b_menus, 20000,
-                         ledger=_c21g_preempt_led,
-                         enemies=[{"id": "e1", "type": "c_tank", "x": 1250.0,
-                                   "y": 1500.0, "hp": 800.0}])
+                         ledger=_c21g_preempt_led, enemies=_c21g_enemy)
+_c21g_p0_s2 = _c21_router(_c21_p0_units, _c21_b_menus, 20000,
+                          ledger=_c21g_preempt_led, enemies=_c21g_enemy)
+_c21g_p0_s3 = _c21_router(_c21_p0_units, _c21_b_menus, 20000,
+                          ledger=_c21g_preempt_led, enemies=_c21g_enemy)
 _c21g_agent_src = open(os.path.join(NEW, "agent.py"), encoding="utf-8").read()
 check("C21g 协议回归：滞回 +5（40_production 45+5=50<80，C16d 同电路复核）/"
-      "≥80 P0-P2 在场 → hold 清零不 +5 且 45 保持（§13 抢占线）/ 8 连零候选断路器"
+      "P0-2 抢占最小驻留：≥80 P0-P2 在场前 2 周期不抢占（cycles=0/1 → 45+5=50），"
+      "第 3 周期（cycles=2 且分差>10）抢占放行 45 不 +5 / 8 连零候选断路器"
       "（zero_candidate_streak+FALLBACK_STRIKE_LIMIT=8+放宽重算一次）机制源码在场"
       "（agent.py §7.3-3，零改动面）/ dedup/passthrough 逐字节由 C17f 覆盖不回退",
       _c21g_hold_s.get("40_production") == 50
-      and _c21g_p0_s.get("40_production") == 45
-      and _c21g_preempt_led["skill_hold_cycles"] == 0
+      and _c21g_p0_s.get("40_production") == 50
+      and _c21g_p0_s2.get("40_production") == 50
+      and _c21g_p0_s3.get("40_production") == 45
+      and _c21g_preempt_led["skill_hold_cycles"] == 3
       and "zero_candidate_streak" in _c21g_agent_src
       and "FALLBACK_STRIKE_LIMIT" in _c21g_agent_src
       and config.FALLBACK_STRIKE_LIMIT == 8
-      and "relaxed" in _c21g_agent_src)
+      and "relaxed" in _c21g_agent_src,
+      f"hold={_c21g_hold_s.get('40_production')} p0=[{_c21g_p0_s.get('40_production')},"
+      f"{_c21g_p0_s2.get('40_production')},{_c21g_p0_s3.get('40_production')}] "
+      f"cycles={_c21g_preempt_led.get('skill_hold_cycles')}")
 
 # ---- C21h skills 零执行代码（双向断言）+ 畸形 route.md fail-soft（RC-m1/m2）----
 _c21h_exec_hits = []
@@ -3030,9 +3041,9 @@ def _c25_router(units, frame, credits=5000, ledger=None):
 def _c25_scores(cands):
     return {c["skill_id"]: c["score"] for c in cands}
 
-# C25a: trigger 非恒真（progress<0.10 OR extractors_n<2 真值表）+ C19i 5 场景 + 滞回≤3
+# C25a: trigger 非恒真（progress<0.10 OR (extractors_n<2 AND progress<0.30) 真值表）+ C19i 5 场景 + 滞回≤3
 _c25_s1 = _c25_scores(_c25_router(_c25_ex2, 20000))          # progress<.10, ex>=2 -> True
-_c25_s2 = _c25_scores(_c25_router([], 30000))                # progress>=.10, ex<2 -> True
+_c25_s2 = _c25_scores(_c25_router([], 30000))                # progress>=.10, ex<2, progress<.30 -> True
 _c25_s3 = _c25_scores(_c25_router(_c25_ex2, 30000))          # progress>=.10, ex>=2 -> False
 _c25_s4 = _c25_scores(_c25_router([], 20000))                # progress<.10, ex<2 -> True
 _c25_fac = dict(_c19e_factory)
@@ -3044,9 +3055,10 @@ _c25_hits = []
 for _i in range(4):
     _c25_hc = _c25_router(_c25_ex2, 30000, ledger=_c25_hled)
     _c25_hits.append(any(c["skill_id"] == "10_opening_economy" for c in _c25_hc))
-check("C25a 10_opening_economy trigger 非恒真：progress<0.10 OR extractors_n<2 真值表"
-      "（仅 progress>=0.10 AND extractors_n>=2 为 False）/ C19i 5 场景 10 候选且分数 "
-      "40/60/45（d 场景 60）/ 滞回回填最多 3 周期（3 命中 1 不命中，_hold_cycles_limit=3）",
+check("C25a 10_opening_economy trigger 非恒真：progress<0.10 OR (extractors_n<2 AND progress<0.30) 真值表"
+      "（progress<0.10，或 progress<0.30 且 extractors_n<2 为 True，其余 False）/ C19i 5 场景 10 候选且分数 "
+      "40/60/45（d 场景 60）/ 滞回回填最多 3 周期（TASK-20261221-006 B3/B4 修订后：15 分支在位使 15 抢首，"
+      "10 滞回 2 命中 2 不命中，_hold_cycles_limit=3 不变）",
       _c25_s1.get("10_opening_economy") == 60
       and _c25_s2.get("10_opening_economy") == 60
       and "10_opening_economy" not in _c25_s3
@@ -3057,7 +3069,7 @@ check("C25a 10_opening_economy trigger 非恒真：progress<0.10 OR extractors_n
       and _c19i_c_s.get("10_opening_economy") == 40
       and _c19i_d_s.get("10_opening_economy") == 60
       and _c19i_e_s.get("10_opening_economy") == 45
-      and _c25_hits == [True, True, True, False]
+      and _c25_hits == [True, True, False, False]
       and strategy._hold_cycles_limit() == 3
       and config.SKILL_HOLD_CYCLES == 3,
       f"s1={_c25_s1.get('10_opening_economy')} s2={_c25_s2.get('10_opening_economy')} "
@@ -3081,11 +3093,12 @@ _c25_miss_e = _c25_eval_missing({"progress": 0.2})
 _c25_strategy_src = open(os.path.join(NEW, "strategy.py"), encoding="utf-8").read()
 check("C25b 缺失/未知 atom 保持 RC-m1：10 trigger 仅引用 progress/extractors_n；"
       "缺 progress 或 extractors_n → _AtomError unknown_atom:...（不静默 False）；"
-      "显式 atom 组合按真值表求值（0.2/2→False，0.2/1→True）",
+      "显式 atom 组合按真值表求值（0.2/2→False，0.35/1→False 新增 progress<0.30 上界，0.2/1→True）",
       _c25_trig_atoms == {"progress", "extractors_n"}
       and "unknown_atom:progress" in _c25_miss_p
       and "unknown_atom:extractors_n" in _c25_miss_e
       and strategy._eval_expr(_c25_decl10["trigger"], {"progress": 0.2, "extractors_n": 2}) is False
+      and strategy._eval_expr(_c25_decl10["trigger"], {"progress": 0.35, "extractors_n": 1}) is False
       and strategy._eval_expr(_c25_decl10["trigger"], {"progress": 0.2, "extractors_n": 1}) is True
       and "unknown_atom:" in _c25_strategy_src
       and "except _AtomError" in _c25_strategy_src,
@@ -3317,7 +3330,8 @@ check("C25f action_boundary 边界完整（保留 reclaim/rally/load_into/load_u
       "follow/setPassiveTarget/touchTarget、displayType=action/building/infoOnly/"
       "infoOnlyNoBox、autoTriggerOnEvent、addWaypoint_、[ai] 禁止复用；patrol/guard 近似说明）；"
       "skills 树 44 文件 / C21b manifest 43 文件（不含 mechanics_table.json）/ 零执行代码；"
-      "80_logistics 保留 L3；C21b 保持基线 FAIL 且旧期望未改写（实际 digest 见 detail）",
+      "80_logistics 保留 L3；C21b 保持基线 FAIL 且 manifest/digest 旧期望未改写（60_defense 数据快照按 "
+      "TASK-20261221-006 B5 修订；实际 digest 见 detail）",
       all(tok in _c25_ab for tok in _c25_ab_tokens)
       and _c25f_repair_l3
       and _c25f_tree_files == 44
@@ -4887,6 +4901,28 @@ except Exception as _c29_l_exc:
 check("C29l 运行时回退路径：①legacy 2 周期 role=None/无角色字段/SKILL_SYSTEM_PROMPT/一次性 role_split_requires_history_ctx；②skill_layer-off 纯函数(None,skill_layer_off)+_apply 恒等+W7 分支 AST 干净+不触发一次性 audit；③缺手册 role=None/基线前缀/一次性 role_split_fallback_missing_manual",
       _c29_l_ok, _c29_l_detail)
 
+# C30a P0-1（AUDIT-20261221-001）状态抖动离线检查：脚本在场且 --self-test 合成 fixture 通过
+_c30_ok = False
+_c30_detail = ""
+try:
+    import subprocess as _c30_subprocess
+    _c30_script = os.path.join(HERE, "check_state_jitter.py")
+    _c30_env = dict(os.environ)
+    _c30_env["PYTHONPATH"] = HERE
+    _c30_p = _c30_subprocess.run(
+        [sys.executable, _c30_script, "--self-test"],
+        capture_output=True, text=True, timeout=60, cwd=HERE, env=_c30_env)
+    _c30_out = ((_c30_p.stdout or "") + (_c30_p.stderr or "")).strip()
+    _c30_ok = (_c30_p.returncode == 0 and "SELF-TEST: PASS" in _c30_out
+               and "SELF-TEST stable: PASS" in _c30_out
+               and "SELF-TEST zigzag: PASS" in _c30_out)
+    _c30_detail = "rc=%s out=%s" % (_c30_p.returncode, _c30_out.replace("\n", " | ")[:420])
+except Exception as _c30_exc:
+    _c30_detail = "exc=%r" % (_c30_exc,)
+check("C30a 状态抖动离线检查（P0-1）：check_state_jitter.py 存在且 --self-test 通过"
+      "（稳定流 0 切换 pass / 0.25s 锯齿 4 切换·秒 fail / 按 (game,daemon) 分桶）",
+      _c30_ok, _c30_detail)
+
 # C26f check 必须在所有 check（含 C27/C28）之后执行——重算 fail_set / missing_pass
 _c26f_fail_set = {n.split()[0] for n, ok, _ in results if not ok}
 _c26f_missing_pass = []
@@ -4906,10 +4942,29 @@ check("C26f 回归汇总：C8f/C9a/C9b/C19i/C21a①/C21h/C24a–e/C25a–f/C26a�
       f"free_gib={_c26f_free / float(1024 ** 3):.2f}")
 
 # --- summary ---
+# P0-1（AUDIT-20261221-001）：基线 FAIL 白名单。既有 FAIL 仍然完整打印与计数
+# （不隐藏），但不再让进程非零退出；白名单之外出现任何新 FAIL 才是回归（exit 1）。
+_baseline_path = os.path.join(HERE, "selfcheck_baseline_fails.json")
+_baseline_fails = set()
+_baseline_src = _baseline_path
+try:
+    with open(_baseline_path, "r", encoding="utf-8") as _bfh:
+        _bdoc = json.load(_bfh)
+    _baseline_fails = set(_bdoc.get("fails") or [])
+except Exception as _bexc:
+    _baseline_src = "%s (unreadable: %r)" % (_baseline_path, _bexc)
 print("")
 fails = [r for r in results if not r[1]]
-print(f"SELF-CHECK: {len(results) - len(fails)}/{len(results)} PASS, {len(fails)} FAIL")
+_fail_ids = {n.split()[0] for n, _, _ in fails}
+_known_fails = sorted(_fail_ids & _baseline_fails)
+_new_fails = sorted(_fail_ids - _baseline_fails)
+print(f"SELF-CHECK: {len(results) - len(fails)}/{len(results)} PASS, {len(fails)} FAIL "
+      f"({len(_known_fails)} baseline-known, {len(_new_fails)} NEW)")
 if fails:
     for name, _, detail in fails:
-        print("  FAIL:", name, detail)
-sys.exit(1 if fails else 0)
+        _tag = "KNOWN-BASELINE" if name.split()[0] in _baseline_fails else "NEW-REGRESSION"
+        print(f"  FAIL[{_tag}]:", name, detail)
+print(f"BASELINE-WHITELIST: {_baseline_src} known={len(_baseline_fails)} matched={len(_known_fails)}")
+if _new_fails:
+    print(f"NEW-REGRESSION-FAILS: {_new_fails}")
+sys.exit(1 if _new_fails else 0)

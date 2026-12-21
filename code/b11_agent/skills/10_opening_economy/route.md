@@ -8,7 +8,7 @@
 skill_id: 10_opening_economy
 always_available: true
 # trigger 仅用代理/运行时都可测 atom（progress / extractors_n），不再恒真。
-trigger: progress < 0.10 OR extractors_n < 2
+trigger: progress < 0.10 OR (extractors_n < 2 AND progress < 0.30)
 score_rule: progress<0.05 OR extractors_n<2 OR NOT factory_invested -> 60
 score_rule: factory_invested AND in_progress_factories_present -> 40
 score_rule: factory_invested -> 40

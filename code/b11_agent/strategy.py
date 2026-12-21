@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from typing import Any
 
 
@@ -92,6 +93,54 @@ def valid(action: dict[str, Any]) -> bool:
         and action.get("locked") is False
         and action.get("available") is True
     )
+
+
+def revalidate_intent(route: str, intent: Any, observation: dict[str, Any],
+                      menus: dict[str, list[dict[str, Any]]]) -> tuple[bool, str]:
+    """Pre-submit staleness recheck (TASK-20261221-006 A3).
+
+    Returns (True, "") when the envelope still looks submittable against the
+    current frame's observe/menus, else (False, reason).  Only ownership and
+    menu-presence/availability are checked (never credits: shortfalls are
+    handled by auto-defer).  Fail-open when the observation carries no
+    ownedUnits list.
+    """
+    obs = observation if isinstance(observation, dict) else {}
+    owned_list = obs.get("ownedUnits")
+    if not isinstance(owned_list, list) or not isinstance(intent, dict):
+        return True, ""
+    ours = {u.get("id") for u in owned(obs, obs.get("playerId", ""))}
+    if route == "actions":
+        actor = intent.get("actorId")
+        if actor is not None and str(actor) not in ours:
+            return False, "actor_missing"
+        if intent.get("cancel"):
+            return True, ""
+        action = intent.get("actionId")
+        actor_menus = (menus or {}).get(str(actor)) if actor is not None else None
+        if action and isinstance(actor_menus, list) and actor_menus:
+            entry = None
+            for act in actor_menus:
+                if isinstance(act, dict) and act.get("actionId") == action:
+                    entry = act
+                    break
+            if entry is None:
+                return False, "menu_item_missing"
+            if not valid(entry):
+                return False, "menu_item_unavailable"
+        return True, ""
+    # commands route
+    subs = intent.get("subjects")
+    if not isinstance(subs, list) or not subs:
+        return True, ""
+    for s in subs:
+        if str(s) not in ours:
+            return False, "actor_missing"
+    if intent.get("kind") == "repair":
+        tid = intent.get("targetId")
+        if tid is not None and str(tid) not in ours:
+            return False, "target_missing"
+    return True, ""
 
 
 # ---------------------------------------------------------------------------
@@ -726,15 +775,13 @@ def _translate_upgrade(args, menus, observation, world_map, world_epoch, ledger=
     actor_menus = menus.get(actor, [])
     matched = None
     if not cancel:
+        unavailable_entry = None
         for act in actor_menus:
             if act.get("actionId") != action:
                 continue
-            looks_like_upgrade = (
-                "upgrade" in str(act.get("actionId", "")).lower()
-                or "upgrade" in str(act.get("displayType", "")).lower()
-                or "upgrade" in str(act.get("actionType", "")).lower()
-            )
-            if looks_like_upgrade and valid(act):
+            if not _menu_entry_is_upgrade(act):
+                continue
+            if valid(act):
                 if act.get("supported", True):
                     matched = act
                 else:
@@ -743,11 +790,24 @@ def _translate_upgrade(args, menus, observation, world_map, world_epoch, ledger=
                         f"action={action} support_reason={act.get('supportReason', '')}",
                     )
                 break
+            if unavailable_entry is None:
+                unavailable_entry = act
 
         if matched is None:
+            if unavailable_entry is not None:
+                # TASK-20261221-006 A1: entry exists but is not currently usable
+                # (credits shortfall / locked / hidden) — distinct from "not in menu".
+                _cost = _menu_cost_credits(unavailable_entry)
+                raise ToolValidationError(
+                    "upgrade", "action_not_available",
+                    f"action={action} available={unavailable_entry.get('available')} "
+                    f"locked={unavailable_entry.get('locked')} "
+                    f"visible={unavailable_entry.get('visible')} "
+                    f"cost={_cost if _cost is not None else 'unknown'}",
+                )
             available = [
                 a.get("actionId") for a in actor_menus
-                if "upgrade" in str(a.get("actionId", "")).lower() and valid(a)
+                if _menu_entry_is_upgrade(a) and valid(a)
             ][:12]
             raise ToolValidationError(
                 "upgrade", "action_not_in_actor_menu",
@@ -1742,6 +1802,93 @@ def load_profile(mode: str | None = None) -> dict[str, float]:
     return dict(_params(mode))
 
 
+# ---------------------------------------------------------------------------
+# H3 (AUDIT-20261221-001 P1-1): per-daemon decision bucket
+# ---------------------------------------------------------------------------
+class DaemonLedger(dict):
+    """dict view: shared observation facts + isolated per-daemon decision state.
+
+    Decision keys (current_skill / skill_hold_cycles / step_no / latch / shadow)
+    live in base["_daemon_buckets"][bucket]; all other keys forward to the shared
+    base ledger. Two daemons therefore never overwrite each other's
+    current_skill / hysteresis counter / latch (H3 root cause).
+    """
+
+    BUCKET_KEYS = ("current_skill", "skill_hold_cycles", "step_no",
+                   "updated_wall", "_shadow_cycle", "_shadow_llm",
+                   "_skill_latch", "_atom_latch", "_fallback_cycles")
+
+    def __init__(self, base: dict, bucket: str):
+        super().__init__()
+        self._base = base
+        self.bucket = str(bucket)
+
+    def _bucket(self) -> dict:
+        buckets = self._base.get("_daemon_buckets")
+        if not isinstance(buckets, dict):
+            buckets = {}
+            self._base["_daemon_buckets"] = buckets
+        b = buckets.get(self.bucket)
+        if not isinstance(b, dict):
+            b = {"current_skill": None, "skill_hold_cycles": 0, "step_no": 0}
+            buckets[self.bucket] = b
+        return b
+
+    def get(self, key, default=None):
+        if key in self.BUCKET_KEYS:
+            return self._bucket().get(key, default)
+        return self._base.get(key, default)
+
+    def __getitem__(self, key):
+        if key in self.BUCKET_KEYS:
+            return self._bucket()[key]
+        return self._base[key]
+
+    def __setitem__(self, key, value):
+        if key in self.BUCKET_KEYS:
+            self._bucket()[key] = value
+        else:
+            self._base[key] = value
+
+    def __contains__(self, key):
+        if key in self.BUCKET_KEYS:
+            return key in self._bucket()
+        return key in self._base
+
+    def setdefault(self, key, default=None):
+        if key in self.BUCKET_KEYS:
+            return self._bucket().setdefault(key, default)
+        return self._base.setdefault(key, default)
+
+    def pop(self, key, *args):
+        if key in self.BUCKET_KEYS:
+            return self._bucket().pop(key, *args)
+        return self._base.pop(key, *args)
+
+    def update(self, *args, **kwargs):
+        for k, v in dict(*args, **kwargs).items():
+            self[k] = v
+
+
+def daemon_ledger(base: dict, daemon_id: str) -> "DaemonLedger":
+    """Return the per-daemon view over the shared ledger (H3/P1-1)."""
+    return DaemonLedger(base, daemon_id)
+
+
+def latest_daemon_skill(ledger: dict) -> str | None:
+    """Most recently selected skill across daemon buckets (telemetry only)."""
+    buckets = ledger.get("_daemon_buckets") if isinstance(ledger, dict) else None
+    if not isinstance(buckets, dict) or not buckets:
+        return ledger.get("current_skill") if isinstance(ledger, dict) else None
+    best = None
+    for b in buckets.values():
+        if not isinstance(b, dict) or not b.get("current_skill"):
+            continue
+        if best is None or float(b.get("updated_wall") or 0) >= float(best.get("updated_wall") or 0):
+            best = b
+    return best.get("current_skill") if best else None
+
+
 def new_ledger() -> dict:
     """Skill ledger (§8.1). Created in main() and passed by reference (§6.2
     closure discipline — no module-level mutable state)."""
@@ -1764,6 +1911,9 @@ def new_ledger() -> dict:
         "out_of_scope_count": 0,
         "pending_effects": [],          # repair/attack effect tracking rows
         "unit_hp_cache": {},            # unit_id -> (hp, maxHp, frame) from observe
+        # G11 evidence-only: enemy_id -> (hp, maxHp, frame) from observe.visibleEnemies
+        # (read-only metadata for attack evidence target_hp; no decision path reads it)
+        "visible_enemy_hp_cache": {},
         "unit_dead": set(),             # unit ids observed dead/missing after being seen
         "first_attack_seen": False,
         # OP2 produce 豁免 watch（ARCH-20261210-002 v1.2.1 §6）：
@@ -1857,6 +2007,17 @@ def ledger_observe(ledger: dict, observation: dict, frame: int,
     for uid in [k for k in ledger["unit_hp_cache"] if k not in seen]:
         ledger["unit_dead"].add(uid)
         del ledger["unit_hp_cache"][uid]
+    # G11 evidence-only: cache last-seen visible enemy HP so attack evidence rows
+    # carry target_hp/target_hp_max instead of always null (read-only metadata;
+    # not used by any decision/validation path and does not touch unit_hp_cache).
+    _ehc = ledger.setdefault("visible_enemy_hp_cache", {})
+    for _e in observation.get("visibleEnemies", []) or []:
+        if not isinstance(_e, dict):
+            continue
+        _eid = str(_e.get("id", ""))
+        _ehp = _e.get("hp")
+        if _eid and isinstance(_ehp, (int, float)):
+            _ehc[_eid] = (float(_ehp), float(_e.get("maxHp") or _ehp), frame)
     # settle pending effects
     # 读点切换（RC-M1）：EFFECT_WINDOW_FRAMES 改读 loaded params；缺键 → 结算暂停
     # （window=inf，pending 保守保持 + audit 高亮），绝不误判 no_effect（fail-visible）。
@@ -2956,10 +3117,15 @@ def _route_atoms(observe, menus, world_map, lid, profile, frame):
     facts["turret_count_n"] = str(atoms["turret_count_n"])
 
     try:
-        # progress: prefer world_map.totalFrames; fall back to config.TOTAL_FRAMES
+        # progress: prefer world_map.totalFrames; fall back to the opening
+        # horizon (TASK-20261221-006 B2), then legacy TOTAL_FRAMES.
         progress = 0.0
         try:
-            total = float(world_map.get("totalFrames") or 0) or float(_config.TOTAL_FRAMES)
+            total = float(world_map.get("totalFrames") or 0)
+            if total <= 0:
+                total = float(getattr(_config, "OPENING_HORIZON_SEC", 0) or 0) * 60.0
+            if total <= 0:
+                total = float(_config.TOTAL_FRAMES)
             if total > 0 and frame > 0:
                 progress = min(frame / total, 1.0)
         except (TypeError, ValueError):
@@ -3070,11 +3236,18 @@ def _route_atoms(observe, menus, world_map, lid, profile, frame):
         except KeyError:
             miss("emergency_building_present")
 
-        # P1 enemy_near_building（DEFENSE_RADIUS）+ facts（敌序/距离口径与迁出前一致）
+        # P1 enemy_near_building（DEFENSE_RADIUS 进 / 退出半径出，H2 双阈值）
         try:
+            _la = lid.get("_atom_latch")
+            if not isinstance(_la, dict):
+                _la = {}
+            _thr = (_dual_exit_radius(p["DEFENSE_RADIUS"], "ROUTE_DEFENSE_EXIT_RADIUS", 300.0)
+                    if _la.get("enemy_near_building") else p["DEFENSE_RADIUS"])
             near = [e for e in enemies
-                    if min((_dist(e, b) for b in buildings), default=1e9) < p["DEFENSE_RADIUS"]]
+                    if min((_dist(e, b) for b in buildings), default=1e9) < _thr]
             atoms["enemy_near_building"] = bool(near)
+            _la["enemy_near_building"] = bool(near)
+            lid["_atom_latch"] = _la
             if near:
                 e0 = near[0]
                 d0 = min((_dist(e0, b) for b in buildings), default=1e9)
@@ -3083,16 +3256,23 @@ def _route_atoms(observe, menus, world_map, lid, profile, frame):
         except KeyError:
             miss("enemy_near_building")
 
-        # P2 enemy_near_idle_combat（ENGAGE_RANGE）+ REV-D2 frontline_contact（含 busy）
+        # P2 enemy_near_idle_combat（ENGAGE_RANGE 进 / 退出距离出，H2 双阈值）
         try:
+            _la = lid.get("_atom_latch")
+            if not isinstance(_la, dict):
+                _la = {}
+            _ethr = (_dual_exit_radius(p["ENGAGE_RANGE"], "ROUTE_ENGAGE_EXIT_RANGE", 700.0)
+                     if _la.get("enemy_near_idle_combat") else p["ENGAGE_RANGE"])
             engaged = []
             for e in enemies:
                 for u in combat:
                     if not _busy(u):
                         d = _dist(e, u)
-                        if d < p["ENGAGE_RANGE"]:
+                        if d < _ethr:
                             engaged.append((d, e, u))
             atoms["enemy_near_idle_combat"] = bool(engaged)
+            _la["enemy_near_idle_combat"] = bool(engaged)
+            lid["_atom_latch"] = _la
             if engaged:
                 d, e, u = min(engaged, key=lambda x: x[0])
                 facts["engage_enemy_head"] = str(e.get("id"))
@@ -3101,13 +3281,20 @@ def _route_atoms(observe, menus, world_map, lid, profile, frame):
         except KeyError:
             miss("enemy_near_idle_combat")
         try:
+            _la = lid.get("_atom_latch")
+            if not isinstance(_la, dict):
+                _la = {}
+            _fthr = (_dual_exit_radius(p["ENGAGE_RANGE"], "ROUTE_ENGAGE_EXIT_RANGE", 700.0)
+                     if _la.get("frontline_contact") else p["ENGAGE_RANGE"])
             fl = []
             for e in enemies:
                 for u in combat:
                     d = _dist(e, u)
-                    if d < p["ENGAGE_RANGE"]:
+                    if d < _fthr:
                         fl.append((d, e, u))
             atoms["frontline_contact"] = bool(fl)
+            _la["frontline_contact"] = bool(fl)
+            lid["_atom_latch"] = _la
             if fl:
                 facts["frontline_dist"] = f"{min(fl, key=lambda x: x[0])[0]:.0f}"
         except KeyError:
@@ -3265,35 +3452,63 @@ def rule_router(observe: dict[str, Any],
     ARCH-20261211-001 v1.1.0 阶段 2：梯结构数据化（route.md + 通用求值器，§3-4），
     分数/条件值与迁出前逐值不变（C21c golden 等值钉死）；滞回/断路器电路原样保留
     （M-11/M-21）。滞回回填白名单改读 RouteDecl.always_available（M-10）。
+
+    H2 (AUDIT-20261221-001 P0-2)：§13 滞回改为 latch + 双阈值：
+      - latch 记录 entered_wall：最小驻留 ≥SKILL_LATCH_MIN_HOLD_SEC（默认 3s）
+        或对手分差 >SKILL_LATCH_SWITCH_MARGIN（默认 10）才允许换；
+      - P0-P2（score>=80）抢占也需已连续驻留 ≥SKILL_LATCH_PREEMPT_MIN_CYCLES
+        （默认 2）周期；
+      - skill_hold_cycles 连续累计（不再到 3 归零，消除 T-T-T-F 锯齿）；
+      - 平分时当前技能优先（稳定 tie-break）。
     """
     if profile is None:
         profile = load_profile()
     lid = ledger if ledger is not None else new_ledger()
     candidates = route_candidates(observe, menus, world_map, lid, profile, frame)
 
-    # §13 hysteresis: keep current skill ≥N cycles unless a P0-P2 candidate exists
     always = set()
     for sid in SKILL_ROUTE_ORDER:
         d = load_route(sid)
         if d is not None and d["always_available"]:
             always.add(sid)
     cur = lid.get("current_skill")
-    if cur and any(c["score"] >= 80 for c in candidates):
-        lid["skill_hold_cycles"] = 0
-    elif cur and lid.get("skill_hold_cycles", 0) < _hold_cycles_limit():
+    now_wall = time.monotonic()
+    latch = lid.get("_skill_latch")
+    if not isinstance(latch, dict) or not cur or latch.get("skill") != cur:
+        # New skill selected (or first evaluation): open a fresh dwell window.
+        latch = {"skill": cur, "entered_wall": now_wall, "cycles": 0} if cur else {}
+    if cur:
+        cycles = int(latch.get("cycles", 0) or 0)
+        try:
+            entered = float(latch.get("entered_wall", now_wall))
+        except (TypeError, ValueError):
+            entered = now_wall
+        dwell = max(0.0, now_wall - entered)
         hold = next((c for c in candidates if c["skill_id"] == cur), None)
-        if hold is None and cur in always:
-            candidates.append(
-                {"skill_id": cur,
-                 "score": max((c["score"] for c in candidates), default=0) + 1,
-                 "reason": "路由滞回:保持当前Skill(§13)"})
-        elif hold is not None:
-            hold["score"] += 5
-        lid["skill_hold_cycles"] = lid.get("skill_hold_cycles", 0) + 1
+        top_other = max((c["score"] for c in candidates
+                         if c["skill_id"] != cur), default=0.0)
+        cur_score = hold["score"] if hold is not None else 0.0
+        gap = top_other - cur_score
+        preempt = (top_other >= 80
+                   and cycles >= _preempt_min_cycles()
+                   and (dwell >= _latch_min_hold_sec() or gap > _switch_margin()))
+        if not preempt and cycles < _hold_cycles_limit():
+            if hold is None and cur in always:
+                candidates.append(
+                    {"skill_id": cur,
+                     "score": top_other + 1,
+                     "reason": "路由滞回:保持当前Skill(§13)"})
+            elif hold is not None:
+                hold["score"] += 5
+        latch["cycles"] = cycles + 1
+        lid["skill_hold_cycles"] = latch["cycles"]
+        lid["_skill_latch"] = latch
     else:
         lid["skill_hold_cycles"] = 0
+        lid["_skill_latch"] = {}
 
-    candidates.sort(key=lambda c: -c["score"])
+    candidates.sort(key=lambda c: (-c["score"],
+                                   0 if (cur and c["skill_id"] == cur) else 1))
     return candidates
 
 
@@ -3312,6 +3527,53 @@ def _hold_cycles_limit() -> int:
         return max(0, min(int(_config.SKILL_HOLD_CYCLES), 3))
     except (TypeError, ValueError):
         return 3
+
+
+def _latch_min_hold_sec() -> float:
+    """P0-2 latch minimum dwell (seconds) before a switch is allowed."""
+    import config as _config
+    try:
+        return max(0.0, float(getattr(_config, "SKILL_LATCH_MIN_HOLD_SEC", 3.0)))
+    except (TypeError, ValueError):
+        return 3.0
+
+
+def _preempt_min_cycles() -> int:
+    """P0-2 minimum dwell cycles before a score>=80 candidate may preempt."""
+    import config as _config
+    try:
+        return max(0, int(getattr(_config, "SKILL_LATCH_PREEMPT_MIN_CYCLES", 2)))
+    except (TypeError, ValueError):
+        return 2
+
+
+def _switch_margin() -> float:
+    """P0-2 score gap above which a switch may bypass the dwell timer."""
+    import config as _config
+    try:
+        return max(0.0, float(getattr(_config, "SKILL_LATCH_SWITCH_MARGIN", 10.0)))
+    except (TypeError, ValueError):
+        return 10.0
+
+
+def _dual_exit_radius(enter_val, cfg_name: str, enter_default: float) -> float:
+    """H2 dual threshold: exit radius = enter * (exit_default / enter_default).
+
+    Scales with any profile override of the entry threshold while keeping the
+    default ratios exact (300→380 for DEFENSE_RADIUS, 700→820 for ENGAGE_RANGE).
+    """
+    import config as _config
+    try:
+        exit_default = float(getattr(_config, cfg_name))
+    except (AttributeError, TypeError, ValueError):
+        exit_default = enter_default
+    try:
+        enter_val = float(enter_val)
+    except (TypeError, ValueError):
+        return enter_val
+    if enter_val <= 0 or enter_default <= 0 or exit_default <= enter_default:
+        return enter_val
+    return enter_val * (exit_default / enter_default)
 
 
 def validate_skill_scope(tool_calls: list[dict],

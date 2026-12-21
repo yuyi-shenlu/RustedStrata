@@ -20,8 +20,14 @@ trigger: enemy_near_building OR retreat_units_present OR frontline_contact OR me
 score_rule: enemy_near_building AND retreat_units_present -> 95
 score_rule: enemy_near_building -> 90
 score_rule: retreat_units_present -> 89
+# TASK-20261221-006 B5 修订（2026-12-21）：air 分支显式保留 90 档，
+# 与旧 base 90 等价（C26d 期望不变），避免降 base 影响防空分支。
+score_rule: mech_defense_air_branch -> 90
 score_rule: frontline_contact AND idle_builder_present AND turret_count_n<5 -> 62
-score: 90
+# TASK-20261221-006 B5（2026-12-21 人类批准）：base 90 -> 60。trigger 含
+# frontline_contact，旧 base 90 使仅前线接触（未命中分支 4）也压过 70 的 80；
+# 真实基地威胁仍走 95/90/89 三分支，air 分支走上方显式 90。
+score: 60
 reason: 敌#{defense_enemy_head}距建筑{defense_dist}px<DEFENSE_RADIUS
 reason_alt:1: 敌#{defense_enemy_head}距建筑{defense_dist}px<DEFENSE_RADIUS；含hp<0.15max战斗单位→retreat
 reason_alt:3: 战斗单位#{retreat_unit_head} hp={retreat_unit_hp}<0.15max→retreat(撤向基地,停接战)

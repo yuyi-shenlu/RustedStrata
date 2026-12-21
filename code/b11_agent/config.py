@@ -212,8 +212,30 @@ FALLBACK_STRIKE_LIMIT = int(os.environ.get("B11_FALLBACK_STRIKE_LIMIT", "8"))
 # §13 skill-oscillation hysteresis: keep the current skill >=N cycles
 # unless a P0-P2 (score>=80) candidate appears.
 SKILL_HOLD_CYCLES = int(os.environ.get("B11_SKILL_HOLD_CYCLES", "3"))
+
+# --- §13 hysteresis hardening (AUDIT-20261221-001 P0-2 / H2) --------------
+# Latch minimum dwell before a switch is allowed; a score>=80 challenger may
+# preempt only after SKILL_LATCH_PREEMPT_MIN_CYCLES consecutive cycles in the
+# current skill and once dwell elapsed or the score gap exceeds the margin.
+SKILL_LATCH_MIN_HOLD_SEC = float(os.environ.get("B11_SKILL_LATCH_MIN_HOLD_SEC", "3.0"))
+SKILL_LATCH_PREEMPT_MIN_CYCLES = int(os.environ.get("B11_SKILL_LATCH_PREEMPT_MIN_CYCLES", "2"))
+SKILL_LATCH_SWITCH_MARGIN = float(os.environ.get("B11_SKILL_LATCH_SWITCH_MARGIN", "10"))
+# Dual-threshold exit radii: entry thresholds stay in skills/profiles/defaults.md
+# (DEFENSE_RADIUS=300 / ENGAGE_RANGE=700); exit radii are derived proportionally.
+ROUTE_DEFENSE_EXIT_RADIUS = float(os.environ.get("B11_ROUTE_DEFENSE_EXIT_RADIUS", "380"))
+ROUTE_ENGAGE_EXIT_RANGE = float(os.environ.get("B11_ROUTE_ENGAGE_EXIT_RANGE", "820"))
+# H3 (P1-1): per-daemon ledger buckets for decision state.
+DAEMON_LEDGER_BUCKETS = os.environ.get("B11_DAEMON_LEDGER_BUCKETS", "1").lower() not in ("0", "false", "no")
 # Game-length reference for routing progress (W7 baseline 600.2s @374.9fps).
 TOTAL_FRAMES = float(os.environ.get("B11_TOTAL_FRAMES", "225000"))
+# TASK-20261221-006 B2: opening horizon used for routing `progress` when
+# /v1/map carries no totalFrames (2026-12-21: map response has none, so the
+# old 225000-frame (3750s) fallback pinned progress≈0 in multi-minute games).
+OPENING_HORIZON_SEC = float(os.environ.get("B11_OPENING_HORIZON_SEC", "600"))
+# TASK-20261221-006 A3: re-check envelopes against the current frame's
+# observe/menus right before submit (stale actor/menu → local skip, no HTTP).
+PRE_SUBMIT_REVALIDATE_ENABLED = os.environ.get(
+    "B11_PRE_SUBMIT_REVALIDATE", "1").lower() not in ("0", "false", "no")
 
 
 # ---------------------------------------------------------------------------
