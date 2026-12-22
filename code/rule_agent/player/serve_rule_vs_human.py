@@ -124,6 +124,7 @@ def serve_one(tag, game_ms, wall, join_timeout):
     (B11 / "run" / "epoch.txt").write_text(epoch, encoding="utf-8")
     env = dict(os.environ)
     env["B11_EPOCH"] = epoch
+    env["B11_PLAYER_NAME"] = os.path.basename(str(RULE_MODELS).rstrip("/")) or "rule_agent"
     with open(B11 / "logs" / "host_launch.log", "wb") as fh:
         subprocess.run(["bash", "launch_host.sh"], cwd=str(B11), env=env,
                        stdout=fh, stderr=subprocess.STDOUT, check=True)

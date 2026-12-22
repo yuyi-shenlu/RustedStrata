@@ -52,6 +52,9 @@ def main():
     ap.add_argument("--wall", type=int, default=900)
     ap.add_argument("--rate", type=float, default=1.0)
     ap.add_argument("--p1-general", action="store_true")
+    ap.add_argument("--model0", default="", help="agent0(P0/host) 的 RULE_SPECIALIST_VOLCANO 模型目录")
+    ap.add_argument("--model1", default="", help="agent1(P1/join) 的 RULE_SPECIALIST_VOLCANO 模型目录")
+    ap.add_argument("--sample-log", action="store_true", help="让规则AI记录特征+动作样本(供联赛学习)")
     ap.add_argument("--display", default=":123")
     args = ap.parse_args()
     out = Path(args.out_dir)
@@ -139,6 +142,12 @@ def main():
                         AGENT_SDK_PATH=AGENT_SDK, RULE_AGENT_ROOT=str(RULE_ROOT))
             if args.p1_general and idx == 1:
                 aenv["RULE_SPECIALIST_VOLCANO"] = "/nonexistent_use_general"
+            if idx == 0 and args.model0:
+                aenv["RULE_SPECIALIST_VOLCANO"] = args.model0
+            if idx == 1 and args.model1:
+                aenv["RULE_SPECIALIST_VOLCANO"] = args.model1
+            if args.sample_log:
+                aenv["RULE_SAMPLE_LOG"] = str(out / ("agent%d_out" % idx) / "league_samples.jsonl")
             fh["agent%d" % idx] = open(logs / ("agent%d.log" % idx), "wb")
             agent_procs[role] = subprocess.Popen(
                 [sys.executable, str(RULE_ROOT / "player" / "rule_agent.py"),

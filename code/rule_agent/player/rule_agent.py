@@ -603,6 +603,7 @@ class RulePlayer:
             "sp_en_turret_guards_econ": guard4,
             "sp_army_in_en_turret_range": in_tur4,
         })
+        self._last_feats = feats
         return feats, so, se
 
     def queued_count(self, own, key):
@@ -1716,6 +1717,14 @@ def main():
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=False)
+    sample_log = None
+    _slog = os.environ.get("RULE_SAMPLE_LOG", "").strip()
+    if _slog:
+        try:
+            Path(_slog).parent.mkdir(parents=True, exist_ok=True)
+            sample_log = open(_slog, "a", encoding="utf-8")
+        except Exception:
+            sample_log = None
     began = time.monotonic()
     budget = float(os.environ.get("B06_CLIENT_WALL", "650"))
     public = (out / "public.jsonl").open("x", encoding="utf-8")
@@ -1848,6 +1857,14 @@ def main():
                         state["decisions"] = state["decisions"][-2000:]
                 player.action_log.write(json.dumps(rec, ensure_ascii=False) + "\n")
                 player.action_log.flush()
+                if sample_log is not None and rec.get("cmd") and isinstance(getattr(player, "_last_feats", None), dict):
+                    try:
+                        sample_log.write(json.dumps({"x": player._last_feats, "cmd": rec.get("cmd"),
+                                                     "intent": rec.get("intent"), "choice": rec.get("choice"),
+                                                     "state": rec.get("state"), "t": rec.get("t")}, ensure_ascii=False) + "\n")
+                        sample_log.flush()
+                    except Exception:
+                        pass
                 counts["decisions"] += 1
                 if rec.get("cmd"):
                     counts["submitted"] += 1
