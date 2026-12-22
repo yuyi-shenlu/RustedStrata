@@ -395,6 +395,62 @@ def build_view(view_id, meta, quality, checksum, snapshot_lines, out_samples, re
             "sp_enemy_army_to_own_cc": _min_d(own_cc_pt, enemy_army_raw),
             "sp_enemy_army_to_own_econ": min([d for d in (_min_d(_cxy(u), enemy_army_raw) for u in own_econ_raw) if d is not None], default=None),
         }
+        # ---- 细化空间特征 v4（单位级坐标/目标距离/塔守；仅当前可见状态，不含命令目标）----
+        def _pts_cls(us, cls):
+            return [q for q in (_cxy(u) for u in (us or []) if unit_class(u) == cls) if q]
+        en_ext_pts = _pts_cls(enemy_raw, "extractor")
+        en_fac_pts = _pts_cls(enemy_raw, "factory")
+        en_bld_pts = _pts_cls(enemy_raw, "builder")
+        en_tur_pts = _pts_cls(enemy_raw, "turret")
+        en_army_pts = _pts_cls(enemy_raw, "army")
+        own_tur_pts = _pts_cls(own_raw, "turret")
+        own_econ_pts = [q for q in (_cxy(u) for u in own_econ_raw) if q]
+        en_econ_pts = en_ext_pts + en_fac_pts + en_bld_pts
+        def _mind_pts(pt, pts):
+            if not pt or not pts:
+                return None
+            return round(min(((pt[0] - q[0]) ** 2 + (pt[1] - q[1]) ** 2) ** 0.5 for q in pts), 1)
+        def _spread_pt(cen, us):
+            if not cen or not us:
+                return None
+            ds = [((q[0] - cen[0]) ** 2 + (q[1] - cen[1]) ** 2) ** 0.5 for q in (_cxy(u) for u in us) if q]
+            return round(sum(ds) / len(ds), 1) if ds else None
+        mw = float((mf.get("tiles_w") or 0) * (mf.get("tile_w") or 0)) or 3000.0
+        mh = float((mf.get("tiles_h") or 0) * (mf.get("tile_h") or 0)) or 3000.0
+        prog = None
+        if own_cen and own_cc_pt and enemy_cc_pt:
+            vx, vy = enemy_cc_pt[0] - own_cc_pt[0], enemy_cc_pt[1] - own_cc_pt[1]
+            vv = vx * vx + vy * vy
+            if vv > 1e-6:
+                prog = max(0.0, min(1.0, ((own_cen[0] - own_cc_pt[0]) * vx + (own_cen[1] - own_cc_pt[1]) * vy) / vv))
+        near_en_econ = None
+        if own_cen and en_econ_pts:
+            near_en_econ = min(en_econ_pts, key=lambda q: (q[0] - own_cen[0]) ** 2 + (q[1] - own_cen[1]) ** 2)
+        guard = None
+        if near_en_econ is not None:
+            guard = 1 if (en_tur_pts and min(((q[0] - near_en_econ[0]) ** 2 + (q[1] - near_en_econ[1]) ** 2) ** 0.5 for q in en_tur_pts) <= 260.0) else 0
+        d_army_tur = _mind_pts(own_cen, en_tur_pts)
+        in_tur = None if d_army_tur is None else (1 if d_army_tur <= 380.0 else 0)
+        spread_units = own_army_raw or own_raw
+        sp.update({
+            "sp_army_cx": round(own_cen[0] / mw, 4) if own_cen else None,
+            "sp_army_cy": round(own_cen[1] / mh, 4) if own_cen else None,
+            "sp_army_spread": _spread_pt(own_cen, spread_units),
+            "sp_army_progress": round(prog, 4) if prog is not None else None,
+            "sp_d_army_en_army": _mind_pts(own_cen, en_army_pts),
+            "sp_d_army_en_builder": _mind_pts(own_cen, en_bld_pts),
+            "sp_d_army_en_extractor": _mind_pts(own_cen, en_ext_pts),
+            "sp_d_army_en_factory": _mind_pts(own_cen, en_fac_pts),
+            "sp_d_army_en_turret": d_army_tur,
+            "sp_d_army_en_econ": _mind_pts(own_cen, en_econ_pts),
+            "sp_d_army_own_econ": _mind_pts(own_cen, own_econ_pts),
+            "sp_d_army_own_turret": _mind_pts(own_cen, own_tur_pts),
+            "sp_n_en_extractor": len(en_ext_pts),
+            "sp_n_en_factory": len(en_fac_pts),
+            "sp_n_en_turret": len(en_tur_pts),
+            "sp_en_turret_guards_econ": guard,
+            "sp_army_in_en_turret_range": in_tur,
+        })
         teams_list = s.get("teams") or []
         row = {
             "view_id": view_id,

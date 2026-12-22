@@ -55,7 +55,13 @@ BASE_FEATURES = [
     "tiles_w", "tiles_h", "resources_n",
 ]
 SP_FEATURES = ["sp_enemy_cc_vis", "sp_d_cc", "sp_army_gap", "sp_army_to_own_cc",
-               "sp_army_to_enemy_cc", "sp_enemy_army_to_own_cc", "sp_enemy_army_to_own_econ"]
+               "sp_army_to_enemy_cc", "sp_enemy_army_to_own_cc", "sp_enemy_army_to_own_econ",
+               "sp_army_cx", "sp_army_cy", "sp_army_spread", "sp_army_progress",
+               "sp_d_army_en_army", "sp_d_army_en_builder", "sp_d_army_en_extractor",
+               "sp_d_army_en_factory", "sp_d_army_en_turret", "sp_d_army_en_econ",
+               "sp_d_army_own_econ", "sp_d_army_own_turret",
+               "sp_n_en_extractor", "sp_n_en_factory", "sp_n_en_turret",
+               "sp_en_turret_guards_econ", "sp_army_in_en_turret_range"]
 
 FEATURE_NAMES = (BASE_FEATURES + ["own_" + u for u in UNIT_FEATURES] + ["enemy_" + u for u in UNIT_FEATURES]
                  + ["own_" + u for u in EXTRA_UNIT_FEATURES] + ["enemy_" + u for u in EXTRA_UNIT_FEATURES]

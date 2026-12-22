@@ -547,6 +547,62 @@ class RulePlayer:
             "sp_enemy_army_to_own_cc": _fv(_sp_mind(own_cc_pt, en_ar)),
             "sp_enemy_army_to_own_econ": float(round(min(mix), 1)) if mix else -1.0,
         })
+        # ---- 细化空间特征 v4（与 build_state_samples_v2 同公式；仅当前可见状态）----
+        def _pts_cls4(us, cls):
+            return [q for q in (_sp_xy(u) for u in us if _sp_cl(u) == cls) if q]
+        en_ext4 = _pts_cls4(enemies, "extractor")
+        en_fac4 = _pts_cls4(enemies, "factory")
+        en_bld4 = _pts_cls4(enemies, "builder")
+        en_tur4 = _pts_cls4(enemies, "turret")
+        en_army4 = _pts_cls4(enemies, "army")
+        own_tur4 = _pts_cls4(own, "turret")
+        own_econ4 = [q for q in (_sp_xy(u) for u in own_econ) if q]
+        en_econ4 = en_ext4 + en_fac4 + en_bld4
+        def _mind4(pt, pts):
+            if not pt or not pts:
+                return -1.0
+            return float(round(min(((pt[0] - q[0]) ** 2 + (pt[1] - q[1]) ** 2) ** 0.5 for q in pts), 1))
+        def _spread4(cen, us):
+            if not cen or not us:
+                return -1.0
+            ds = [((q[0] - cen[0]) ** 2 + (q[1] - cen[1]) ** 2) ** 0.5 for q in (_sp_xy(u) for u in us) if q]
+            return float(round(sum(ds) / len(ds), 1)) if ds else -1.0
+        mw4 = float(mp.get("width", 3000.0) or 3000.0)
+        mh4 = float(mp.get("height", 3000.0) or 3000.0)
+        prog4 = -1.0
+        if oc and own_cc_pt and en_cc_pt:
+            vx, vy = en_cc_pt[0] - own_cc_pt[0], en_cc_pt[1] - own_cc_pt[1]
+            vv = vx * vx + vy * vy
+            if vv > 1e-6:
+                prog4 = float(round(max(0.0, min(1.0, ((oc[0] - own_cc_pt[0]) * vx + (oc[1] - own_cc_pt[1]) * vy) / vv)), 4))
+        near_en_econ4 = None
+        if oc and en_econ4:
+            near_en_econ4 = min(en_econ4, key=lambda q: (q[0] - oc[0]) ** 2 + (q[1] - oc[1]) ** 2)
+        guard4 = -1.0
+        if near_en_econ4 is not None:
+            guard4 = 1.0 if (en_tur4 and min(((q[0] - near_en_econ4[0]) ** 2 + (q[1] - near_en_econ4[1]) ** 2) ** 0.5 for q in en_tur4) <= 260.0) else 0.0
+        d_army_tur4 = _mind4(oc, en_tur4)
+        in_tur4 = -1.0 if d_army_tur4 < 0 else (1.0 if d_army_tur4 <= 380.0 else 0.0)
+        spread_units4 = own_ar or own
+        feats.update({
+            "sp_army_cx": float(round(oc[0] / mw4, 4)) if oc else -1.0,
+            "sp_army_cy": float(round(oc[1] / mh4, 4)) if oc else -1.0,
+            "sp_army_spread": _spread4(oc, spread_units4),
+            "sp_army_progress": prog4,
+            "sp_d_army_en_army": _mind4(oc, en_army4),
+            "sp_d_army_en_builder": _mind4(oc, en_bld4),
+            "sp_d_army_en_extractor": _mind4(oc, en_ext4),
+            "sp_d_army_en_factory": _mind4(oc, en_fac4),
+            "sp_d_army_en_turret": d_army_tur4,
+            "sp_d_army_en_econ": _mind4(oc, en_econ4),
+            "sp_d_army_own_econ": _mind4(oc, own_econ4),
+            "sp_d_army_own_turret": _mind4(oc, own_tur4),
+            "sp_n_en_extractor": float(len(en_ext4)),
+            "sp_n_en_factory": float(len(en_fac4)),
+            "sp_n_en_turret": float(len(en_tur4)),
+            "sp_en_turret_guards_econ": guard4,
+            "sp_army_in_en_turret_range": in_tur4,
+        })
         return feats, so, se
 
     def queued_count(self, own, key):
