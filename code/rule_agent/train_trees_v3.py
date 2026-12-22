@@ -54,8 +54,8 @@ BASE_FEATURES = [
     "land_pct", "water_pct", "lava_pct", "bridge_pct", "cliff_pct",
     "tiles_w", "tiles_h", "resources_n",
 ]
-SP_FEATURES = ["sp_squad", "sp_d_own_cc", "sp_d_enemy_cc", "sp_dist_army_to_enemy_cc",
-               "sp_d_enemy_army", "sp_d_enemy_turret", "sp_d_enemy_econ", "sp_enemy_half"]
+SP_FEATURES = ["sp_enemy_cc_vis", "sp_d_cc", "sp_army_gap", "sp_army_to_own_cc",
+               "sp_army_to_enemy_cc", "sp_enemy_army_to_own_cc", "sp_enemy_army_to_own_econ"]
 
 FEATURE_NAMES = (BASE_FEATURES + ["own_" + u for u in UNIT_FEATURES] + ["enemy_" + u for u in UNIT_FEATURES]
                  + ["own_" + u for u in EXTRA_UNIT_FEATURES] + ["enemy_" + u for u in EXTRA_UNIT_FEATURES]

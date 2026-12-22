@@ -1,0 +1,252 @@
+{
+ "name": "intent_tree",
+ "n_train": 120000,
+ "n_test": 30000,
+ "classes": [
+  "补兵",
+  "侦察",
+  "巡逻/守卫",
+  "正面交战",
+  "开矿/扩张",
+  "建塔防守",
+  "正面推进",
+  "维修/回收",
+  "小股骚扰/偷矿",
+  "建厂",
+  "运输",
+  "骚扰/偷建造者",
+  "补建造者",
+  "偷矿",
+  "拆防御",
+  "升科技",
+  "偷厂/拆厂",
+  "建造",
+  "压基地/斩首"
+ ],
+ "class_counts": {
+  "补兵": 32030,
+  "侦察": 26472,
+  "巡逻/守卫": 22752,
+  "正面交战": 13490,
+  "开矿/扩张": 11018,
+  "建塔防守": 8033,
+  "正面推进": 6699,
+  "维修/回收": 6556,
+  "小股骚扰/偷矿": 4922,
+  "建厂": 4630,
+  "运输": 2921,
+  "骚扰/偷建造者": 2364,
+  "补建造者": 2263,
+  "偷矿": 2153,
+  "拆防御": 1714,
+  "升科技": 879,
+  "偷厂/拆厂": 672,
+  "建造": 262,
+  "压基地/斩首": 170
+ },
+ "class_weights": null,
+ "train": {
+  "accuracy": 0.3795,
+  "n": 120000,
+  "per_class": {
+   "补兵": {
+    "support": 25669,
+    "precision": 0.301,
+    "recall": 0.534
+   },
+   "侦察": {
+    "support": 21088,
+    "precision": 0.506,
+    "recall": 0.879
+   },
+   "巡逻/守卫": {
+    "support": 18124,
+    "precision": 0.333,
+    "recall": 0.435
+   },
+   "正面交战": {
+    "support": 10862,
+    "precision": 0.325,
+    "recall": 0.177
+   },
+   "开矿/扩张": {
+    "support": 8768,
+    "precision": 0.385,
+    "recall": 0.302
+   },
+   "建塔防守": {
+    "support": 6433,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "正面推进": {
+    "support": 5280,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "维修/回收": {
+    "support": 5296,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "小股骚扰/偷矿": {
+    "support": 3987,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "建厂": {
+    "support": 3689,
+    "precision": 0.613,
+    "recall": 0.221
+   },
+   "运输": {
+    "support": 2316,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "骚扰/偷建造者": {
+    "support": 1910,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "补建造者": {
+    "support": 1826,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "偷矿": {
+    "support": 1710,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "拆防御": {
+    "support": 1420,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "升科技": {
+    "support": 746,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "偷厂/拆厂": {
+    "support": 511,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "建造": {
+    "support": 223,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "压基地/斩首": {
+    "support": 142,
+    "precision": 0.0,
+    "recall": 0.0
+   }
+  }
+ },
+ "test": {
+  "accuracy": 0.38,
+  "n": 30000,
+  "per_class": {
+   "补兵": {
+    "support": 6361,
+    "precision": 0.302,
+    "recall": 0.516
+   },
+   "侦察": {
+    "support": 5384,
+    "precision": 0.503,
+    "recall": 0.863
+   },
+   "巡逻/守卫": {
+    "support": 4628,
+    "precision": 0.334,
+    "recall": 0.449
+   },
+   "正面交战": {
+    "support": 2628,
+    "precision": 0.32,
+    "recall": 0.183
+   },
+   "开矿/扩张": {
+    "support": 2250,
+    "precision": 0.394,
+    "recall": 0.326
+   },
+   "建塔防守": {
+    "support": 1600,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "正面推进": {
+    "support": 1419,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "维修/回收": {
+    "support": 1260,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "小股骚扰/偷矿": {
+    "support": 935,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "建厂": {
+    "support": 941,
+    "precision": 0.57,
+    "recall": 0.199
+   },
+   "运输": {
+    "support": 605,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "骚扰/偷建造者": {
+    "support": 454,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "补建造者": {
+    "support": 437,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "偷矿": {
+    "support": 443,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "拆防御": {
+    "support": 294,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "升科技": {
+    "support": 133,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "偷厂/拆厂": {
+    "support": 161,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "建造": {
+    "support": 39,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "压基地/斩首": {
+    "support": 28,
+    "precision": 0.0,
+    "recall": 0.0
+   }
+  }
+ },
+ "n_nodes": 63,
+ "fit_seconds": 23.39
+}

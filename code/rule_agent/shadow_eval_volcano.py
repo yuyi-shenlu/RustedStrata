@@ -271,6 +271,10 @@ def obs_from_sample(s, player, mech, radius):
 
 # ---------------------------------------------------------------- labels
 def coarse_intent(it):
+    try:
+        it = ra.alias_intent_label(it)
+    except Exception:
+        pass
     if it in ("开矿/扩张", "建厂", "建塔/防御", "建造"):
         return "建造"
     if it in ("巡逻/守卫", "维修/回收", "运输", "其他"):

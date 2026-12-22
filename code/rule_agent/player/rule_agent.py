@@ -495,7 +495,59 @@ class RulePlayer:
             "self_defeated": False, "view_id": None,
         }
         vec = tt.row_vector(row, {None: mf})
-        return {name: float(vec[i]) for i, name in enumerate(tt.FEATURE_NAMES)}, so, se
+        feats = {name: float(vec[i]) for i, name in enumerate(tt.FEATURE_NAMES)}
+        # ---- 状态级空间特征（v3b，与 build_state_samples_v2 同公式；缺值 -1 对齐训练）----
+        def _sp_xy(u):
+            try:
+                return float(u.get("x")), float(u.get("y"))
+            except Exception:
+                return None
+        def _sp_cen(us):
+            pts = [q for q in (_sp_xy(u) for u in us) if q]
+            if not pts:
+                return None
+            return (sum(q[0] for q in pts) / len(pts), sum(q[1] for q in pts) / len(pts))
+        def _sp_dist(a, b):
+            if not a or not b:
+                return None
+            return round(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5, 1)
+        def _sp_mind(pt, us):
+            if not pt:
+                return None
+            ds = []
+            for u in us:
+                q = _sp_xy(u)
+                if q:
+                    ds.append(((q[0] - pt[0]) ** 2 + (q[1] - pt[1]) ** 2) ** 0.5)
+            return round(min(ds), 1) if ds else None
+        def _sp_cl(u):
+            try:
+                return unit_class(u.get("type"), bool(u.get("bld")))
+            except Exception:
+                return unit_class(u.get("type"))
+        own_cc = next((u for u in own if _sp_cl(u) == "cc"), None)
+        en_cc = next((u for u in enemies if _sp_cl(u) == "cc"), None)
+        own_cc_pt = _sp_xy(own_cc) if own_cc else None
+        en_cc_pt = _sp_xy(en_cc) if en_cc else None
+        own_ar = [u for u in own if _sp_cl(u) == "army"]
+        en_ar = [u for u in enemies if _sp_cl(u) == "army"]
+        oc = _sp_cen(own_ar) or _sp_cen(own)
+        ec = _sp_cen(en_ar) or _sp_cen(enemies)
+        own_econ = [u for u in own if _sp_cl(u) in ("extractor", "factory", "builder")]
+        d_cc = _sp_dist(own_cc_pt, en_cc_pt)
+        mix = [x for x in (_sp_mind(_sp_xy(u), en_ar) for u in own_econ) if x is not None]
+        def _fv(v):
+            return float(v) if v is not None else -1.0
+        feats.update({
+            "sp_enemy_cc_vis": 1.0 if en_cc_pt else 0.0,
+            "sp_d_cc": _fv(d_cc),
+            "sp_army_gap": _fv(_sp_dist(oc, ec)),
+            "sp_army_to_own_cc": _fv(_sp_dist(oc, own_cc_pt)),
+            "sp_army_to_enemy_cc": _fv(_sp_dist(oc, en_cc_pt)),
+            "sp_enemy_army_to_own_cc": _fv(_sp_mind(own_cc_pt, en_ar)),
+            "sp_enemy_army_to_own_econ": float(round(min(mix), 1)) if mix else -1.0,
+        })
+        return feats, so, se
 
     def queued_count(self, own, key):
         n = 0

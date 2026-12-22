@@ -348,7 +348,7 @@ def build_view(view_id, meta, quality, checksum, snapshot_lines, out_samples, re
                     edist = round(d, 1)
         except Exception:
             edist = None
-        # ---- 空间上下文特征（2026-12-22 新标签v1配套）----
+        # ---- 状态级空间特征（只用当前快照可见单位，不含命令目标，避免泄漏；2026-12-22 v3b）----
         def _cxy(u):
             try:
                 return float(u.get("x")), float(u.get("y"))
@@ -368,52 +368,33 @@ def build_view(view_id, meta, quality, checksum, snapshot_lines, out_samples, re
             if not a or not b:
                 return None
             return round(((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** 0.5, 1)
-        def _min_d(pt, us, cls=None):
+        def _min_d(pt, us):
             if not pt:
                 return None
             ds = []
             for u in us or []:
-                if cls and unit_class(u) != cls:
-                    continue
-                p = _cxy(u)
-                if p:
-                    ds.append(((p[0] - pt[0]) ** 2 + (p[1] - pt[1]) ** 2) ** 0.5)
+                q = _cxy(u)
+                if q:
+                    ds.append(((q[0] - pt[0]) ** 2 + (q[1] - pt[1]) ** 2) ** 0.5)
             return round(min(ds), 1) if ds else None
         own_raw = s.get("own") or []
         enemy_raw = s.get("enemy") or []
-        hx = args.get("world") or {}
-        tgt_pt = None
-        if isinstance(hx, dict) and hx.get("x") is not None and hx.get("y") is not None:
-            try:
-                tgt_pt = (float(hx["x"]), float(hx["y"]))
-            except Exception:
-                tgt_pt = None
-        if tgt_pt is None and tid is not None and id_map.get(tid):
-            tgt_pt = _cxy(id_map[tid][0])
-        if tgt_pt is None and aids and id_map.get(aids[0]):
-            tgt_pt = _cxy(id_map[aids[0]][0])
         own_cc_pt = _find_cc(own_raw)
         enemy_cc_pt = _find_cc(enemy_raw)
-        own_cen = _centroid([u for u in own_raw if unit_class(u) == "army"]) or _centroid(own_raw)
+        own_army_raw = [u for u in own_raw if unit_class(u) == "army"]
+        enemy_army_raw = [u for u in enemy_raw if unit_class(u) == "army"]
+        own_cen = _centroid(own_army_raw) or _centroid(own_raw)
+        enemy_cen = _centroid(enemy_army_raw) or _centroid(enemy_raw)
+        own_econ_raw = [u for u in own_raw if unit_class(u) in ("extractor", "factory", "builder")]
         sp = {
-            "sp_squad": len(aids),
-            "sp_target_x": tgt_pt[0] if tgt_pt else None,
-            "sp_target_y": tgt_pt[1] if tgt_pt else None,
-            "sp_d_own_cc": _dist(tgt_pt, own_cc_pt),
-            "sp_d_enemy_cc": _dist(tgt_pt, enemy_cc_pt),
-            "sp_dist_army_to_enemy_cc": _dist(own_cen, enemy_cc_pt),
-            "sp_d_enemy_army": _min_d(tgt_pt, enemy_raw, cls="army"),
-            "sp_d_enemy_turret": _min_d(tgt_pt, enemy_raw, cls="turret"),
-            "sp_d_enemy_econ": min([d for d in (
-                _min_d(tgt_pt, enemy_raw, cls="extractor"),
-                _min_d(tgt_pt, enemy_raw, cls="factory"),
-                _min_d(tgt_pt, enemy_raw, cls="builder"),
-            ) if d is not None], default=None),
+            "sp_enemy_cc_vis": 1 if enemy_cc_pt else 0,
+            "sp_d_cc": _dist(own_cc_pt, enemy_cc_pt),
+            "sp_army_gap": _dist(own_cen, enemy_cen),
+            "sp_army_to_own_cc": _dist(own_cen, own_cc_pt),
+            "sp_army_to_enemy_cc": _dist(own_cen, enemy_cc_pt),
+            "sp_enemy_army_to_own_cc": _min_d(own_cc_pt, enemy_army_raw),
+            "sp_enemy_army_to_own_econ": min([d for d in (_min_d(_cxy(u), enemy_army_raw) for u in own_econ_raw) if d is not None], default=None),
         }
-        if sp["sp_d_own_cc"] is not None and sp["sp_d_enemy_cc"] is not None:
-            sp["sp_enemy_half"] = 1 if sp["sp_d_enemy_cc"] < sp["sp_d_own_cc"] else 0
-        else:
-            sp["sp_enemy_half"] = None
         teams_list = s.get("teams") or []
         row = {
             "view_id": view_id,
