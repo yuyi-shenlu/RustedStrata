@@ -1,0 +1,84 @@
+{
+ "name": "opening_factory_tree",
+ "n_train": 4041,
+ "n_test": 900,
+ "classes": [
+  "landFactory",
+  "airFactory",
+  "none",
+  "mechFactory",
+  "seaFactory"
+ ],
+ "class_counts": {
+  "landFactory": 2532,
+  "airFactory": 951,
+  "none": 938,
+  "mechFactory": 476,
+  "seaFactory": 44
+ },
+ "class_weights": null,
+ "train": {
+  "accuracy": 0.6847,
+  "n": 4041,
+  "per_class": {
+   "landFactory": {
+    "support": 2029,
+    "precision": 0.699,
+    "recall": 0.832
+   },
+   "airFactory": {
+    "support": 774,
+    "precision": 0.579,
+    "recall": 0.523
+   },
+   "none": {
+    "support": 752,
+    "precision": 0.583,
+    "recall": 0.448
+   },
+   "mechFactory": {
+    "support": 450,
+    "precision": 1.0,
+    "recall": 0.711
+   },
+   "seaFactory": {
+    "support": 36,
+    "precision": 0.615,
+    "recall": 0.444
+   }
+  }
+ },
+ "test": {
+  "accuracy": 0.6711,
+  "n": 900,
+  "per_class": {
+   "landFactory": {
+    "support": 503,
+    "precision": 0.72,
+    "recall": 0.819
+   },
+   "airFactory": {
+    "support": 177,
+    "precision": 0.563,
+    "recall": 0.582
+   },
+   "none": {
+    "support": 186,
+    "precision": 0.615,
+    "recall": 0.473
+   },
+   "mechFactory": {
+    "support": 26,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "seaFactory": {
+    "support": 8,
+    "precision": 0.5,
+    "recall": 0.125
+   }
+  }
+ },
+ "n_nodes": 33,
+ "fit_seconds": 0.22
+}

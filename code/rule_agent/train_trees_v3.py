@@ -389,6 +389,7 @@ def main():
     ap.add_argument("--min-opening-views", type=int, default=50)
     ap.add_argument("--labels", default="docs_v1", choices=["v2", "docs_v1"])
     ap.add_argument("--usable-views", default="", help="只训练这些 view_id（usable_views_v1.json）")
+    ap.add_argument("--extra-data-dir", action="append", default=[], help="额外并入的数据目录（如旧 state_v2），同 view_id 去重")
     args = ap.parse_args()
     MODEL_DIR = args.out_dir or MODEL_DIR
     global COARSE_BUILD
@@ -412,7 +413,20 @@ def main():
         except Exception as e:
             print("usable load fail", e, flush=True)
     files = sorted(glob.glob(os.path.join(args.data_dir, "state_actions*.jsonl.gz")))
-    print("files", len(files), "views_map", len(views), "usable", (len(usable_set) if usable_set else None), flush=True)
+    n_main_files = len(files)
+    for ed in (args.extra_data_dir or []):
+        for vf in sorted(glob.glob(os.path.join(ed, "views_index*.jsonl"))):
+            for l in open(vf, encoding="utf-8"):
+                try:
+                    v = json.loads(l)
+                    if v.get("view_id") and v.get("map"):
+                        views.setdefault(v["view_id"], v["map"])
+                except Exception:
+                    pass
+        extra = sorted(glob.glob(os.path.join(ed, "state_actions*.jsonl.gz")))
+        files += extra
+        print("extra dir", ed, "gz files", len(extra), flush=True)
+    print("files", len(files), "(main", n_main_files, ") views_map", len(views), "usable", (len(usable_set) if usable_set else None), flush=True)
 
     tasks = {
         "intent": {"tr": Res(args.max_train, rng), "te": Res(args.max_test, rng)},
@@ -422,6 +436,7 @@ def main():
         "attack_target": {"tr": Res(args.max_train, rng), "te": Res(args.max_test, rng)},
     }
     opening = {}
+    seen_vids = set()
     stats = Counter()
     t0 = time.time()
 
@@ -437,6 +452,9 @@ def main():
         vid = wrows[0].get("view_id")
         if usable_set is not None and vid not in usable_set:
             return
+        if vid in seen_vids:
+            return
+        seen_vids.add(vid)
         te_flag = is_test_replay(wrows[0].get("replay"), args.seed)
         # 1) 5 秒时间窗：每窗首行状态 + 第一条战略动作意图
         win_first = None

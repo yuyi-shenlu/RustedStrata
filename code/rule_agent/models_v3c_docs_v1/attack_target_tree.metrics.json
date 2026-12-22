@@ -1,0 +1,108 @@
+{
+ "name": "attack_target_tree",
+ "n_train": 73705,
+ "n_test": 16969,
+ "classes": [
+  "army",
+  "builder",
+  "turret",
+  "extractor",
+  "factory",
+  "cc",
+  "building"
+ ],
+ "class_counts": {
+  "army": 60793,
+  "builder": 10492,
+  "turret": 7288,
+  "extractor": 7227,
+  "factory": 3409,
+  "cc": 1399,
+  "building": 66
+ },
+ "class_weights": null,
+ "train": {
+  "accuracy": 0.7239,
+  "n": 73705,
+  "per_class": {
+   "army": {
+    "support": 49156,
+    "precision": 0.74,
+    "recall": 0.986
+   },
+   "builder": {
+    "support": 8522,
+    "precision": 0.624,
+    "recall": 0.233
+   },
+   "turret": {
+    "support": 5923,
+    "precision": 0.795,
+    "recall": 0.096
+   },
+   "extractor": {
+    "support": 5837,
+    "precision": 0.757,
+    "recall": 0.197
+   },
+   "factory": {
+    "support": 2947,
+    "precision": 0.41,
+    "recall": 0.356
+   },
+   "cc": {
+    "support": 1266,
+    "precision": 0.553,
+    "recall": 0.1
+   },
+   "building": {
+    "support": 54,
+    "precision": 0.0,
+    "recall": 0.0
+   }
+  }
+ },
+ "test": {
+  "accuracy": 0.7369,
+  "n": 16969,
+  "per_class": {
+   "army": {
+    "support": 11637,
+    "precision": 0.744,
+    "recall": 0.996
+   },
+   "builder": {
+    "support": 1970,
+    "precision": 0.626,
+    "recall": 0.234
+   },
+   "turret": {
+    "support": 1365,
+    "precision": 0.788,
+    "recall": 0.095
+   },
+   "extractor": {
+    "support": 1390,
+    "precision": 0.788,
+    "recall": 0.206
+   },
+   "factory": {
+    "support": 462,
+    "precision": 0.347,
+    "recall": 0.054
+   },
+   "cc": {
+    "support": 133,
+    "precision": 0.283,
+    "recall": 0.113
+   },
+   "building": {
+    "support": 12,
+    "precision": 0.0,
+    "recall": 0.0
+   }
+  }
+ },
+ "n_nodes": 57,
+ "fit_seconds": 5.89
+}

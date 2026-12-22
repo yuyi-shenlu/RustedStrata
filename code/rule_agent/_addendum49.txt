@@ -1,0 +1,14 @@
+
+---
+
+## 增补（2026-12-22 深夜，第四十九轮）：方案③ 并入旧数据重训 v3c + 影子对照
+
+- `train_trees_v3.py` 加 `--extra-data-dir`（可多次）+ `seen_vids` 去重（同 view_id 先到先得）。
+- 训练命令：`--data-dir data/state_v4 --extra-data-dir data/state_v2 --out-dir models_v3c_docs_v1 --labels docs_v1 --usable-views data/usable_views_v1.json`
+  样本：views 21,530；rows 5.60M；胜方 2.54M；intent 239,935（v3b 161,010）、produce 113,316、build 58,455、upgrade 3,900、attack 90,674。
+- 指标 test_acc（v3b→v3c）：intent 0.3800→0.4317（19类；旧 v2 0.4382/8类）；produce 0.5696→0.6305（旧 0.657）；build 0.5598→0.5607（旧 0.5762）；upgrade 0.5764→0.5244；attack 0.7242→0.7369（旧 0.7408）；open_factory 0.6276→0.6711；open_unit 0.7036→0.7600。
+- 影子对照（g10–g17，mbs，repeats=1）：
+  - v3c：match 15.9% [10.6,25.2] | attackA 24.8% | econ 54.7% | move 15.8%
+  - 旧版：match 21.7% [13.6,27.7] | attackA 23.6% | econ 56.2% | move 15.8%
+  - v3b：match 22.3% | attackA 42.7% | econ 30.3%
+  → 并入旧数据后经济目标占比恢复（54.7 vs 56.2），但意图一致率点估计低于旧版（CI 重叠）；未明确胜出 → 仍保留旧模型为默认，未上线 A/B。
