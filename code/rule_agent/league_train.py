@@ -179,7 +179,7 @@ def play_match(dir_a, dir_b, tag):
                     if pl in (0, 1):
                         cnt[pl] += 1
                 points = [cnt[0], cnt[1]]
-                if abs(cnt[0] - cnt[1]) >= 2:
+                if abs(cnt[0] - cnt[1]) >= 1:
                     winner = "a" if cnt[0] > cnt[1] else "b"
         except Exception as e:
             log("points fallback fail: %r" % (e,))
@@ -393,12 +393,12 @@ def pick_main_opponent(reg, main):
         return random.choices(others, weights=wts, k=1)[0], "pfsp"
     strong = []
     for m in others:
-        wr = winrate_vs(main["dir"], m["dir"], hist)
-        if wr is not None and wr >= 0.5:
+        wr = winrate_vs(main["dir"], m["dir"], hist)  # main 对它的胜率
+        if wr is not None and wr <= 0.5:  # “打不过的”：main 胜率 <=50%
             strong.append((wr, m))
     if not strong:
         return main, "selfplay_fallback"
-    strong.sort(key=lambda x: -x[0])
+    strong.sort(key=lambda x: x[0])  # 最克 main 的排前面
     return random.choice(strong[:3])[1], "anti_main_strong"
 
 
@@ -481,7 +481,11 @@ def main():
             log("  结果 winner=%s natural=%s sec=%s" % (res["winner"], res["natural"], res["sec"]))
             out = Path(res["out"])
             got = 0
-            if res["winner"] == "a":  # main 赢 → 进 main 池
+            if main["dir"] == opp["dir"]:
+                # 镜像自对弈：无论输赢/平局，双方动作都作为正样本回流主线（AlphaStar 的 self-play 35%）
+                rows = read_samples(out, 0) + read_samples(out, 1)
+                got = append_pool("pool_main", rows, {"tag": tag, "role": "selfplay"})
+            elif res["winner"] == "a":  # main 赢 → 进 main 池
                 got = append_pool("pool_main", read_samples(out, 0), {"tag": tag, "role": "main_win", "opp": opp["name"]})
             elif res["winner"] == "b":  # 对手赢 → 进 exploiter 池（“什么打法能赢主线”）
                 got = append_pool("pool_exploit", read_samples(out, 1), {"tag": tag, "role": "beat_main", "opp": opp["name"]})
