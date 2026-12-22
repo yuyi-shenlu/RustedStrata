@@ -1824,10 +1824,6 @@ def main():
         (out / "summary.json").write_text(client.redact(text) if client else text, encoding="utf-8")
 
 
-if __name__ == "__main__":
-    main()
-
-
 # ---- 2026-12-22 v3 新标签（labels_docs_v1）→ 规则层既有意图的别名映射 ----
 _RULE_INTENT_ALIAS = {
     "补兵": "生产", "补建造者": "生产",
@@ -1843,3 +1839,8 @@ _RULE_INTENT_ALIAS = {
 
 def alias_intent_label(it):
     return _RULE_INTENT_ALIAS.get(it, it)
+
+
+if __name__ == "__main__":
+    main()
+
