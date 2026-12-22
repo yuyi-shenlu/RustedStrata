@@ -1,0 +1,36 @@
+
+---
+
+## 增补（2026-12-22 第三轮）：扩充神鹿 10 局样本 + 升级/建造/生产并行候选 + 10 分钟自测
+
+### 1. 新增人类胜方样本（g8、g9）
+- 归档 g8、g9（神鹿 P1 胜：g9 观察员记录 P0 战败；g8 末帧 P0 CC 已消失）也有 replay 与 state-samples（放在归档根目录，不在 host/ 下）。
+- `build_volcano_samples.py` 默认局改为 g8,g9,g10..g17 共 10 局，并兼容根目录 witness 路径；`eval_volcano.py` 同步。
+- `data/volcano_uniq10/`：10 局去重共 601 行 / 10 个 view；动作分布：
+  - produce 268：mechGun 187、mechMinigun 30、builder 18、scout 11、plasmaTank 10、amphibiousJet 8、gunShip 3、heavyInterceptor 1
+  - build 117：extractorT1 53、mechFactory 41、c_turret_t1 17、airFactory 5、landFactory 1
+  - upgrade 64：extractorT2 48、mechFactoryT2 8、extractorT3 5、c_turret_t2_flame 3
+  - attack_target 131：army 44、factory 33、builder 20、extractor 17、cc 16、turret 1
+- 新专用策略目录 `models_volcano_uniq10/`（专用树 + `knn.json` 含 10 局），`rule_agent.py` 默认切到它（env `RULE_SPECIALIST_VOLCANO` 可覆盖）。
+- 留出 g9 评估（树）：intent 0.300 / produce 0.538 / build 0.545 / upgrade 0.875 / opening 1.0。
+
+### 2. 修正“升级被意图树饿死”
+- 意图树每个 5 秒窗只记第一条战略动作（神鹿常先攻击/建造再升级），所以“升级”概率常低于阈值，在线玩家几乎不升级。
+- `rule_agent.py` 决策循环：在意图树候选之外，若 choice_produce / choice_build / choice_upgrade 各自 top1 置信度 ≥0.5，就把对应动作类型加入候选，再按“最久没做过优先”轮转执行（每轮仍只发一条命令，由冷却自然错开）。
+
+### 3. 里程碑对照（smoke11 P0 vs 神鹿 g10-g17 平均）
+| 项 | smoke11 P0 | 神鹿平均 |
+|---|---|---|
+| 首座工厂 | 10.8s | 15.6s |
+| 首次升级 | 2.8s | 21.0s（g11 4.8 / g14 9.6） |
+| 首个 mechGun | 34.2s | 39.0s |
+| 第二座工厂 | 53.5s | 50.4s |
+| 首次进攻 | 75.0s | 85.2s |
+
+### 4. 长局自测 smoke13（约 10 分钟，规则 vs 规则，uniq10+kNN+并行候选）
+- 开局与神鹿一致：extractorT1→builder→scout→升 extractorT2→mechFactory。
+- P0 全程命令（截至日志 t≈405s）：生产 93（mechGun 90）、进攻 45（cc 24、factory 15、builder 6）+ attack_move 28、建造 19（extractorT1 11、mechFactory 5、c_turret_t1 4、airFactory 1）、升级 17（extractorT2 5、extractorT3 9、mechFactoryT2 1、c_turret_t2_flame 2）、维修 1。
+- 终盘（游戏时间 t≈980s）：P0 = 58 mechGun、5 extractorT3_reinforced、5 mechFactory + 1 mechFactoryT2、2 airFactory、2 flame 塔、1 炮塔、4 builder；P1 = 2 mechGun、1 mechFactory、1 extractorT2、17 炮塔、26 builder。P0 全面碾压。
+- 遗留问题：
+  1. P1（劣势方）退化回狂造 builder/炮塔：人类样本只有神鹿获胜局，没有“劣势/被压家”时的操作；P0 若在真实对局落后也可能出现同样退化。
+  2. P0 兵力 58 vs 2 却到 t≈980s 仍未拆掉 P1 CC（已攻击 cc 24 次、factory 15 次）：需要核查 attack_move 目标点（enemy_guess 是最近见到的建筑，可能是矿/塔而不是 CC）与“可见敌人才 attack”的切换，补上“知道 CC 位置就持续压到 CC”的人类收尾。

@@ -1,0 +1,28 @@
+
+---
+
+## 增补（2026-12-22 第二十七轮）：发现神鹿一半操作是 move 微操（28-165 次/局），已导出 move 样本 knn_move.json
+
+### 1. 证据：replay 里神鹿的 move 是最多的动作
+- 用 `engine_bridge.replay` 解析 g8-g17 replay，统计 team==1（神鹿）的命令：
+  - g8：move 142 / 243 条（58%）；produce 50、attack 19、build 15、upgrade 11
+  - g10：move 57 / 97（59%）；g12：move 125 / 207（60%）；g14：move 93 / 147（63%）；g16：move 87 / 145（60%）；g17：move 28 / 63（44%）
+- 之前样本构建把 move 归为“机动”排除了（`STRATEGIC_EXCLUDE`），所以模型从没见过她的 move 行为。
+- move 的单位：以 mechGun 为主（g8 327 单位次、g12 341、g16 384），也有 plasmaTank（g8 93）、mechMinigun、builder（g12 21）、scout；目标点位置：near_enemy 43-59、mid 42-68、near_home 24-50。
+
+### 2. move 意图分类（相对最近敌人：目标点变远>80px=retreat / 变近>80px=advance / 其它=side）
+- 10 局共 1037 条有效 move：**retreat 587（57%）、advance 269（26%）、side 181（17%）**。
+- 每局 move 数：g8 141、g9 114、g10 56、g11 165、g12 125、g13 152、g14 91、g15 78、g16 87、g17 28。
+- 规则 AI 现状：只有 `retreat_lowhp`（残血后撤，38-74 次/局，朝自家基地退 280px）+ scout 绕图 + stage 集结；**没有 advance（推进接敌）/ side（侧移拉扯）这两类走位**。
+
+### 3. 已产出
+- 脚本 `build_move_samples.py`（本地 `D:\rwrts\rule_agent\build_move_samples.py`，服务器 `/root/rw/rule_agent/build_move_samples.py`）：对每条 team1 move 取之前最近的 witness 构造同款 state，用 `tt.row_vector` 生成 96 维特征，标签 retreat/advance/side。
+- 模型 `models_volcano_uniq10/knn_move.json`：features=96 维，tasks={"move": {X: 1037, y: 1037}}。
+
+### 4. 下一步（尚未上线）
+- 线上微操槽位改成按 move kNN 概率抽样：
+  - retreat → 现有残血后撤逻辑（朝自家基地退 280px，基地 600px 内不撤）；
+  - advance → 选离最近敌人最近的 1-2 个单位朝敌人方向推进 300px；
+  - side → 选 1-2 个单位垂直于敌人方向侧移 250px；
+  - 冷却约 3 秒（神鹿 1037 次/10 局 ≈ 每局 104 次 ≈ 4 秒一次）。
+- 上线后跑同节奏对局验证（重点看是否打断集火、胜负与时长）。

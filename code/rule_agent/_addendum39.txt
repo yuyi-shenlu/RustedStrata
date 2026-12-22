@@ -1,0 +1,71 @@
+
+---
+
+## 增补（2026-12-22 第三十九轮）：规则层决策树路线——当前状态总览（一页看完）
+
+### 1. 路线与目标
+- 用户指定路线：规则层决策树（神鹿 Volcano 8p g8-g17 十局人类胜方样本校准），目标“尽可能在真实对局中接近人类的操作和意识”；根原则：胜方实际怎么做就照做复现。
+- 最终验收：神鹿本人客户端连 `189.24.93.63:5327`，`run_rule_vs_human.py --tag g18` 实战一局。
+
+### 2. 线上文件与模型
+- 玩家：`/root/rw/rule_agent/player/rule_agent.py`（本地 `D:\rwrts\rule_agent\player\rule_agent.py`，已上传、py_compile 通过）。
+- 编排：`run_rule_match.py`（本地双端自测，`--p1-general` 让 P1 用通用模型）、`run_rule_vs_human.py`（真人实战，host 5327 + 等 ready.json + 规则 AI P0 + start.signal + 归档 `archive/<tag>/`）、`_fake_join.py`（自检用 join 端）。
+- 诊断：`diag_knn_live.py`（对 witness 跑选兵 kNN 概率）、`diag_volcano_live.py`。
+- 模型目录 `/root/rw/rule_agent/models_volcano_uniq10/`：
+  - `knn.json`（96 维：produce/build/upgrade/attack_target 原版；现只用于 build/upgrade/attack_target）
+  - `knn_produce_112.json`（112 维，含 mechFactoryT2/mechMinigun/plasmaTank/amphibiousJet/gunShip/heavyInterceptor 等，选兵专用）
+  - `knn_move.json`（1037 条神鹿挪兵样本，**默认不启用**）
+  - `intent_tree/opening_factory_tree/opening_unit_tree.tree.json` 等树模型（意图候选/开局参考）。
+- 数据：`/root/rw/rule_agent/data/volcano_uniq10/state_actions_volcano.jsonl.gz`（g8-g17 r0 样本）、`views_index_volcano.jsonl`。
+- 交接：本文件 + 本地镜像 `D:\rwrts\b11_handoff\SERVER_HANDOFF.md`；增补 `_addendum10..39.txt`。
+
+### 3. 线上行为配置（当前生效）
+- 开局：0 秒建矿（extractorT1）+ 出 builder + 出 scout；矿升 T2；机甲厂（Volcano→mechFactory）；首兵按 opening_unit_tree。
+- 矿点：距基地 ≤1200px、**不设矿数量上限**（smoke45-60 验证：无上限 6 胜 1 平，上限 5 后 1 胜 2 平）。
+- 建筑/升级上限（照神鹿）：机甲厂 ≤6（含 T2 与施工在路上）、空军厂 ≤2、T2 机甲厂 ≤1 次、T3 矿 ≤3 次、火焰塔 ≤3 次、builder ≤3、scout ≤1。
+- 建造：占点 180 秒、同点最近提交/在建去重；升级只认主升级项（避免 T3 二段变体）、队列中已有升级跳过；`available=false` 跳过提交。
+- 造兵节奏：Volcano 专用 `RULE_PRODUCE_GAP` 默认 8.0 秒（神鹿约 2.4 次/分钟；通用模型仍 1.5 秒）。
+- 选兵：112 维 kNN 概率抽样（probs[:8]，cp<0.05 截断）。
+- 建筑/升级：96 维 kNN 概率抽样（[:5]）；进攻目标：96 维 kNN 按邻居投票比例抽样（不再死取 top1）。
+- 进攻：兵少（<4）不野外接敌（回前线 25% 处集结；敌在基地 900px 内照打）；残血后撤朝自家基地 280px（基地 600px 内有敌不撤、距基地<300px 不撤）；集火 650px 内最低血、锁目标到死（700px 内敌主力压上除外）；压基地/压厂用 attack_move。
+- 侦察：绕图航点循环（敌基地→西→西南→东南→东→北→回敌基地）。
+- move 模型：默认关闭（`RULE_MOVE_MODEL` 默认 0；开启后每 3 秒按 knn_move 抽样做撤退/推进/侧移）。
+
+### 4. 战绩（规则 AI 对通用旧模型；自测目录 `/root/rw/b11_live/run_rule/match_smoke*`）
+- 同节奏（双方 gap=8）：**8 胜 3 平**（胜：43/46/47/48/49/55/56/58；平：45/59/60）。
+- 默认配置（规则 AI 8 秒 vs 通用模型 1.5 秒）：**2 胜 2 平**（50 胜 401.2s、53 平、54 胜 548.4s、57 平）。
+- 镜像（双方同策略）：1 平（51，600 秒）。
+- 对神鹿真人：**尚无实战数据**（待验收）。
+
+### 5. 神鹿（g8-g17 十局）关键对照数据
+- 基地 (1390,430)（P1）；规则 AI 基地 (1450,2550)（P0）。
+- 矿 5 座、距基地 80/830/962/1472/1568px；机甲厂 3-4 座 + T2 机甲厂最多 1 座；火焰塔 3 座；空军厂盖在距基地 1400-1500px 的前线（规则 AI 盖在基地旁 300px）。
+- 造兵 2.0-3.2 次/分钟（约 2.4/min；每局 12-50 个）；t=240 余额 8985-14805。
+- 选兵：T2 后仍多数 mechGun（army≤15：mechGun 64 / mechMinigun 24 / amphibiousJet 5；16-24：mechGun 13 / mechMinigun 5 / plasmaTank 4 / amphibiousJet 3 / gunShip 1）；有空军厂时约 27% 出空军（两栖飞机 8、炮艇 3、重型拦截机 1 / 44 次）。
+- 进攻目标（133 次）：部队 44（33%）、工厂 33（25%）、建造者 20（15%）、矿 17（13%）、基地 16（12%）。
+- 挪兵（move）：每局 28-165 次（占命令 44-63%）；1037 条分类：远离 57%、接近 26%、侧移 17%。
+- 升级/建筑总计：造建筑 91 次（矿 43、机甲厂 33、炮塔 12）；升级 64 次（extractorT2 48、mechFactoryT2 8、extractorT3 5、火焰塔 3）。
+- 离线贴合度（96 维 kNN）：选兵 92.9%、建筑 85.5%、升级 96.9%、进攻 97.0%；防守/受损窗口：选兵 94.1%、建筑 87.5%、升级 95.5%、进攻 97.3%。
+
+### 6. 已否决/已撤回（都有对局或离线证据，别再走）
+- gap=12（smoke34）：钱多乱建/乱升厂（mechFactory 28 次、mechFactoryT2 14 次）。
+- 攒钱等待逻辑（smoke31/32）：kNN 在该状态只给 mechGun 1.0，从未抽到高级兵；已撤回，只留 `available=false` 跳过提交。
+- 兵种数量上限（按在场没拦住、按累计算连输两局）：已撤回。
+- 空军厂权重 1.2→3.0（smoke57 仍 0 空军）：已回退。
+- attack 权重 enemy_cc 3.0/enemy_factories 2.0（smoke60 打 cc 仍只 1 次、平）：已回退。
+- 矿上限 5（smoke59/60 两平）：已回退。
+- 矿点 1600px（smoke58 终局只剩 3 座矿）：改回 1200px。
+- move 走位模型（smoke52 600 秒平；留一局考试 52.7% < 全猜撤退 57%）：默认关闭。
+- 压基地/压厂从 attack_move 改 move（smoke23 中期劣势）：已回退。
+
+### 7. 待办（按优先级）
+1. **神鹿真人实战验收**：用户说“来一局” → 加载 b11-live-match skill，按 AGENTS.md 流程赛前检查 + `run_rule_vs_human.py --tag g18`，赛后归档 `archive/g18/` 并出报告（规则 AI 无 LLM 调用，报 decisions/submitted/httpErrors 等）。
+2. 空军厂位置差异：神鹿在前线（1400-1500px），规则 AI 在基地旁 300px；待评估前沿盖厂。
+3. 单位级微操特征（下一阶段）：96 维汇总特征学不了神鹿微操（留一局 52.7%）；需每兵位置/血量/周围敌人/地形特征。
+4. 消耗战补兵：平局模式是 240 秒后兵 14→2、钱 8900→15000（8 秒补不上死亡速度）；但加快造兵会偏离神鹿 2.4/min，暂不动。
+
+### 8. 运行环境
+- 服务器 `online_update.py --loop --interval 3600` 在跑（通用模型，每小时重训，更新 `models_v2/latest.txt`；不影响 `models_volcano_uniq10`）。
+- 采集任务（`capture_exact_speed_reply.py` 多进程）在跑，别动。
+- 自测目录 `/root/rw/b11_live/run_rule/`；真人实战归档 `/root/rw/b11_live/archive/<tag>/`；本地报告 `D:\rwrts\match_watch_*/`。
+- 服务器当前无残留 `run_rule_match/B11LiveRuntime/rule_agent.py/run_rule_vs_human` 进程。

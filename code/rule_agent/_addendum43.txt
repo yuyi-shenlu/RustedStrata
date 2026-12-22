@@ -1,0 +1,18 @@
+
+---
+
+## 增补（2026-12-22 晚，常驻服务）：规则 AI 对局服务 rw-rule-arena.service（5327 常驻，进房即打）
+
+- 用户要求“让这个服务端常驻服务器上，进去就和ai开打”。
+- 新脚本 `/root/rw/rule_agent/player/serve_rule_vs_human.py`（本地同步 `D:\rwrts\rule_agent\player\serve_rule_vs_human.py`）：把 run_rule_vs_human.py 的单次流程改成循环常驻：
+  1) 每轮自动取下一个 tag（archive/g* 最大 +1；当前等待 g19）；
+  2) 备份旧 run → run_rule/prev_run_<ts>（不删），清 run/agent.ready、run/b05_token、旧 replay；
+  3) 启动 host（B11_EPOCH=uuid，端口 5327）等 ready.json（join-timeout 1700s；超时自动重启 host 继续等）；
+  4) 神鹿进房 → 起 rule_agent（RULE_SPECIALIST_VOLCANO=models_volcano_uniq10_raid）→ 等 run/agent.ready → touch start.signal；
+  5) 等对局结束（wall 1800s 兜底；双方退出或 host 死后 15s 收尾）→ 清理残留进程 → 归档 archive/gN/（host、agent_out、replay、match_summary.json）；
+  6) 自动进入下一轮等待。
+  - 单实例锁：run/serve_rule.lock（flock）；SIGTERM 时本轮结束后退出。
+- systemd：`/etc/systemd/system/rw-rule-arena.service`（enabled + active；Restart=always、RestartSec=5；日志 append `/root/rw/b11_live/logs/serve_rule_vs_human.log`；Environment RULE_SPECIALIST_VOLCANO=models_volcano_uniq10_raid）。
+- 状态（21:34:37 启动）：host 已监听 5327（e712af30-…，pid 3025236），等神鹿进房。常用命令：`systemctl status rw-rule-arena`、`systemctl restart rw-rule-arena`、`systemctl stop rw-rule-arena`、`tail -f /root/rw/b11_live/logs/serve_rule_vs_human.log`。
+- 用法：神鹿客户端直接连 `189.24.93.63:5327` 进房即自动开打；打完自动归档并重新等下一局。
+- 前提：ufw 已放行 5327/tcp + 5327/udp（g18 前补的，持久化）。

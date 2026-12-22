@@ -1,0 +1,49 @@
+
+---
+
+## 增补（2026-12-22 第四十一轮，执行）：规则 AI 机制层 + 战略意识层 + 对手模型落地（T-20261222-001，ARCH-20261222-001）
+
+> 承接第四十轮人类定调「微操不是重要的 重要的是意识和机制问题」：本轮把规则 AI（`/root/rw/rule_agent/player/rule_agent.py`）从「kNN/树概率采样 + 冷却/占位/上限补丁」升级为显式三层，并全部可开关、可回滚。
+> 证据分级：代码/文件事实 `[CC]`，测试与真局记录 `[CT]`，策略判断 `[IN]`。
+
+### 1. 新增/修改文件（服务器 `/root/rw/rule_agent/`）
+
+| 文件 | 动作 | 说明 |
+|---|---|---|
+| `player/mechanism_facts.json` | 新增 | mechanism-v1，173 单位（官方 1.15 pedia 记录生成）；price/tech/hp/move/building/builder/atk/roles/builds/upgrades_to/produced_by/upgrade_from |
+| `player/mechanism.py` | 新增 | `MechanismDB`：norm 归一、roles、can_produce_now/can_build_now/can_upgrade_now/has_upgrade_base、anti_air_coverage、own_counters、aa_candidates、air_factory_units、aa_building_candidates（未知类型 fail-open） |
+| `player/belief.py` | 新增 | `EnemyBelief`：只消费 visibleEnemies；半衰期 25s / TTL 90s / min_count 0.35；CC/工厂/矿/兵团位置；v1.1b 加「曾观测+30s 时效」证据标志 `fac_known/ext_known/army_known` |
+| `player/strategy.py` | 新增 | `StrategyFSM`：OPENING/EXPAND/CONSERVE/ATTACK/DEFEND/TECHSWITCH/ENDGAME；滞回 min_dwell=8s / confirm=6s（DEFEND 立即）；优先级偏置、allow_build/upgrade、gap_factor=0.5 补兵加速、hold/push、target_bias、闲钱转化（funds≥1500 且 idle_factories>0 → 生产 offset=-8） |
+| `player/rule_agent.py` | 修改（1592 行，sha256 `e30a14eb…`） | 集成三层：`_plan`/`_mechanism_forced_units`/`_aux_fields`；进攻/建造/升级/生产按状态机与机制事实门控；特征口径修正：income=18+8×extractors、fog_mean 训练中位数代理、n_teams 探测；调度记录新增 `state/goal/strat_note/belief` 字段；summary 新增 `layers/mechanismFacts/mechanismUnits` |
+| `tests/test_layers.py`、`tests/test_model_compat.py` | 新增 | 离线单测（机制/信念/战略/集成/120 周期压力）与真实旧模型兼容测试 |
+| `backup_20261222_layers/` | 新增 | 回滚备份：基线 `player/rule_agent.py`（sha256 `3b34ce85…`）、`train_trees_v2.py`、`run_rule_match.py`、`run_rule_vs_human.py` |
+| 本地 `rule_agent_patch/train_trees_v2.py` | 修改**未部署** | EXTRA_UNIT_FEATURES 去重 112→106；因 `online_update.py --loop` 在用服务器版本，待单独审批后再同步 |
+
+### 2. 开关与回滚
+
+- env 开关（默认全 on，置 0 旁路对应层）：`RULE_MECHANISM=0`、`RULE_BELIEF=0`、`RULE_STRATEGY=0`、`RULE_STRATEGY_REINFORCE=0`；`RULE_MECHANISM_FACTS` 可覆盖 json 路径。
+- 代码回滚：`cp /root/rw/rule_agent/backup_20261222_layers/player/rule_agent.py /root/rw/rule_agent/player/rule_agent.py` 即可恢复基线（新增 3 个 py + json 不删无害）。
+
+### 3. 验证证据（全部实测 `[CT]`）
+
+- **离线单测**：本地与服务器 `tests/test_layers.py` 均 `ALL TESTS PASSED`（5 项：mechanism facts / belief / strategy / integration / stress 120 周期 history≤24）。
+- **旧模型兼容**：服务器 `RULE_MODELS_DIR=/root/rw/rule_agent/models_volcano_uniq10 python3 tests/test_model_compat.py` → `MODEL COMPAT OK`（7 棵 96 维树、knn.json 96 维、knn_produce_112.json 112 维在 106 维新特征字典下全部有合法输出）。
+- **真局冒烟**（`run_rule_match.py --game-ms 600000 --wall 700`，Volcano 镜像，模型 `models_v2/v20261222_090600`）：
+
+| 局 | 代码/开关 | 结果 | a0 决策/提交/httpErr | a1 决策/提交/httpErr | 末段资金 a0/a1 | 末段兵力 a0/a1 |
+|---|---|---|---|---|---|---|
+| smoke36 | v1.0 全开 | ONGOING 600s | 587/337/3 | 587/342/3 | 19,493/47,588 | 11/18 |
+| smoke37 | env 全关（=旧行为） | ONGOING 600s | 585/318/14 | 582/355/41 | 14,875/25,287 | 5/7 |
+| smoke38 | v1.1 全开（证据门+闲钱转化） | ONGOING 600s | 585/348/5 | 586/373/2 | 27,668/7,363 | 6/7 |
+| smoke39 | v1.1b 全开（+情报时效30s） | **host 胜**（NATIVE_TERMINAL，join 败，frame 36037≈600s） | 564/317/5 | 564/314/2 | 35,096/29,217 | 10/1 |
+
+- 关键观察：ON 组 httpErr ≤5（OFF 14/41）；ON 组生产条目 57–79，空军厂建成 2–3 座；v1.0 曾出 `c_interceptor` 2/4 架；v1.1 闲钱转化使 smoke38 a1 末段资金 47,588→7,363；smoke39 为四局中唯一明确胜负（host 胜，存在先手/位置不对称，不能单独当胜率结论 `[IN]`）。
+- smoke36/38 曾暴露并修复：ENDGAME 无情报误判（v1.1 证据门 + v1.1b 30s 时效，smoke39 ENDGAME 降至 97/42 周期且发生在末段）；闲钱 4.7 万（v1.1 闲钱转化）。
+
+### 4. 残余问题与下一步
+
+1. **经济/预算仍是主短板**：smoke38/39 末段资金仍 27k–35k；`budget` 目前只记录不约束，需做真正预算器/队列与升级并行（本轮未做）。
+2. **多局统计**：当前 ON/OFF 单局对照不足以判定净胜率效果；建议 ≥10 局同模型同图 A/B，指标含提交数、平均资金、ENDGAME/CONSERVE 触发、空军/防空覆盖。
+3. **机制事实补全**：pedia `builds` 分段重复未保留 T1/T2/T3 阶段；`builder` 字段语义存疑；建议菜单探针核对（RESEARCH-20261222-001 的 U2/U8、R1/R2）。
+4. **`train_trees_v2.py` 去重同步**：单独审批后同步服务器并评估重训/在线模型兼容。
+5. **文档归档**：`task-card-T-20261222-001.md`、`research-report-T-20261222-001.md`、`ARCH-20261222-001-RULE-MECHANISM-CONSCIOUSNESS.md`、`implementation-report-T-20261222-001.md`、`review-report-T-20261222-001.md`（`D:\rwrts_recovery\knowledge\{requirements_design,execution_records}\`）。

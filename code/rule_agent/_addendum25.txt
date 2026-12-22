@@ -1,0 +1,25 @@
+
+---
+
+## 增补（2026-12-22 第二十五轮）：默认配置（规则 AI 8 秒 vs 通用模型 1.5 秒）smoke50 胜 401.2 秒
+
+### 1. smoke50（默认配置，不设 RULE_PRODUCE_GAP；P1 通用模型 1.5 秒狂造兵）
+- 结果：**P0 胜 401.2 秒**（NATIVE_TERMINAL，P1 基地被拆）；对比旧版本 smoke44（默认配置）600 秒平。
+- P0 produce：mechGun 30、mechMinigun 8、builder 2、scout 1。
+- P0 build：extractorT1 10、mechFactory 6（上限 6）、turret 3（上限 3）。
+- P0 upgrade：extractorT2 8、火焰塔 3（上限 3）、extractorT3 2（上限 3）、mechFactoryT2 1（上限 1）。
+- 终局己方：矿 6 座（全部 T2，都在基地 1200px 内）、机甲厂 5 + T2 机甲厂 1、火焰塔 3、mechMinigun 5 + mechGun 4、credits 4483。
+- 进攻目标：army 21、enemy_base 30、nearest 11、stage 10、push_cc 7、factory 6、focus_extractor 5、extractor 4、cc 4、push_factory 4、builder 3、focus_builder 2、focus_cc 2、focus_factory 1 → 打建筑/经济/建造者约 76%（神鹿 67%，之前旧版 15%）。
+- 计数：agent0 httpCalls 11314 / decisions 390 / submitted 222 / httpErrors 6（0.05%）；agent1 12598 / 389 / 224 / 23。
+
+### 2. 累计战绩（当前线上版本）
+- 同节奏（双方 8 秒）：smoke43 胜 430 秒、smoke45 平 600 秒、smoke46 胜 591.7 秒、smoke47 胜 467.7 秒、smoke48 胜 440.5 秒、smoke49 胜 472.8 秒。
+- 默认配置（我们 8 秒 vs 通用 1.5 秒）：smoke50 胜 401.2 秒。
+- 合计 7 胜 1 平。
+
+### 3. 小事故记录
+- 试 `run_rule_vs_human.py --tag dryrun24 --dry-run` 时没给 `--join-timeout`（默认 1200 秒），脚本按设计启动 host 等玩家进房；已用 SIGTERM 终止 host 与脚本，无残留进程。以后 dry-run 自检要带 `--join-timeout 5`。
+- 真人实战入口不变：`python3 run_rule_vs_human.py --tag g18`（神鹿进房后自动起规则 AI 并归档 `archive/g18/`）。
+
+### 4. 待办
+- 最终验收：神鹿本人用客户端连 `189.24.93.63:5327`，`run_rule_vs_human.py --tag g18` 实战一局。

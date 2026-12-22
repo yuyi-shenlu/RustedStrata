@@ -1,0 +1,35 @@
+
+---
+
+## 增补（2026-12-22 第十二轮）：规则 AI vs 神鹿真人实战一键脚本 `run_rule_vs_human.py`
+
+### 1. 目的
+- 最终验收需要神鹿本人和规则 AI 打一局；之前只有 `run_rule_match.py`（两个规则 AI 自测），没有“host 等真人进房 + 启动规则 AI”的正式流程。
+- 新增 `/root/rw/rule_agent/player/run_rule_vs_human.py`（本地同步 `D:\rwrts\rule_agent\player\run_rule_vs_human.py`）。
+
+### 2. 脚本流程
+1. 旧 `run/host`、`run/agent_out` 移动到 `run_rule/prev_run_<时间戳>/` 备份（只移动不删除）；清 `run/agent.ready`、`run/b05_token`；删除旧回放 `runtime/replays/B04-B07-host-host.replay`。
+2. 生成新 `B11_EPOCH`，用 `bash launch_host.sh` 启动 host（端口 5327，`-Db07.networkPort 5327`），等 `run/host/listen.ready`。
+3. 等神鹿用游戏客户端进房，出现 `run/host/ready.json`（最多等 `--join-timeout` 秒，默认 1200）。
+4. 用 `ready.json` 的 `url` + `run/b05_token` 启动 `rule_agent.py` 作为 P0（`B06_CLIENT_WALL=wall+60`、`AGENT_SDK_PATH=/root/rw/b11_live/agent_deepseek/agent-sdk`、`RULE_AGENT_ROOT=/root/rw/rule_agent`），输出到 `run/agent_out`，等 `run/agent.ready`。
+5. `touch run/host/start.signal` 开打，等待对局结束或到 `--wall`。
+6. 结束后把 `run/host`、`run/agent_out`、回放移动到 `archive/<tag>/`，并写 `archive/<tag>/match_summary.json`（naturalResult/endReason、agent counts）。
+
+### 3. 用法
+```
+cd /root/rw/rule_agent/player
+python3 run_rule_vs_human.py --tag g18 --game-ms 1800000 --wall 1800
+# 神鹿用游戏客户端连接 189.24.93.63:5327 进房即可；脚本会自动启动规则 AI 并开打
+# 自检（不等真人）：python3 run_rule_vs_human.py --tag test_dry --join-timeout 15 --dry-run
+```
+
+### 4. 自检结果（dry-run）
+- 执行 `--tag test_dry --join-timeout 15 --dry-run`：
+  - 旧 run 备份到 `/root/rw/b11_live/run_rule/prev_run_20261222_015246`；
+  - 删除旧回放成功；
+  - host 启动成功（epoch=317f676d-… pid=618321 port=5327，listen.ready 出现）；
+  - 等 15 秒无真人 ready.json，超时后自动清理 host，残留进程 0，返回码 0。
+- 未验证部分：真人进房后 ready.json → 启动规则 AI → start.signal 这一段（结构与 `run_rule_match.py` 已跑通的启动方式一致，dry-run 只验证到 host 启动与超时清理）。
+
+### 5. 下一步
+- 神鹿说“来一局”时，按 `b11-live-match` 流程做赛前检查后，改用本脚本以规则 AI 作为 P0 和神鹿真人打；赛后按约定报告 LLM 调用（规则 AI 无 LLM 调用，改报 decisions/submitted/httpErrors）、token/额度不适用、胜方关键点与命令分布。

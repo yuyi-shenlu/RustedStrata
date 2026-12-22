@@ -1,0 +1,27 @@
+
+---
+
+## 增补（2026-12-22 晚）：g18 真人局（规则 AI 首战神鹿，败）+ 第四十二轮：意图树加入「偷矿」意图（用户拍板）
+
+### 0. g18 真人实战结果（20:46:12 → 20:54:44，约 8 分 32 秒）
+- 编排：`run_rule_vs_human.py --tag g18`；host=P0 规则 AI，神鹿=P1 人类；`host.naturalResult=LOCAL_NATIVE_DEFEAT`（规则 AI 败，神鹿胜）。
+- 用量：decisions 476、submitted 335、httpCalls 11430、httpErrors 6；归档 `/root/rw/b11_live/archive/g18/`。
+- 赛前插曲：ufw 未放行 5327（g17 后规则丢失），已 `ufw allow 5327/tcp` + `/udp` 后神鹿进房。
+- 主因（决策日志口径）：t≈214s 起被压入 DEFEND（敌方可见 6–12 单位）并长期持续；进攻类 101 条里 `army` 88 条、push_* 7 条（enemy_base 4 / push_factory 4 / push_cc 2 等），另 guard_attack 55 条全是打最近可见敌兵；t=214→457 建筑 3→0、矿 4→1、army 21→6，资金 10693 未花出。
+- 用户指出：没有“进攻哪里/偷矿哪里”的意识决策，见敌就全军 attack/guard。
+
+### 1. 第四十二轮：意图树加「偷矿」（用户拍板“需要加入进去”）
+- **根因**：`train_trees_v2.intent_of` 把 attack/attackMove 一律标「进攻」，move 标「机动」排除；意图里没有偷矿类，`rule_agent` 也没有去敌方矿点偷矿的执行逻辑。神鹿 g8-g17 有 17 次 `attack extractor`（+1 attackMove 目标矿），可作照做依据。
+- **改动（服务器 /root/rw/rule_agent/）**：
+  1. `train_trees_v2.py`（备份 `train_trees_v2.py.bak_before_raid_20261222`）：`intent_of` 中 `attack/attackMove/attack_move` 且 `target_class=="extractor"` → 「偷矿」（其余仍「进攻」）。
+  2. 重训火山模型到 `models_volcano_uniq10_raid/`（`--data-dir data/volcano_uniq10 --out-dir models_volcano_uniq10_raid --max-depth 5 --min-leaf 4 --min-task-samples 10 --min-opening-views 1 --coarse-build`）：intent_tree 6 类（含偷矿 17 条：train support 14 / test 3，recall 0.21/0.33 偏弱）；其余 6 棵树指标与原版一致；knn*.json 复制自 models_volcano_uniq10。**默认 `RULE_SPECIALIST_VOLCANO` 仍指 models_volcano_uniq10**（旧），新目录用 env 覆盖。
+  3. `player/rule_agent.py`（备份 `rule_agent.py.bak_before_raid_20261222`）：
+     - `_keymap` 加「偷矿」→ `raid`；
+     - 意图候选补入：army≥4、非 DEFEND、35% 概率插入 `("偷矿", 0.45)`（树样本少，启发式保证触发）；
+     - 执行分支：`intent=="偷矿"` 且冷却 40s 且非 DEFEND → `try_raid_mine`；
+     - `try_raid_mine`：只派离目标最近的 1–2 个兵（小股偷矿，不全军）；目标优先级＝可见敌 extractor → belief 记住的敌矿（150s 内）→ 地图矿点里敌方半场离 enemy_guess 最近的空矿点；可见矿直接 attack（设 focus_target），未见矿 attack_move 到矿点；要求 army≥4。
+- **验证**：
+  - `py_compile` OK；`tests/test_layers.py` ALL TESTS PASSED；`tests/test_model_compat.py` MODEL COMPAT OK（新模型目录）。
+  - 冒烟 match_raid1（360s，新模型）：偷矿 a0 8 / a1 16 次（20s 冷却 → 过频，约每 20s 一次）；双方矿被打掉（P1 6→4、P0 4→3）；平局。
+  - 频率调整（冷却 20→40s、候选概率 0.35、执行 army≥4）后 match_raid2（360s，新模型）：偷矿 **a0 5 / a1 7 次**（约 2–3 次/6 分钟，接近神鹿 1.7 次/局）；终局 P0 32 单位 4 矿 / P1 17 单位 3 矿；平局（ONGOING）。
+- **待办**：① 是否把默认 `RULE_SPECIALIST_VOLCANO` 切到 `models_volcano_uniq10_raid`（现靠启发式触发；新 intent 树 test_acc 0.2632 vs 旧 0.4211 下降，故暂未切默认）；② 偷矿小分队走位/避敌、打完矿后的行为仍简化；③ g19 真人局再验证。

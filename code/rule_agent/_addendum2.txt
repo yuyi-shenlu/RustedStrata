@@ -1,0 +1,28 @@
+
+---
+
+## 增补（2026-12-22 凌晨第二轮）：Volcano 专用“神鹿策略”（kNN 找最像的神鹿局面 + 轮转并行出命令）
+
+### 1. 为什么上一版中后期乱造建造者/炮塔、囤钱
+- 通用模型里 Volcano 神鹿样本只占 ~3%，中后期一进新状态就掉回通用分支（多造 builder/炮塔）。
+- 单独训练 Volcano 专用树（`models_volcano_uniq8`，只用 g10-g17 神鹿样本去重 320 个窗口/18,080 行，depth5/min_leaf4）：开局/升级贴合，但小数据树在“builder=3、已有 2 塔”等状态仍会外推错。
+- 神鹿真实操作分布（g10-g17 唯一窗口）：produce 192 条里 mechGun 137 / builder 15 / scout 9 / mechMinigun 23 / amphibiousJet 8；build 91 条里 extractorT1 43 / mechFactory 33 / turret 12 / airFactory 3；upgrade 45 条里 extractorT2 34 / mechFactoryT2 6；builder 最多 3 个、炮塔每局 1-3 个。
+- 另一个问题：意图树每个 5 秒窗只记“第一条战略动作”（神鹿同一窗既造矿又造兵），在线玩家每轮只做一件事，导致“建造”一直压住“生产”，机甲厂空转囤钱。
+
+### 2. 本轮改动（均在服务器 `/root/rw/rule_agent/`）
+- `export_knn_volcano.py`：把神鹿 320 个真实操作窗口导出成 `models_volcano_uniq8/knn.json`（produce/build/upgrade/attack_target 四类样本）。
+- `player/rule_agent.py`：
+  - `KnnTree`：在神鹿真实窗口里按关键特征加权找最像的 5 个局面，按她当时的选择投票（produce/build/upgrade/attack_target 四任务各自一套特征权重，重点看 t/资金/自己 builder 数/矿数/厂数/兵数/炮塔数/敌方兵力与距离）。
+  - `load_specialist_volcano()`：地图名含 Volcano 时自动切到 Volcano 专用策略（knn.json 优先，没有则用专用树），其他地图仍走通用 `latest.txt` 模型。
+  - 意图调度改“最久没做过的类型优先”轮转（LRU），让建造/生产/升级/进攻在几秒内并行推进，不再互相饿死。
+  - 开局首兵补 scout（神鹿 g10-g17 每局开局都同时排 builder+scout）。
+- `train_trees_v2.py`：加 `--min-task-samples` / `--min-opening-views` 供小样本专用训练使用。
+- `diag_volcano_live.py` / `eval_volcano.py`：把自测对局 witness 喂给模型看预测、按局评估贴合度。
+
+### 3. 效果验证
+- 离线：kNN 在神鹿自己的 8 局窗口上 produce 173/192=0.901、build 78/91=0.857、upgrade 44/45=0.978；去重树在留出 g16/g17 上 intent 0.388 / produce 0.893 / build 0.667 / upgrade 1.0。
+- 在线自测（smoke11，4 分钟规则 vs 规则，双方均用 Volcano 专用策略）：
+  - 开局：0s extractorT1 → 0.8s builder → 1.8s scout → 2.8s 升 extractorT2 → 10.8s mechFactory → 18.8s 起补矿，和神鹿一致；
+  - 全程命令：生产 27（mechGun 25、builder 3、scout 1）、建造 17（extractorT1 14、mechFactory 4、turret 1）、升级 4（extractorT2）、进攻 24 + attack_move 4；
+  - 终局 P0：9 mechGun、4 mechFactory、3 extractorT2、1 builder、1 炮塔；P1：3 mechGun、4 mechFactory、3 extractorT2+2 T1、3 builder、2 火焰塔；P0 兵力领先（上一版 smoke8 是 7-12 炮塔、7-8 builder、3-4 mechGun、囤 1.2 万）。
+- 遗留：builder 仍会比神鹿多造 1-2 个（4 个 vs 她 2-3 个）；后期资金仍有积累（神鹿也会囤到 1-2 万）；真正的验收还是要和神鹿本人打一局。

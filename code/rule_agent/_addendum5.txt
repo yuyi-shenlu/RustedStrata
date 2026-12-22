@@ -1,0 +1,27 @@
+
+---
+
+## 增补（2026-12-22 第五轮）：锁定目标打到死 + 过期建筑点回退镜像基地 + A/B 验证首次拆基地获胜
+
+### 1. 诊断（smoke17/18，均为 P0 神鹿策略 vs P1 神鹿策略）
+- smoke17 t=442s：P0 19 mechGun 已到 P1 基地附近，attack factory 19 次、builder 7 次、cc 3 次，但 P1 CC 一直 4000 血没掉。原因：
+  1. 每 4 秒按 kNN 重新选目标，factory/builder/extractor/army 来回切，单位还没走到/打完就换目标，CC 只被点过 3 次；
+  2. 最后见过的敌方工厂被拆后，`enemy_bld_guess` 仍指向废墟，军队停在废墟上不再推进（smoke18 t=331s P0 13 兵停在 y≈1655，P1 CC 在 (1390,430)）。
+- 另：神鹿 g8/g9 最后 150 秒有大量 `move` 微操（单位级拉扯），我们还没做微操，列为后续。
+
+### 2. 本轮改动（`player/rule_agent.py`、`player/run_rule_match.py`）
+- **锁定目标**：`focus_target` 记住正在打的基地/工厂/矿/建造者；只要目标还活着且可见、且 700px 内没有敌方主力压上来，就继续打同一个目标（`focus_cc/focus_factory/focus_extractor/focus_builder`），打到死再换。
+- **过期建筑点回退**：`enemy_bld_time` 记录最后见到敌方工厂的时间；超过 40 秒没再见到工厂就不再把它当推进点，`enemy_guess` 直接回退到镜像基地坐标（P0 镜像 ≈ (1550,450)，紧贴 P1 CC (1390,430)），不再停在废墟上。
+- `push_*` 统一走 `enemy_guess`（含过期判断）。
+- `run_rule_match.py` 新增 `--p1-general`：P0 用神鹿 Volcano 策略、P1 强制用通用旧模型，做 A/B 验证。
+
+### 3. smoke19（P0 神鹿策略 vs P1 通用旧模型，--p1-general）——首次完整拆基地获胜
+- 结果：host `internal.json` → `naturalResult=LOCAL_NATIVE_VICTORY`、`endReason=NATIVE_TERMINAL`，结束于 gameTimeMs=436480（约 7 分 16 秒）；P1 CC 被拆（最终帧 P1 无 CC），P0 CC 4000 满血。
+- 终盘 P0：26 mechGun、6 airFactory、4 mechFactoryT2、4 extractorT2 + 2 extractorT3_reinforced、3 炮塔、3 builder。
+- P0 命令分布（239 条）：produce mechGun 87、attack_move push_cc 24、push_factory 22、build extractorT1 19、attack army 16、build airFactory 12、mechFactory 8、upgrade extractorT2 7、upgrade extractorT3 6、attack focus_factory 6、attack factory 5、c_turret_t1 4、attack_move enemy_base 4、stage 6；httpCalls 15911 / httpErrors 21。
+- P1 通用模型（193 条）：attack army 69（一直在追兵）、produce mechGun 44、scout 15、builder 8、upgrade extractorT2 8、extractorT3 7、mechFactory 6；几乎不压基地，被 P0 锁定拆厂拆基地。
+- 对比 smoke16/17/18（双方同神鹿策略）：对称僵持、CC 只掉 322 血；说明同水平对局互相牵制正常，但面对弱一档的通用旧模型，神鹿策略能按“补矿多厂 → 刷机枪机甲 → 锁厂拆基地”完成收尾。
+
+### 4. 当前状态与后续
+- 规则层在线玩家（Volcano 神鹿策略）：开局/补矿/多厂/升级/刷兵/压基地/锁目标拆基地全链路跑通，并首次在自测中拆掉对方基地获胜。
+- 待办：① 与神鹿真人实战验收（唯一最终标准）；② 神鹿后期有大量 move 微操，规则玩家还没有单位级微操；③ 自测同策略对局会僵持，真实对手强度差异下表现需实战观察。

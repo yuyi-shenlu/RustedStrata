@@ -1,0 +1,24 @@
+
+---
+
+## 增补（2026-12-22 第二十轮）：诊断选兵概率确认没毛病；建造点占位 60 秒→180 秒；火焰塔升级加上限
+
+### 1. 新增诊断脚本 `diag_knn_live.py`
+- 位置：`D:\rwrts\rule_agent\diag_knn_live.py`，服务器 `/root/rw/rule_agent/diag_knn_live.py`。
+- 做法：把自测对局 `host/state-samples.jsonl` 的 witness 按线上同款特征（变体矿归并）喂给 112 维选兵 kNN，打印每次采样的选兵概率。
+- smoke43（430 秒胜）：实际 0-330 秒都是 mechGun 1.0（army 小、还没 T2 机甲厂）；360 秒起 mechMinigun 1.0；420 秒时 mechMinigun 0.81 / amphibiousJet 0.19。
+- smoke44（600 秒超时）：实际 360 秒 mechGun 0.80 / mechMinigun 0.20；450-600 秒稳定 mechMinigun 0.81 / mechGun 0.19 → 实战对应造了 13 个 mechMinigun。
+- 结论：选兵模型本身没毛病；神鹿 10 局里 7 局也只有 mechGun + 少量 mechMinigun（只有 g8 有 plasmaTank 7 / gunShip 5，g12/g13 有 amphibiousJet 1-2）。规则 AI 当前状态（T2 机甲厂 1 座、没空军厂）匹配到神鹿的 mechMinigun 样本，与她多数局一致。
+
+### 2. 建造点占位 60 秒 → 180 秒
+- smoke43 里 5 个矿点各被重复提交 2-3 次（extractorT1 共 17 次、终局 8 座矿）；原因：builder 走路慢（远矿点 80-120 秒才到），60 秒占位过期后另一个空闲 builder 又点同一个矿点。
+- 改为 180 秒（`recent_builds` 过期时间）。
+- smoke45（双方 gap=8）：extractorT1 从 17 降到 13 次；但 600 秒超时未分胜负（ONGOING）：P0 mechGun 53 + mechMinigun 9，P1 通用模型 mechGun 48 + mechMinigun 4 + mechArtillery 3 + c_interceptor 1，P1 盖了 10 座机甲厂 + 10 座空军厂（通用模型没有建筑上限）。说明对 P1 通用模型（双方同节奏）胜负会波动（smoke43 胜 430 秒、smoke45 600 秒平），不是规则 AI 变弱。
+
+### 3. 火焰塔升级上限
+- smoke45 里火焰塔（c_turret_t2_flame）升级 6 次（神鹿 10 局共 3 次、约 0.3 次/局），加 `HUMAN_UPGRADE_CAPS["c_turret_t2_flame"] = 3`（累计上限）。
+- 炮塔 build 6 次（在场 3 座上限 + 被拆后重建），保留。
+
+### 4. 待办
+- 最终验收：神鹿本人用客户端连 `189.24.93.63:5327`，`run_rule_vs_human.py --tag g18` 实战一局（默认配置：Volcano 造兵间隔 8 秒、通用模型 1.5 秒、建筑/升级上限生效）。
+- 同节奏对 P1 通用模型的自测：smoke43 胜 430 秒、smoke45 600 秒平（P1 无上限暴兵），不再作为唯一验收口径。

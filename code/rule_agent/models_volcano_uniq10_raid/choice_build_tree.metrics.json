@@ -1,0 +1,74 @@
+{
+ "name": "choice_build_tree",
+ "n_train": 106,
+ "n_test": 11,
+ "classes": [
+  "extractorT1",
+  "mechFactory",
+  "c_turret_t1",
+  "airFactory",
+  "landFactory"
+ ],
+ "class_counts": {
+  "extractorT1": 53,
+  "mechFactory": 41,
+  "c_turret_t1": 17,
+  "airFactory": 5,
+  "landFactory": 1
+ },
+ "class_weights": null,
+ "train": {
+  "accuracy": 0.7547,
+  "n": 106,
+  "per_class": {
+   "extractorT1": {
+    "support": 48,
+    "precision": 0.695,
+    "recall": 0.854
+   },
+   "mechFactory": {
+    "support": 37,
+    "precision": 0.816,
+    "recall": 0.838
+   },
+   "c_turret_t1": {
+    "support": 15,
+    "precision": 0.75,
+    "recall": 0.2
+   },
+   "airFactory": {
+    "support": 5,
+    "precision": 1.0,
+    "recall": 1.0
+   },
+   "landFactory": {
+    "support": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   }
+  }
+ },
+ "test": {
+  "accuracy": 0.5455,
+  "n": 11,
+  "per_class": {
+   "extractorT1": {
+    "support": 5,
+    "precision": 0.5,
+    "recall": 0.6
+   },
+   "mechFactory": {
+    "support": 4,
+    "precision": 0.6,
+    "recall": 0.75
+   },
+   "c_turret_t1": {
+    "support": 2,
+    "precision": 0.0,
+    "recall": 0.0
+   }
+  }
+ },
+ "n_nodes": 21,
+ "fit_seconds": 0.1
+}

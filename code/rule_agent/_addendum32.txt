@@ -1,0 +1,29 @@
+
+---
+
+## 增补（2026-12-22 第三十二轮）：神鹿有空军厂时 27% 出空军；选兵权重 own_airFactory 1.2→3.0；smoke56 胜 446.6 秒
+
+### 1. 证据：空军厂盖了却不出空军（smoke55 终局 airFactory 2、空军兵 0）
+- smoke55：airFactory 在 273.2s / 279.4s 各盖 1 座，之后 29 次选兵全是 mechGun/mechMinigun，0 次空军。
+- 神鹿 g8-g17 r0 样本里有空军厂（airFactory≥1）时的 produce 共 44 次：**mechGun 25、mechMinigun 7、amphibiousJet 8、gunShip 3、heavyInterceptor 1** → 约 27% 出空军，多数仍是机甲。
+- 结论：不是“有空军厂就狂出空军”，但规则 AI 的 0 次偏少。
+
+### 2. 改动
+- `KNN_WEIGHTS["produce"]["own_airFactory"]`：1.2 → 3.0（只影响 112 维选兵 kNN；96 维没有这个特征）。
+- 目的：有空军厂时距离更看重“空军厂数”，邻居更容易落到神鹿有空军厂的样本上。
+
+### 3. smoke56（双方 gap=8）：P0 胜 446.6 秒
+- P0 produce：mechGun 31、mechMinigun 10、builder 2、scout 1。
+- P0 build：extractorT1 10、mechFactory 6（上限 6）、turret 3（上限 3）——**本局没盖空军厂**（所以空军权重改动在本局没被触发，效果待后续对局验证）。
+- P0 upgrade：extractorT2 6、火焰塔 3、extractorT3 3、mechFactoryT2 1（均在上限内）。
+- 终局：mechGun 5 + mechMinigun 6、矿 5 座（T3 2 + T2 3）、机甲厂 5 + T2 厂 1、火焰塔 3、credits 4290。
+- 进攻：army 15（14%）、enemy_base 25、nearest 13、push_factory 13、push_cc 12、factory 10、focus_factory 7 → 打兵 14%（神鹿 33%）。
+- 计数：agent0 httpCalls 13518 / decisions 433 / submitted 268 / httpErrors 7（0.05%）；agent1 13876 / 433 / 228 / 12。
+
+### 4. 战绩（当前线上版本）
+- 同节奏（双方 8 秒）：**7 胜 1 平**（smoke43/45/46/47/48/49/55/56）。
+- 默认配置：2 胜 1 平（smoke50/53/54）。
+- 镜像：1 平（smoke51）。
+
+### 5. 待办
+- 最终验收：神鹿本人用客户端连 `189.24.93.63:5327`，`run_rule_vs_human.py --tag g18` 实战一局。

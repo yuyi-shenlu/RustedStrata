@@ -1,0 +1,25 @@
+if funds <= 5528:
+  if enemy_buildings <= 6:
+    → extractorT2 (p=1.00, n=22)
+  else (enemy_buildings > 6):
+    if t <= 117.4:
+      → extractorT2 (p=1.00, n=4)
+    else (t > 117.4):
+      → extractorT2 (p=0.50, n=4)
+else (funds > 5528):
+  if enemy_mechFactory <= 0:
+    if army_ratio <= 1.541:
+      → extractorT2 (p=0.60, n=5)
+    else (army_ratio > 1.541):
+      → extractorT3 (p=1.00, n=4)
+  else (enemy_mechFactory > 0):
+    if enemy_buildings <= 4:
+      → extractorT2 (p=1.00, n=4)
+    else (enemy_buildings > 4):
+      if building_ratio <= 1.975:
+        if building_ratio <= 1.754:
+          → mechFactoryT2 (p=0.50, n=4)
+        else (building_ratio > 1.754):
+          → extractorT2 (p=1.00, n=5)
+      else (building_ratio > 1.975):
+        → mechFactoryT2 (p=0.50, n=4)

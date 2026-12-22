@@ -1,0 +1,36 @@
+{
+ "name": "opening_unit_tree",
+ "n_train": 9,
+ "n_test": 1,
+ "classes": [
+  "builder"
+ ],
+ "class_counts": {
+  "builder": 10
+ },
+ "class_weights": null,
+ "train": {
+  "accuracy": 1.0,
+  "n": 9,
+  "per_class": {
+   "builder": {
+    "support": 9,
+    "precision": 1.0,
+    "recall": 1.0
+   }
+  }
+ },
+ "test": {
+  "accuracy": 1.0,
+  "n": 1,
+  "per_class": {
+   "builder": {
+    "support": 1,
+    "precision": 1.0,
+    "recall": 1.0
+   }
+  }
+ },
+ "n_nodes": 1,
+ "fit_seconds": 0.0
+}

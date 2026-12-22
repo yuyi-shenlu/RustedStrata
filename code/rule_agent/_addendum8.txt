@@ -1,0 +1,22 @@
+
+---
+
+## 增补（2026-12-22 第八轮）：照神鹿集火残血目标（68% 证据）+ 对通用旧模型最快获胜 4 分 7 秒
+
+### 1. 证据：神鹿攻击优先打残血
+- 从 g8-g17 十局 team=1 的 attack 命令里，能对上目标单位的共 66 次：**45 次（68%）目标血量低于同类敌方平均血**，仅 5 次高于平均，16 次持平。
+- 结论：神鹿打架时会集火同类里血最少的单位，不是只打最近的。
+
+### 2. 本轮改动（`player/rule_agent.py`）
+- `try_attack`：目标类别为 army 时，在 650px 内的同类敌人里优先选 `hp` 最少的（`min(cand, key=(hp, dist))`），650px 内没有才退回最近；建筑/基地类目标仍按最近 + focus 锁定。
+
+### 3. smoke24 验证（P0 神鹿策略 vs P1 通用旧模型，--p1-general）
+- 结果：`naturalResult=LOCAL_NATIVE_VICTORY`、`endReason=NATIVE_TERMINAL`，游戏时间约 **247 秒（4 分 7 秒）** 拆掉 P1 基地，是三次 A/B 里最快（smoke19 436s、smoke22 519s、smoke24 247s）；P0 基地 4000 满血。
+- 关键帧：t=216 时 P0 已有 20 mechGun 压到 y=1119，P1 只剩 2 mechGun；t=245 时 P0 22 mechGun vs P1 1 mechGun，P1 CC 只剩 297 血，随即被拆。
+- P0：decisions 241、submitted 175、httpCalls 8310、httpErrors 39（0.47%）。
+- P0 命令：micro retreat_lowhp 47、produce mechGun 33、scout 16、guard_attack 14、push_cc 12、attack army 10、build extractorT1 6、attack cc 6、upgrade extractorT2 4、build mechFactory 4、push_factory 3、attack factory 3、builder 2、scout 2、enemy_base 2、upgrade mechFactoryT2 2。
+- 对比 smoke22（未集火残血，519s）：集火后更早清掉对面部队，经济优势滚起来更快，收尾更快。
+
+### 4. 当前状态
+- 规则层在线玩家（Volcano 神鹿策略）现版本 = 开局/补矿多厂/升级/刷兵 + 锁目标拆基地 + 残血后撤 + 侦察绕图 + 残血集火；对通用旧模型三战全胜且最快 4 分 7 秒。
+- 下一步仍是与神鹿真人实战验收；另外神鹿后期有较多 T2/T3 兵种（mechMinigun/plasmaTank/gunShip），我们的特征里没有 T2 厂/高级兵种计数，目前几乎只出 mechGun，这是后续可补的特征方向。

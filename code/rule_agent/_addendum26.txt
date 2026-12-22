@@ -1,0 +1,26 @@
+
+---
+
+## 增补（2026-12-22 第二十六轮）：开局节奏与神鹿对齐；镜像对局（双方 volcano 同策略）600 秒均势
+
+### 1. 开局前 75 秒命令序列核对（smoke50 默认配置）
+- 0.0s build extractorT1（神鹿 0s 建矿）✓
+- 0.8s produce builder（神鹿 0s 出 builder）✓
+- 1.7s produce scout（神鹿 0s 出 scout）✓
+- 2.8s upgrade extractorT2（神鹿 5-48s 升 T2 矿）✓
+- 9.0s produce builder（第 2 个）、11.0s build extractorT1（第 2 座矿）
+- 18.0s build mechFactory（神鹿 5-58s 建机甲厂）✓
+- 38.3s upgrade extractorT2（第 2 座）、39.3s build c_turret_t1、40.3s produce mechGun
+- 57.7s / 61.9s build mechFactory（第 2、3 座）、67.0s build extractorT1（第 3 座矿）
+- 结论：开局节奏（矿→builder→scout→升 T2 矿→第一座机甲厂→出机枪机甲→补厂补矿）与神鹿一致。
+
+### 2. smoke51：双方都用 volcano 专用策略（镜像对局）
+- 结果：600 秒 ONGOING（谁都没拆掉基地），P0 决策 581 条 / 提交 318 / 出错 16；P1 585 / 257 / 24。
+- P0：produce mechGun 49 + mechMinigun 11 + builder 3 + scout 1；build extractorT1 13、mechFactory 7、turret 3；upgrade extractorT2 7、火焰塔 3、extractorT3 3、mechFactoryT2 1。
+- P1：produce mechGun 44 + mechMinigun 5；build extractorT1 11、mechFactory 10、turret 5、airFactory 2；upgrade 同款。
+- 解读：两边都是“有上限 + 概率抽样”的同策略，互相防得住，600 秒均势属预期；真实对手是人类，不是镜像。
+
+### 3. 当前状态
+- 线上规则 AI 配置未变：矿点 ≤1200px、建筑/升级上限（施工在路上也算）、180 秒占点、Volcano 造兵 8 秒、选兵/进攻目标按神鹿邻居投票比例抽样。
+- 战绩：同节奏 5 胜 1 平；默认配置（8 秒 vs 1.5 秒）胜 401.2 秒；镜像 600 秒平。
+- 待办：神鹿本人客户端连 `189.24.93.63:5327`，`run_rule_vs_human.py --tag g18` 实战验收。

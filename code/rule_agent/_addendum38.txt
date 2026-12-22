@@ -1,0 +1,24 @@
+
+---
+
+## 增补（2026-12-22 第三十八轮）：smoke60 平（attack 权重改 cc 3.0/factories 2.0 无效，cc 仍只 1 次）；回退 attack 权重与矿上限 5
+
+### 1. smoke60（同节奏，attack 权重 enemy_cc 3.0 / enemy_factories 2.0）
+- 结果：600 秒 ONGOING（平）。
+- P0 produce：mechGun 60、mechMinigun 4、builder 3、scout 1；build extractorT1 10、mechFactory 7、turret 3、airFactory 2；upgrade extractorT2 6、火焰塔 3、T3 3、T2 厂 1。
+- 进攻：retreat_lowhp 82、army 41、enemy_base 22、factory 16、stage 15、focus_factory 15、push_cc 13、nearest 11、push_factory 9、extractor 3、focus_extractor 3、push_extractor 1、builder 1、**cc 1** → 提高权重后打 cc 仍只有 1 次（神鹿 12%），邻居还是给 factory/army。
+- 终局：mechGun 2 + mechMinigun 1（又打光）、矿 5 座（T3 3 + T2 2）、机甲厂 5 + T2 厂 1、空军厂 2、火焰塔 2 + 塔 1、credits 14105。
+- 计数：agent0 httpCalls 20723 / decisions 580 / submitted 336 / httpErrors 25（0.12%）；agent1 20226 / 578 / 333 / 48。
+
+### 2. 回退两项（回到已验证最好的 1200px 无矿上限版本）
+- attack 权重回 `enemy_cc 1.0 / enemy_factories 1.2`（改动无效）。
+- 去掉矿数量上限 5（`HUMAN_BUILD_CAPS` 只留 mechFactory 6 / airFactory 2）：
+  - 1200px 无矿上限：smoke45 平、46/47/48/49/55/56 胜 → 6 胜 1 平。
+  - 1200px + 矿上限 5（58 是 1600px）：smoke58 胜（1600px）、59 平、60 平 → 1 胜 2 平。
+  - 少 1 座矿 = 收入少，消耗战更吃亏；神鹿 5 座矿的“照法”在规则 AI 上不划算，先回到更好的版本。
+
+### 3. 战绩（当前线上：矿 1200px 无矿上限、兵少不野外接敌、move 模型关闭）
+- 同节奏（双方 8 秒）：**8 胜 3 平**（胜：43/46/47/48/49/55/56/58；平：45/59/60）。
+- 默认配置：2 胜 2 平（50/53/54/57）。
+- 镜像：1 平（51）。
+- 待办：神鹿本人客户端连 `189.24.93.63:5327`，`run_rule_vs_human.py --tag g18` 实战验收。

@@ -1,0 +1,27 @@
+
+---
+
+## 增补（2026-12-22 第十轮）：只给选兵用 112 维特征（建筑/升级保持原样），smoke26 验证获胜
+
+### 1. 先核对神鹿“有二级机甲厂时出什么兵”
+- 神鹿 g8-g17 里 `mechFactoryT2>0` 的选兵窗口：
+  - 军队 ≤15：mechGun 64、mechMinigun 24、amphibiousJet 5；
+  - 军队 16-24：mechGun 13、mechMinigun 5、plasmaTank 4、amphibiousJet 3、gunShip 1、heavyInterceptor 1；
+  - 军队 25+：gunShip 2。
+- 结论：即使升了二级机甲厂，神鹿大部分时候还是继续出机枪机甲，约 1/4 混出机枪机甲/两栖飞机等。我们只出 mechGun 不是完全错，只是少了那 ~26% 的混编。
+
+### 2. 改动（把上一轮的 112 维特征限定在选兵）
+- 服务器新增 `models_volcano_uniq10/knn_produce_112.json`（112 维特征，只含 produce 任务，来自 knn_112.json）。
+- `player/rule_agent.py::load_specialist_volcano`：若存在 `knn_produce_112.json`，只覆盖 `choice_produce_tree`；建筑/升级/进攻目标仍用 smoke24 验证过的 96 维 knn.json。
+- 离线核对 smoke24 局面：选兵预测与之前一致（t=120 mechGun 0.81、t=240 mechGun 1.00），建筑仍 96 维，避免再改建造/升级节奏。
+
+### 3. smoke26 验证（P0 神鹿策略 vs P1 通用旧模型，--p1-general）
+- 结果：`naturalResult=LOCAL_NATIVE_VICTORY`、`endReason=NATIVE_TERMINAL`，游戏时间约 **317 秒（5 分 17 秒）**；P1 基地被拆，P0 基地 4000 满血。
+- 关键帧：t=226 时 P0 22 兵 vs P1 3 兵；t=317 时 P0 23 兵 vs P1 0 兵、P1 基地只剩 822 血，随即被拆。
+- P0：decisions 315、submitted 235、httpCalls 11804、httpErrors 9（0.08%）。
+- P0 命令：produce mechGun 56、micro retreat_lowhp 46、attack army 25、scout 22、guard_attack 17、push_factory 14、build extractorT1 11、push_cc 9、build mechFactory 5、upgrade extractorT2 4、c_turret_t1 3、enemy_base 3、upgrade extractorT3 3、attack focus_extractor 3、attack factory 3、builder 2。
+- 本局没出高级兵种：二级机甲厂刚升时 kNN 仍判 mechGun（与神鹿多数情况一致）。
+
+### 4. 当前状态
+- 规则层线上版本：96 维选建筑/升级/进攻 + 112 维选兵 + 集火残血 + 残血后撤 + 侦察绕图 + 锁目标拆基地；对通用旧模型 A/B 四战全胜（smoke19 436s、smoke22 519s、smoke24 247s、smoke26 317s）。
+- 待办不变：与神鹿真人实战验收；若要稳定混出高级兵种，需要更多人类样本/重新训练树并做多局 A/B。

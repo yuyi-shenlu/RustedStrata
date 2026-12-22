@@ -1,0 +1,2 @@
+
+- smoke8（models_v2_volcano8，4 分钟规则 vs 规则）：开局 extractorT1(0s)→builder(0.8s)→upgrade extractorT2(1.8s)→scout(2.7s)→mechFactory(11.1s)→mechGun，前期贴合神鹿；最终双方各 1 mechFactory / 7-8 builder / 7-12 炮塔 / 3-4 mechGun。遗留问题：中后期树在“只有 mechFactory”的状态下会高置信预测 builder/炮塔（神鹿几乎不建塔、builder 只留 2-4 个），且会囤钱；下一步需补更多神鹿实战/类似状态样本或细化状态特征，再上真人对局验证。

@@ -1,0 +1,19 @@
+
+---
+
+## 增补（2026-12-22 第十六轮）：神鹿“被压/受损”局面离线贴合度审计（确认防守状态也像神鹿）
+
+### 1. 方法
+- 用 `state_actions_volcano.jsonl.gz` 里神鹿 g8-g17 的 r0 样本，筛出防守/受损窗口（`enemy_dist_min < 500` 或 `own.damaged > 0`），用当前线上 kNN（96 维选建筑/升级/进攻 + 112 维选兵）做 top1 预测对比她实际动作。
+
+### 2. 结果
+- 全部样本：选兵 249/268 = 92.9%、选建筑 100/117 = 85.5%、升级 62/64 = 96.9%、进攻目标 129/133 = 97.0%。
+- 防守/受损窗口：选兵 112/119 = **94.1%**、选建筑 21/24 = **87.5%**、升级 21/22 = **95.5%**、进攻目标 73/75 = **97.3%**。
+- 防守窗口选兵混淆：mechGun 76/76、mechMinigun 19/22、plasmaTank 8/10、amphibiousJet 4/4、gunShip 3/3、builder 2/2；只有 3 次 mechMinigun→mechGun、2 次 plasmaTank→mechGun。
+- 防守窗口选建筑：extractorT1 7/7、mechFactory 6/6、c_turret_t1 4/4、airFactory 4/4（仅 1 次 extractorT1 被预测成炮塔、1 次 mechFactory 预测成炮塔、1 次 extractorT1 预测成炮塔）。
+- 防守窗口升级：extractorT2 15/15、extractorT3 3/3、mechFactoryT2 2/3、c_turret_t2_flame 1/1。
+
+### 3. 结论
+- 线上 kNN 在神鹿被压/受损局面同样高度贴合（均 ≥87%），且能正确识别防守时的 T2 高级兵种（mechMinigun/plasmaTank/amphibiousJet/gunShip）和炮塔/空军厂。
+- 之前实战里很少出高级兵，不是模型不认识，而是实战到达的 T2 状态与神鹿样本的分布（兵力/资金/时间）不完全重合；抽样逻辑已就位，碰到混合票状态会按她的比例混出。
+- 本轮无代码改动；继续等神鹿说“来一局”做真人实战验收。

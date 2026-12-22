@@ -1,0 +1,17 @@
+
+---
+
+## 增补（2026-12-22 第十五轮）：最新版同策略自测 smoke30（回归验证）
+
+### 1. smoke30（P0、P1 都用最新版：112 维选兵抽样 + 朝基地后撤 + 集火残血，700s 对局）
+- 结果：`LOCAL_NATIVE_DEFEAT`（P1 胜）、`endReason=NATIVE_TERMINAL`，约 422 秒（7 分 02 秒）结束；P0 基地被打到 297→0，P1 基地 4000 满血、终盘 16 个机枪机甲、P0 0 兵。
+- 走势：t=120 双方各 7 兵；t=240 P1 17 兵压到 y=1376、P0 3 兵；t=355 P1 23 兵压到 y=1923，P0 2 兵在自家基地 (1540,2517) 防守（没有再出现 smoke27 那种残兵跑到地图角落的情况，朝基地后撤修复有效）。
+- 数据：P0 decisions 410 / submitted 259 / httpCalls 13020 / httpErrors 22（0.17%）；P1 decisions 411 / submitted 336 / httpCalls 13206 / httpErrors 13（0.10%）。
+- P0 命令：attack army 68、produce mechGun 57、guard_attack 25、scout enemy_base 21、build extractorT1 19、micro retreat_lowhp 17、produce builder 11、build mechFactory 9、produce scout 6、attack_move stage 6；升级 extractorT2 5、extractorT3 5、mechFactoryT2 3。
+- P1 命令：produce mechGun 88、builder 2、scout 2；升级 extractorT3 9、extractorT2 5、c_turret_t2_flame 3（火焰塔升级，和神鹿数据一致）。
+- 双方都没有炮塔/建造者刷屏（P0 建造者总计 11 是被压家期间死了补造，不是闲置乱造）。
+- 选兵抽样：本局双方仍只出机枪机甲（活局面里 kNN 邻居基本全票 mechGun；混合票只出现在个别 T2 状态）。
+
+### 2. 当前状态汇总
+- 规则层最新版对通用旧模型 A/B 六战全胜（436/519/247/317/342/456 秒）；同策略自测两局都能在 7-8 分钟拆基地（smoke27 P1 485s、smoke30 P1 422s）。
+- 真人对局脚本 `run_rule_vs_human.py` 已端到端验证；等神鹿说“来一局”即可开打验收。

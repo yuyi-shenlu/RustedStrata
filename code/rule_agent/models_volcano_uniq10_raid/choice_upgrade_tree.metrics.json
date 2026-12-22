@@ -1,0 +1,62 @@
+{
+ "name": "choice_upgrade_tree",
+ "n_train": 56,
+ "n_test": 8,
+ "classes": [
+  "extractorT2",
+  "mechFactoryT2",
+  "extractorT3",
+  "c_turret_t2_flame"
+ ],
+ "class_counts": {
+  "extractorT2": 48,
+  "mechFactoryT2": 8,
+  "extractorT3": 5,
+  "c_turret_t2_flame": 3
+ },
+ "class_weights": null,
+ "train": {
+  "accuracy": 0.8571,
+  "n": 56,
+  "per_class": {
+   "extractorT2": {
+    "support": 41,
+    "precision": 0.909,
+    "recall": 0.976
+   },
+   "mechFactoryT2": {
+    "support": 7,
+    "precision": 0.5,
+    "recall": 0.571
+   },
+   "extractorT3": {
+    "support": 5,
+    "precision": 1.0,
+    "recall": 0.8
+   },
+   "c_turret_t2_flame": {
+    "support": 3,
+    "precision": 0.0,
+    "recall": 0.0
+   }
+  }
+ },
+ "test": {
+  "accuracy": 0.875,
+  "n": 8,
+  "per_class": {
+   "extractorT2": {
+    "support": 7,
+    "precision": 1.0,
+    "recall": 0.857
+   },
+   "mechFactoryT2": {
+    "support": 1,
+    "precision": 0.5,
+    "recall": 1.0
+   }
+  }
+ },
+ "n_nodes": 17,
+ "fit_seconds": 0.09
+}

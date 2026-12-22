@@ -1,0 +1,29 @@
+
+---
+
+## 增补（2026-12-22 第二十八轮）：move 微操模型上线试验（smoke52 600 秒平），默认关闭保留开关
+
+### 1. 改动（照神鹿 move 样本）
+- `KNN_WEIGHTS` 加 `move` 权重（t/own_army/enemy_army/enemy_dist_min/own_damaged/army_ratio/value_ratio/own_mechGun 等）。
+- `load_specialist_volcano` 加载 `knn_move.json` → `trees["move_tree"]`（KnnTree，96 维，1037 条）。
+- 新增 `try_micro_move(own, enemies, mp, mode)`：
+  - advance：选离最近敌人最近的 1-2 个兵，朝敌人方向推 300px（停在敌人前 120px）；
+  - side：前排 1-2 个兵垂直敌人方向侧移 250px（按单位 id 奇偶选左右）；
+  - 基地 600px 内有敌人时不走位（先守家）。
+- 微操分支（Volcano 冷却 3.0 秒）：`RULE_MOVE_MODEL=1` 时按 move kNN 概率抽样 retreat/advance/side；retreat 走原有 `try_micro_retreat`（残血朝家退 280px）。
+
+### 2. smoke52（默认配置，move 模型开启）：600 秒 ONGOING（平）
+- 对比未开 move 模型的 smoke50：401.2 秒胜。
+- P0 微操：advance 18、side 7、retreat 8（共 33 次，神鹿约 104 次/局）。
+- P0 进攻：army 63（打兵比例回升到 43%）、enemy_base 18、push_cc 15、push_factory 13、stage 11、factory 7、extractor 5、builder 3、cc 1。
+- P0 produce：mechGun 56、mechMinigun 6、builder 3、scout 1；build extractorT1 11、mechFactory 7、turret 5、airFactory 2；upgrade extractorT2 6、火焰塔 3、T3 3、T2 厂 1。
+- 终局：兵打光（mechGun 0、mechMinigun 0），基地还在，credits 13026；P1 通用模型也还在。
+- 失败原因判断：advance 只挑 2 个最靠前的兵往敌人方向推 300px，等于让这 2 个先冲进敌阵送掉，同时打断集火；神鹿的 move 是跟她手速/判断配套的连续微操，单独抽出来每 3 秒机械执行一次反而有害。
+
+### 3. 处理
+- 默认关闭（`RULE_MOVE_MODEL` 默认 "0"），保留 `knn_move.json`、`try_micro_move` 与开关，之后想再试设 `RULE_MOVE_MODEL=1`。
+- 已验证：`load_specialist_volcano()` 正常加载 8 棵树（含 move_tree）；示例状态（army 8 / enemy 6 / dist 300 / damaged 2）move 模型给 retreat 0.81、advance 0.19。
+- 线上恢复为 smoke50 时的行为（默认配置 401.2 秒胜那版），无残留进程。
+
+### 4. 待办
+- 最终验收：神鹿本人用客户端连 `189.24.93.63:5327`，`run_rule_vs_human.py --tag g18` 实战一局。

@@ -1,0 +1,36 @@
+
+---
+
+## 增补（2026-12-22 第十九轮）：修掉重复造矿/重复升级/变体矿不计数；试兵种上限失败撤回；给建筑/升级加上限（smoke43 同节奏胜 430 秒）
+
+### 1. 修掉的四处执行层毛病（照神鹿实际做法）
+- **变体矿不计数**：游戏里升级后的矿类型会带后缀（`extractorT3_reinforced` 等），而神鹿样本里只记 `extractorT3` → 之前 `own_extractorT3` 特征恒为 0，kNN 一直以为“还没有 T3 矿”，反复推荐升 T3。`summarize_units` 加 `feat_type` 把变体归回主类型。
+- **重复升级**：`try_upgrade` 只认 `actionId` 形如 `target_数字`（`extractorT3_0` / `mechFactoryT2_2` / `c_turret_t2_flame_2`），不再匹配 `extractorT3_reinforced_1`（神鹿 g8-g17 十局从未点过 T3 二段变体）；已有 `productionQueue` 的建筑跳过。
+- **重复造矿**：协议里 builder 的 build waypoint 没有 `buildType` 字段（只有 kind + point），原来“同类型在建就跳过”的判断永远失效；改成收集所有 builder 的 build waypoint 坐标 + 最近 60 秒提交过的建造点作为 busy 点，`build_point` 选点避开；附近没有空矿点时返回 None（不在基地旁乱找地当矿）。
+- **结果**：smoke36 胜 501 秒（extractorT3 升级 7 次、每矿一次无变体，mechMinigun 10）；smoke37 胜 527 秒（mechGun 42 + mechMinigun 12，build 提交 24 次里 20 个不同点、重复 4 次）。
+
+### 2. 神鹿真实峰值核对（g8-g17 每局）
+- 矿 4-7（多数 5）；T2 矿 1-5；**T3 矿 0-3（多数 0，只有 g8 3 座、g12/g13 各 1 座）**
+- 机甲厂 2-6（多数 3-4）；**T2 机甲厂 0-1**；airFactory 0-2（只有 3 局有）
+- mechGun 12-20；mechMinigun 0-5；plasmaTank 只有 g8 7 个；amphibiousJet 只有 g12/g13 1-2 个；gunShip 只有 g8 5 个
+- army 峰值 13-25（多数 13-17）；资金峰值 9.8k-36k（她也攒很多钱）
+
+### 3. 三个实验（都不采用）
+- **smoke38（RULE_PRODUCE_GAP=16）**：600 秒超时未分胜负（ONGOING）；mechGun 23 + mechMinigun 8，终局只剩 2 个兵、钱 23977 → 太慢推不动。默认仍 8.0。
+- **smoke39（兵种上限按在场：mechGun≤20 等）**：输 455.6 秒（P0 基地被拆）；mechGun 仍造 40 个（按在场算，兵死了就补，没拦住）。
+- **smoke40（兵种上限改按累计 produced）**：输 514.1 秒；mechGun 停在 20、mechMinigun 2、builder 刷到 17 个（builder 上限按在场，死了就补）→ 兵少打不过。
+- 结论：**兵种数量上限撤回**（规则 AI 兵的操作质量不如神鹿，压数量会输）；只保留 builder 整局累计 ≤3、scout 累计 ≤1（防死一个补一个）。
+
+### 4. 环境变化：通用模型（P1）共享修复后变强
+- smoke41（P0 8 秒 / P1 1.5 秒）：600 秒超时；P1 一局造 155 个 mechGun + 11 座机甲厂 + 4 座空军厂。
+- smoke42（双方 8 秒）：600 秒超时；P0 57 兵 vs P1 61 兵；P0 钱多乱盖厂：build mechFactory 16 次、upgrade mechFactoryT2 16 次（神鹿每局 3.3 座 / 0.8 次）。
+- `RULE_PRODUCE_GAP` 现在对所有模型生效（默认 Volcano 8.0 秒、通用模型 1.5 秒）；自测公平对比用 `RULE_PRODUCE_GAP=8` 让双方同节奏。
+
+### 5. 建筑/升级上限（照神鹿峰值）+ smoke43/44
+- 新增上限（仅 Volcano 专用策略）：机甲厂 ≤6 座（含 T2）、空军厂 ≤2 座、T2 机甲厂最多升 1 次、T3 矿最多升 3 次。
+- **smoke43（双方 8 秒，带建筑/升级上限）**：**P0 胜 430.4 秒**；P0 produce mechGun 37 + mechMinigun 7 + builder 2 + scout 1；build extractorT1 17、mechFactory 7、turret 3、airFactory 3；upgrade extractorT2 8、火焰塔 3、extractorT3 3、mechFactoryT2 1；httpErrors 17/14551（0.12%）。上限全部按预期生效。
+- **smoke44（默认：P0 8 秒 / P1 1.5 秒）**：600 秒超时（ONGOING）；P0 mechGun 52 + mechMinigun 13（上限都生效），P1 通用模型造 156 个 mechGun + 15 座机甲厂 + 13 座空军厂 → 自测基准不再公平，之后自测统一用 `RULE_PRODUCE_GAP=8` 双方同节奏；对神鹿实战用默认配置。
+
+### 6. 待办
+- 最终验收：神鹿本人用客户端连 `189.24.93.63:5327`，`run_rule_vs_human.py --tag g18` 与规则 AI 实战一局。
+- plasmaTank / amphibiousJet / gunShip 仍未在实战出现（mechMinigun 已稳定 7-13 个）。

@@ -1,0 +1,100 @@
+{
+ "name": "choice_produce_tree",
+ "n_train": 242,
+ "n_test": 26,
+ "classes": [
+  "mechGun",
+  "mechMinigun",
+  "builder",
+  "scout",
+  "plasmaTank",
+  "amphibiousJet",
+  "gunShip",
+  "heavyInterceptor"
+ ],
+ "class_counts": {
+  "mechGun": 187,
+  "mechMinigun": 30,
+  "builder": 18,
+  "scout": 11,
+  "plasmaTank": 10,
+  "amphibiousJet": 8,
+  "gunShip": 3,
+  "heavyInterceptor": 1
+ },
+ "class_weights": null,
+ "train": {
+  "accuracy": 0.8223,
+  "n": 242,
+  "per_class": {
+   "mechGun": {
+    "support": 167,
+    "precision": 0.857,
+    "recall": 0.97
+   },
+   "mechMinigun": {
+    "support": 26,
+    "precision": 0.909,
+    "recall": 0.385
+   },
+   "builder": {
+    "support": 17,
+    "precision": 0.55,
+    "recall": 0.647
+   },
+   "scout": {
+    "support": 10,
+    "precision": 0.6,
+    "recall": 0.3
+   },
+   "plasmaTank": {
+    "support": 10,
+    "precision": 0.571,
+    "recall": 0.4
+   },
+   "amphibiousJet": {
+    "support": 8,
+    "precision": 1.0,
+    "recall": 0.75
+   },
+   "gunShip": {
+    "support": 3,
+    "precision": 0.75,
+    "recall": 1.0
+   },
+   "heavyInterceptor": {
+    "support": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   }
+  }
+ },
+ "test": {
+  "accuracy": 0.5385,
+  "n": 26,
+  "per_class": {
+   "mechGun": {
+    "support": 20,
+    "precision": 0.867,
+    "recall": 0.65
+   },
+   "mechMinigun": {
+    "support": 4,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "builder": {
+    "support": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "scout": {
+    "support": 1,
+    "precision": 0.5,
+    "recall": 1.0
+   }
+  }
+ },
+ "n_nodes": 29,
+ "fit_seconds": 0.15
+}

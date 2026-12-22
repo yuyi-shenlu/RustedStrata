@@ -1,0 +1,25 @@
+
+---
+
+## 增补（2026-12-22 第六轮）：照神鹿的 move 微操补上残血后撤 + 侦察兵绕图探路
+
+### 1. 神鹿真实 move 命令统计（g8-g17 十局，team=1）
+- move 命令：g8 142 次、g9 115 次（每局约 100-140 条），按单位计共 3,356 个“单位-移动”，绝大多数是军队单位（mechGun/mechMinigun/plasmaTank 等），builder 89、scout 19。
+- 军队 move 特征（g8/g9/g11）：一次只动 1-5 个单位（最常见 1-3 个）；90% 以上发生在离最近敌人 800px 内；平均移动距离 250-330px；约一半朝敌人方向、一半远离敌人（拉扯/后撤）。
+- scout move：每局 5-24 次，路线是“先去敌方基地方向 → 绕地图西侧/南侧矿点与边角 → 再回敌方一侧”，不是只停在一个点。
+
+### 2. 本轮改动（`player/rule_agent.py`）
+- `try_micro_retreat`：交战中（最近敌人 <700px）若有残血军队单位（hp < 55% maxHp），每 2.5 秒把最残的 1-2 个朝远离最近敌人方向拉 280px（对应神鹿的小股部队后撤），记为 `micro:retreat_lowhp`。
+- `next_scout_point`：侦察兵按航点循环探路：敌方基地 → 地图西侧 → 西南 → 东南 → 东侧 → 北侧 → 回敌方基地；到达 220px 内自动切下一个点；只要侦察兵活着就自动加入巡逻候选（不再被其他意图饿死）。
+- 修 bug：`clamp()` 返回的是 `{"x","y"}` 字典不是元组，微操里 `pt[0]` 触发 `KeyError: 0` 导致 smoke20 两个 agent 在 t≈100s 崩掉；已修正，并在 summary 里改为保存完整 traceback 方便以后定位。
+
+### 3. smoke22 验证（P0 神鹿策略 vs P1 通用旧模型，--p1-general）
+- 结果：`naturalResult=LOCAL_NATIVE_VICTORY`、`endReason=NATIVE_TERMINAL`，游戏时间约 519 秒（8 分 39 秒）拆掉 P1 基地；P0 基地 4000 满血。
+- P0：decisions 505、submitted 391、httpCalls 18958、httpErrors 51（0.27%）。
+- P0 命令分布：produce mechGun 103、micro retreat_lowhp 78、attack focus_cc 38、attack army 22、scout enemy_base 20、attack_move push_cc 19、build extractorT1 16、guard_attack 13、upgrade extractorT3 13、build mechFactory 12、push_factory 10、build airFactory 10、upgrade mechFactoryT2 8、upgrade extractorT2 6、attack cc 5、focus_factory 4、c_turret_t1 3、enemy_base 3。
+- P1 通用模型：decisions 499、submitted 379、httpErrors 18；终局被拆掉基地。
+- 与 smoke19（无微操/无绕图侦察，436 秒获胜）相比：这次多用了 78 次残血后撤和 20 次侦察探路，照样获胜；侦察探路还提前发现了敌方基地/建筑位置。
+
+### 4. 当前状态与后续
+- 规则层在线玩家已具备：神鹿 Volcano 开局/补矿多厂/升级/刷兵、压基地与锁目标拆基地、残血单位后撤微操、侦察兵绕图探路；A/B 对通用旧模型两连胜（smoke19 436s、smoke22 519s），且 httpErrors <0.3%。
+- 待办：① 与神鹿真人实战验收（唯一最终标准）；② 微操目前只做“残血后撤”，神鹿还有“小股朝敌/侧翼拉扯、集火”等更细的 move，需要更多人类对局数据支撑；③ 劣势/被压家时的操作仍是数据空白（人类样本全是胜局）。
