@@ -1266,6 +1266,7 @@ class RulePlayer:
                         return rec
         # ---- 正常意图：按“最久没做过的类型优先”轮转，让建造/生产/升级/进攻像人类一样并行推进 ----
         raw_intents = self.trees["intent_tree"].predict_probs(x) if self.trees.get("intent_tree") else [("生产", 1.0)]
+        raw_intents = [(alias_intent_label(a), b) for a, b in raw_intents if alias_intent_label(a) not in ("机动", "其他")] or [("生产", 1.0)]
         top_intent, top_p = raw_intents[0]
         intents = [(it, p) for it, p in raw_intents if p >= 0.10][:5] or raw_intents[:1]
         # 神鹿同一时间段会同时造矿/造兵/升级（意图树只记窗口第一条动作），所以升级/生产/建造
@@ -1773,3 +1774,20 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# ---- 2026-12-22 v3 新标签（labels_docs_v1）→ 规则层既有意图的别名映射 ----
+_RULE_INTENT_ALIAS = {
+    "补兵": "生产", "补建造者": "生产",
+    "开矿/扩张": "建造", "建厂": "建造", "建塔防守": "建造", "建造": "建造",
+    "升科技": "升级",
+    "偷矿": "偷矿",
+    "骚扰/偷建造者": "进攻", "偷厂/拆厂": "进攻", "压基地/斩首": "进攻",
+    "拆防御": "进攻", "正面交战": "进攻", "正面推进": "进攻", "小股骚扰/偷矿": "进攻",
+    "侦察": "巡逻/守卫",
+    "巡逻/守卫": "巡逻/守卫", "维修/回收": "维修/回收", "运输": "运输",
+}
+
+
+def alias_intent_label(it):
+    return _RULE_INTENT_ALIAS.get(it, it)

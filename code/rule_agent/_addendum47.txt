@@ -1,0 +1,13 @@
+
+---
+
+## 增补（2026-12-22 深夜，第四十七轮）：新标签+空间特征重训 v3 完成
+
+1. quality 口径：`quality_ok=False` 主因是 gap(>5s 空洞) 7682 个；训练改硬指标（错帧≤5%、迷雾≥15%、tick不回退、first_correct≤150，忽略 gap）→ 可用 12374/13951 视角（88.7%），清单 `data/usable_views_v1.json`。
+2. 补抽：`online_update.extract_new()` 抽回 17 视角；剩 36 视角/21 局只有 snapshots、缺 capture_meta 的采集残局 → 排除。
+3. 空间特征：`build_state_samples_v2.py` 每条样本新增 sp_squad / sp_d_own_cc / sp_d_enemy_cc / sp_dist_army_to_enemy_cc / sp_d_enemy_army / sp_d_enemy_turret / sp_d_enemy_econ / sp_enemy_half（备份 .bak_before_spatial_20261222）。全量重抽到 `data/state_v3`（8 分片 live-only：8815 视角，2,119,508 行，胜方 958,833 行）。
+4. 训练：`train_trees_v3.py`（文档新标签 labels_docs_v1 + 空间特征，120 维）→ `models_v3_docs_v1`。指标 v2→v3：
+   intent 0.4382→0.4306（8→19 类）；choice_produce 0.657→0.6185；choice_build 0.5762→0.5975；choice_upgrade 0.5412→0.6059；attack_target 0.7408→0.9318；opening_factory 0.6426→0.6466；opening_unit 0.7707→0.7385。
+   口径注意：v3 只训了实时 8218 视角（旧 3852 视角没重抽、未合并），produce 样本 61k vs v2 111k。
+5. `player/rule_agent.py` 加 `alias_intent_label`（新标签→旧意图别名），py_compile 通过；tests/test_layers.py、tests/test_model_compat.py 通过。
+6. 待做：shadow_eval 适配 v3 的 120 维 row_vector → 离线影子对照；然后上线 A/B（模型目录指向 models_v3_docs_v1）；新代码再推 GitHub。
