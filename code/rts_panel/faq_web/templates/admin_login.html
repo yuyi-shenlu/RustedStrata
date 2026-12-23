@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登录 · RTS 项目控制台</title>
+<link rel="stylesheet" href="/admin/assets/admin.css">
+</head>
+<body class="login-body">
+  <main class="login-card">
+    <h1>RTS 项目控制台</h1>
+    <p class="muted">rts.shenlu.help · 后台管理登录</p>
+    {% if error %}<div class="alert alert-error" role="alert"{% if error_code %} data-error="{{ error_code }}"{% endif %}>{{ error }}</div>{% endif %}
+    <form method="post" action="/admin/login" autocomplete="off">
+      <input type="hidden" name="csrf_token" value="{{ csrf }}">
+      <label for="username">账号</label>
+      <input id="username" name="username" type="text" required maxlength="128" autofocus autocomplete="username">
+      <label for="password">口令</label>
+      <input id="password" name="password" type="password" required maxlength="256" autocomplete="current-password">
+      <button type="submit" class="btn btn-primary btn-block">登录</button>
+    </form>
+    <p class="muted small"><a href="/">← 返回 FAQ</a></p>
+  </main>
+</body>
+</html>

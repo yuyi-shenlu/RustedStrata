@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RTS 项目控制台</title>
+<link rel="stylesheet" href="/admin/assets/admin.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">RTS 项目控制台</div>
+  <nav class="tabs" id="tabs">
+    <a class="tab" href="/">FAQ</a>
+    <button class="tab active" data-tab="ops">服务端模型训练控制</button>
+    <button class="tab" data-tab="collect">数据采集</button>
+    <button class="tab" data-tab="audit">审计</button>
+  </nav>
+  <div class="user"><span id="who">{{ meta.user }}</span><button id="logout-btn" class="btn btn-small">退出</button></div>
+</header>
+
+<main>
+  <div id="stale-banner" class="alert alert-warn" hidden>
+    worker 快照超过 15s 未更新（显示的可能不是最新状态）。
+  </div>
+  <div id="global-error" class="alert alert-error" hidden></div>
+
+  <!-- ============ 服务端模型训练控制 ============ -->
+  <section class="panel" data-panel="ops">
+    <div class="cards" id="cards"></div>
+
+    <h2>服务状态</h2>
+    <div class="table-wrap">
+      <table class="data" id="svc-table">
+        <thead><tr>
+          <th>单元</th><th>状态</th><th>子状态</th><th>PID</th><th>内存</th>
+          <th>NRestarts</th><th>启动时间</th><th>操作</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="muted small">说明：<code>rw-rule-bench</code> 为 transient 单元，首期仅支持快照状态与停止（启动/重启返回 400 <code>bench_transient_unsupported</code>）。启动无需确认；停止/重启/切模型为危险操作，需二次确认并可审计。</p>
+
+    <div class="grid2">
+      <div class="box">
+        <h2>切换 arena 模型 <span class="badge badge-danger">危险 · 需二次确认</span></h2>
+        <div class="row">
+          <label for="model-select">目标模型</label>
+          <select id="model-select"></select>
+          <button id="switch-model-btn" class="btn btn-danger">切换模型</button>
+        </div>
+        <p class="muted small">仅枚举 <code>/root/rw/rule_agent/models_*</code> 且含模型文件的目录；切换经 drop-in 覆盖 + 20s 稳定期校验，失败自动回滚；同值 no-op。当前模型与最近归档会在确认框中显示。</p>
+      </div>
+
+      <div class="box">
+        <h2>采集与日志</h2>
+        <div class="row">
+          <button id="collect-refresh-btn" class="btn">刷新采集统计</button>
+          <span class="muted small">触发 <code>rts-stats-collect.service</code> 并校验 <code>generated_ts</code> 递增</span>
+        </div>
+        <div class="row">
+          <label for="log-key">日志</label>
+          <select id="log-key"></select>
+          <select id="log-lines">
+            <option value="50">50 行</option>
+            <option value="200">200 行</option>
+            <option value="500">500 行</option>
+          </select>
+          <button id="log-tail-btn" class="btn">读取日志</button>
+        </div>
+      </div>
+    </div>
+
+    <h2>任务队列（最近 50）</h2>
+    <div class="row">
+      <label for="job-status-filter">状态过滤</label>
+      <select id="job-status-filter">
+        <option value="">全部</option>
+        <option value="queued">queued</option>
+        <option value="running">running</option>
+        <option value="done">done</option>
+        <option value="failed">failed</option>
+        <option value="canceled">canceled</option>
+        <option value="rejected">rejected</option>
+      </select>
+      <button id="jobs-refresh-btn" class="btn btn-small">刷新</button>
+    </div>
+    <div class="table-wrap">
+      <table class="data" id="jobs-table">
+        <thead><tr>
+          <th>#</th><th>模板</th><th>参数摘要</th><th>状态</th><th>操作人</th>
+          <th>创建时间</th><th>耗时</th><th>操作</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <div id="job-detail" class="box" hidden>
+      <div class="row space-between">
+        <h2 id="job-detail-title">任务详情</h2>
+        <button id="job-detail-close" class="btn btn-small">关闭</button>
+      </div>
+      <div id="job-detail-err" class="alert alert-error" hidden></div>
+      <pre id="job-detail-text" class="pre"></pre>
+      <pre id="job-detail-pre" class="pre" hidden></pre>
+    </div>
+
+    <div id="log-view" class="box" hidden>
+      <div class="row space-between">
+        <h2>日志输出</h2>
+        <button id="log-view-close" class="btn btn-small">关闭</button>
+      </div>
+      <p class="muted small" id="log-view-meta"></p>
+      <pre id="log-view-text" class="pre pre-log"></pre>
+    </div>
+  </section>
+
+  <!-- ============ 数据采集 ============ -->
+  <section class="panel" data-panel="collect" hidden>
+    <div class="row space-between">
+      <h2>数据采集（只读指标）</h2>
+      <button id="metrics-refresh-btn" class="btn btn-small">刷新</button>
+    </div>
+    <p class="muted small" id="metrics-meta"></p>
+    <div class="alert alert-info" id="metrics-note"></div>
+    <div class="cards" id="metrics-cards"></div>
+    <h2>各实例（instances）</h2>
+    <div class="table-wrap">
+      <table class="data" id="instances-table">
+        <thead><tr></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <h2>速率（rates）</h2>
+    <div class="kv" id="rates-kv"></div>
+    <h2>原始字段说明</h2>
+    <div class="kv" id="defs-kv"></div>
+  </section>
+
+  <!-- ============ 审计 ============ -->
+  <section class="panel" data-panel="audit" hidden>
+    <div class="row space-between">
+      <h2>审计记录（最近 100 条）</h2>
+      <div class="row">
+        <select id="audit-action-filter">
+          <option value="">全部 action</option>
+        </select>
+        <button id="audit-refresh-btn" class="btn btn-small">刷新</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data" id="audit-table">
+        <thead><tr>
+          <th>时间</th><th>action</th><th>operator</th><th>remote_ip</th>
+          <th>template</th><th>参数摘要</th><th>job</th><th>result</th><th>耗时ms</th><th>detail</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<!-- confirm modal -->
+<div id="modal-backdrop" class="modal-backdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <h2 id="modal-title">确认执行危险操作</h2>
+    <dl class="modal-kv" id="modal-kv"></dl>
+    <p class="muted small" id="modal-hint">确认后任务将进入队列，由 root worker 按白名单模板执行并写入审计。</p>
+    <div class="modal-actions">
+      <button id="modal-cancel" class="btn">取消</button>
+      <button id="modal-ok" class="btn btn-danger">确认执行</button>
+    </div>
+  </div>
+</div>
+
+<script id="panel-meta" type="application/json">{{ meta|tojson }}</script>
+<script src="/admin/assets/admin.js"></script>
+</body>
+</html>

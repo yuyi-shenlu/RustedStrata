@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if single and entries %}{{ entries[0].title }} · {% endif %}项目 FAQ</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20261222b') }}">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-in">
+      <a class="brand" href="{{ url_for('index') }}">项目 <span>FAQ</span></a>
+      <input id="q" class="search" type="search" placeholder="搜索问题或正文关键词，例如 625 / 特征 / 维度 / 线上 / 609 …" autocomplete="off">
+      <a class="tbtn" href="{{ url_for('raw') }}" target="_blank" rel="noopener">Markdown 原文</a>
+      <a class="tbtn" href="{{ url_for('download') }}">下载 FAQ.md</a>
+      <a class="tbtn" href="/stats/" target="_blank" rel="noopener">采集统计</a>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <aside class="side">
+      <h3>问题目录</h3>
+      {% if entries %}
+        <ul class="toc" id="toc">
+          {% for e in entries %}
+          <li><a href="#{{ e.id }}" data-id="{{ e.id }}"><span class="qn">{{ e.idx }}</span>{{ e.title }}</a></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <div class="empty-side">FAQ 里还没有 "## Q…" 形式的问题条目。</div>
+      {% endif %}
+      <div class="side-meta">
+        共 <strong>{{ meta.n_questions }}</strong> 问<br>
+        来源：<code>{{ meta.path }}</code><br>
+        {% if meta.mtime %}文件更新：{{ meta.mtime }}<br>{% endif %}
+        <a href="{{ url_for('api_faq') }}" target="_blank" rel="noopener">JSON API</a>
+      </div>
+    </aside>
+
+    <main>
+      {% if not single %}
+      <section class="doc-head">
+        {{ header_html | safe }}
+      </section>
+      {% endif %}
+
+      {% for e in entries %}
+      <article class="q" id="{{ e.id }}" data-idx="{{ e.idx }}">
+        <div class="q-head">
+          <span class="q-idx">Q{{ e.idx }}</span>
+          <h2>{{ e.title }}</h2>
+          <a class="q-anchor" href="#{{ e.id }}" title="复制此问链接">#</a>
+        </div>
+        <div class="q-body">
+          {{ e.body_html | safe }}
+        </div>
+      </article>
+      {% endfor %}
+
+      <div class="no-hit" id="noHit">没有找到匹配的问答。试试更短的关键词，或 <a href="{{ url_for('index') }}">清空搜索</a>。</div>
+    </main>
+  </div>
+
+  <footer class="foot">
+    FAQ Web · 页面内容实时读取 <code>{{ meta.path }}</code>，改完文件刷新即可生效 · 服务渲染于 {{ meta.updated }}
+  </footer>
+
+  <script>
+    (function () {
+      var input = document.getElementById('q');
+      var cards = Array.prototype.slice.call(document.querySelectorAll('.q'));
+      var links = Array.prototype.slice.call(document.querySelectorAll('#toc a'));
+      var noHit = document.getElementById('noHit');
+      var docHead = document.querySelector('.doc-head');
+
+      function norm(s) { return s.toLowerCase().replace(/\s+/g, ''); }
+
+      function applyFilter() {
+        var kw = norm(input.value);
+        var shown = 0;
+        cards.forEach(function (card) {
+          var body = norm(card.textContent);
+          var hit = !kw || body.indexOf(kw) >= 0;
+          card.classList.toggle('hidden', !hit);
+          if (hit) shown++;
+        });
+        links.forEach(function (a) {
+          var card = document.getElementById(a.dataset.id);
+          var li = a.parentElement;
+          li.style.display = (card && card.classList.contains('hidden')) ? 'none' : '';
+        });
+        if (noHit) noHit.classList.toggle('show', kw && shown === 0);
+        if (docHead) docHead.style.opacity = kw ? '.45' : '1';
+      }
+      if (input) input.addEventListener('input', applyFilter);
+
+      // 侧栏高亮当前可见问题
+      var byId = {};
+      links.forEach(function (a) { byId[a.dataset.id] = a; });
+      if ('IntersectionObserver' in window && cards.length) {
+        var io = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) {
+            if (en.isIntersecting) {
+              links.forEach(function (a) { a.classList.remove('active'); });
+              var a = byId[en.target.id];
+              if (a) a.classList.add('active');
+            }
+          });
+        }, { rootMargin: '-80px 0px -65% 0px', threshold: 0 });
+        cards.forEach(function (c) { io.observe(c); });
+      }
+    })();
+  </script>
+</body>
+</html>
