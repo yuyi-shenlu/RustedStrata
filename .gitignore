@@ -7,3 +7,9 @@ __pycache__/
 *.log
 .DS_Store
 Thumbs.db
+
+# 2026-12-23 sync: large paper binaries, trained model pools, panel secrets/runtime DB
+docs/research/papers/
+code/rule_agent/models/
+code/rts_panel/**/admin.env
+code/rts_panel/**/panel.db
