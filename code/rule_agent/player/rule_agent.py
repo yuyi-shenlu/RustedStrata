@@ -86,19 +86,64 @@ def unit_class(t, bld=False):
     return "army"
 
 
+def _feat_val(x, f):
+    """训练/推理特征一致性：缺省/None 统一按 -1.0（league_ml._matrix 同口径）。"""
+    v = x.get(f)
+    try:
+        return float(v) if v is not None else -1.0
+    except Exception:
+        return -1.0
+
+
+def _eval_flat_tree(tp, x, features=None):
+    """遍历导出的 GBDT 扁平树。tp["f"] 存的是**特征列号**（训练矩阵下标），
+    必须经 features[列号] 映射为特征名再查 x（否则所有特征都取不到，退化成常数输出）。"""
+    f, t, l, r, v = tp["f"], tp["t"], tp["l"], tp["r"], tp["v"]
+    i = 0
+    while f[i] >= 0:
+        col = f[i]
+        fname = features[col] if features is not None else col
+        i = l[i] if _feat_val(x, fname) <= t[i] else r[i]
+    return v[i]
+
+
 class Tree:
+    """单棵 CART（旧模型 cart）或 GBDT 集成（gbdt_v1，多分类 softmax(raw/temperature)）。
+    gbdt_v1 带 calibrated=True，供上层做弃权门控。"""
+
     def __init__(self, path):
         d = json.load(open(path, encoding="utf-8"))
         self.classes = d["classes"]
         self.features = d["features"]
-        self.nodes = d["nodes"]
+        self.fmt = d.get("format", "cart")
+        self.calibrated = self.fmt.startswith("gbdt")
+        self.temperature = float(d.get("temperature", 1.0))
+        if self.fmt == "gbdt_v1":
+            self.n_classes = int(d.get("n_classes") or len(self.classes))
+            self.trees = d["trees"]
+            self.nodes = None
+        else:
+            self.nodes = d["nodes"]
+            self.trees = None
 
     def predict_probs(self, x):
+        if self.trees is not None:
+            C = self.n_classes
+            raw = [0.0] * C
+            for k, tp in enumerate(self.trees):
+                raw[k % C] += _eval_flat_tree(tp, x, self.features)
+            inv_t = 1.0 / max(self.temperature, 1e-3)
+            z = [r * inv_t for r in raw]
+            m = max(z)
+            e = [math.exp(v - m) for v in z]
+            s = sum(e) or 1.0
+            order = sorted(range(C), key=lambda i: -e[i])
+            return [(self.classes[i], round(e[i] / s, 6)) for i in order if e[i] > 0]
         ni = 0
         while not self.nodes[ni].get("leaf"):
             nd = self.nodes[ni]
             f = self.features[nd["feat"]]
-            ni = nd["left"] if float(x.get(f, 0.0)) <= nd["thr"] else nd["right"]
+            ni = nd["left"] if _feat_val(x, f) <= nd["thr"] else nd["right"]
         nd = self.nodes[ni]
         order = sorted(range(len(self.classes)), key=lambda i: -nd["probs"][i])
         return [(self.classes[i], float(nd["probs"][i])) for i in order if nd["probs"][i] > 0]
@@ -106,6 +151,36 @@ class Tree:
     def predict(self, x):
         out = self.predict_probs(x)
         return out[0] if out else ("?", 0.0)
+
+
+class ValueHead:
+    """二分类胜率头（gbdt_bin_v1）：p = sigmoid(sum(raw trees) / temperature)。"""
+
+    def __init__(self, path):
+        d = json.load(open(path, encoding="utf-8"))
+        if d.get("format") != "gbdt_bin_v1":
+            raise ValueError("unsupported value head format: %r" % (d.get("format"),))
+        self.features = d["features"]
+        self.trees = d["trees"]
+        self.temperature = float(d.get("temperature", 1.0))
+        self.calibrated = True
+
+    def predict(self, x):
+        raw = sum(_eval_flat_tree(tp, x, self.features) for tp in self.trees)
+        z = raw / max(self.temperature, 1e-3)
+        if z >= 0:
+            return 1.0 / (1.0 + math.exp(-z))
+        ez = math.exp(z)
+        return ez / (1.0 + ez)
+
+
+def _choice_abstained(tree, probs):
+    """已校准（gbdt）选择器：top1 低于阈值视为弃权，不执行该意图（交回其他候选/规则）。"""
+    if tree is None or not getattr(tree, "calibrated", False) or not probs:
+        return False
+    if not _enable("RULE_ABSTAIN", "1"):
+        return False
+    return float(probs[0][1]) < float(os.environ.get("RULE_CHOICE_ABSTAIN_P", "0.20"))
 
 
 KNN_WEIGHTS = {
@@ -234,6 +309,22 @@ def load_models():
         fp = base / (name + ".tree.json")
         if fp.is_file():
             trees[name] = Tree(fp)
+    vh = base / "value_head.tree.json"
+    if vh.is_file() and _enable("RULE_VALUE_HEAD", "1"):
+        try:
+            # 值头只在验证集 AUC 达标时启用（小样本噪声期自动不接进攻闸门，退回旧规则）
+            _vd = json.load(open(vh, encoding="utf-8"))
+            _min_auc = float(os.environ.get("RULE_VALUE_HEAD_MIN_AUC", "0.55"))
+            # 值头启用三重门：验证 AUC 达标 + 验证集覆盖足够局数/样本量
+            # （小样本下按局分组验证的 AUC 方差极大：10 局留一局 AUC 0.001~0.931，均值 0.478）
+            _min_val = int(os.environ.get("RULE_VALUE_HEAD_MIN_VAL", "300"))
+            _min_games = int(os.environ.get("RULE_VALUE_HEAD_MIN_GAMES", "3"))
+            if (float(_vd.get("val_auc", 0.0)) >= _min_auc
+                    and int(_vd.get("val_n", 0)) >= _min_val
+                    and int(_vd.get("val_groups", 0)) >= _min_games):
+                trees["value_head"] = ValueHead(vh)
+        except Exception:
+            pass
     prices = {}
     if (MODEL_DIR / "prices.json").is_file():
         prices = json.load(open(MODEL_DIR / "prices.json", encoding="utf-8"))
@@ -1191,8 +1282,8 @@ class RulePlayer:
                 return True
         return False
 
-    def _plan(self, t, own, enemies, so, credits):
-        """感知 -> 信念 -> 战略状态。返回 (st, ctx)；关闭新层时返回 (None, None)。"""
+    def _plan(self, t, own, enemies, so, credits, x=None):
+        """感知 -> 信念 -> 值头 -> 战略状态。返回 (st, ctx)；关闭新层时返回 (None, None)。"""
         if self.mech is None and self.belief is None and self.strategy is None:
             return None, None
         bx, by = self.base_anchor(own)
@@ -1212,6 +1303,14 @@ class RulePlayer:
                     len(u.get("productionQueue") or []) < 2:
                 idle_fac += 1
         bs = self.belief.summary() if self.belief is not None else {}
+        # value/胜率头：从当前状态特征估 p_win，交给 strategy 做进攻闸门（缺模型时 None，退回旧规则）
+        p_win = None
+        _vh = self.base_trees.get("value_head") if isinstance(getattr(self, "base_trees", None), dict) else None
+        if _vh is not None and isinstance(x, dict):
+            try:
+                p_win = round(float(_vh.predict(x)), 4)
+            except Exception:
+                p_win = None
         ctx = {
             "t": t, "funds": float(credits or 0.0), "army_n": len(own_army),
             "factories": int(so.get("factories") or 0), "extractors": int(so.get("extractors") or 0),
@@ -1225,7 +1324,7 @@ class RulePlayer:
             "aa_units": aa["units"], "aa_dps": aa["dps"], "anti_armor_units": anti_armor,
             "base_threat": bool(base_threat), "base_threat_n": len(base_threat),
             "has_air_factory": self._has_complete_type(own, "airFactory"),
-            "aa": aa,
+            "aa": aa, "p_win": p_win,
         }
         st = self.strategy.update(ctx) if self.strategy is not None else None
         # 空军厂建成时刻：留给机制层“有空军厂却 0 空军”的首架触发（默认 8s 后仍未出空军即补 1 架）
@@ -1301,11 +1400,15 @@ class RulePlayer:
                 if not self.enemy_base_guess:
                     self.enemy_base_guess = (e.get("x"), e.get("y"))
         x, so, se = self.build_features(obs, world, mp, own, enemies, allies, map_name)
-        st, sctx = self._plan(t, own, enemies, so, float(x.get("funds") or 0.0))
+        st, sctx = self._plan(t, own, enemies, so, float(x.get("funds") or 0.0), x=x)
         rec = {"t": round(t, 1), "frame": frame, "funds": x.get("funds"), "own_army": so["army"],
                "own_builders": so["builders"], "own_factories": so["factories"],
                "own_extractors": so["extractors"], "enemy_visible": se["total"], "cmd": None}
         rec.update(self._aux_fields(st))
+        if sctx and sctx.get("p_win") is not None:
+            rec["p_win"] = sctx["p_win"]
+        if st is not None:
+            rec["ttl_left"] = None if st.ttl_left == float("inf") else round(st.ttl_left, 1)
         now = time.time()
         # 神鹿实战造兵约 2.4 次/分钟（一局 12-50 次），Volcano 专用策略默认 8 秒一次；
         # 通用模型保持原来 1.5 秒。环境变量 RULE_PRODUCE_GAP 可覆盖（自测时双方设同一个值公平对比）
@@ -1374,18 +1477,39 @@ class RulePlayer:
                         self.last_cmd["open_factory"] = now
                         return rec
         # ---- 正常意图：按“最久没做过的类型优先”轮转，让建造/生产/升级/进攻像人类一样并行推进 ----
-        raw_intents = self.trees["intent_tree"].predict_probs(x) if self.trees.get("intent_tree") else [("生产", 1.0)]
-        raw_intents = [(alias_intent_label(a), b) for a, b in raw_intents if alias_intent_label(a) not in ("机动", "其他")] or [("生产", 1.0)]
+        _itree = self.trees.get("intent_tree")
+        raw_intents = _itree.predict_probs(x) if _itree else [("生产", 1.0)]
+        # 弃权门控（仅对已校准的 gbdt 模型生效）：意图树 top1 概率低于阈值时不信树，
+        # 改由下方选择器置信度 + strategy 显式补入的意图驱动（低置信不硬执行）。
+        if _itree is not None and getattr(_itree, "calibrated", False) and _enable("RULE_ABSTAIN", "1") and raw_intents:
+            _p1 = float(raw_intents[0][1])
+            _p2 = float(raw_intents[1][1]) if len(raw_intents) > 1 else 0.0
+            _abst_thr = float(os.environ.get("RULE_ABSTAIN_P", "0.30"))
+            if _p1 < _abst_thr or (_p1 - _p2) < float(os.environ.get("RULE_ABSTAIN_MARGIN", "0.0")):
+                rec["abstain"] = True
+                raw_intents = []
+        raw_intents = [(alias_intent_label(a), b) for a, b in raw_intents if alias_intent_label(a) not in ("机动", "其他")]
+        _abstained = not raw_intents
+        if not raw_intents:
+            raw_intents = [("生产", 1.0)]
         top_intent, top_p = raw_intents[0]
-        intents = [(it, p) for it, p in raw_intents if p >= 0.10][:5] or raw_intents[:1]
+        if _abstained:
+            # 树弃权：不把任何来自意图树的低置信意图塞进候选（仅保留下面按选择器阈值/战略补入的）
+            intents = []
+        else:
+            intents = [(it, p) for it, p in raw_intents if p >= 0.10][:5] or raw_intents[:1]
         # 神鹿同一时间段会同时造矿/造兵/升级（意图树只记窗口第一条动作），所以升级/生产/建造
         # 只要各自的选择器置信度够高，也加入候选，再由“最久没做过优先”轮转执行。
         _names = {it for it, _ in intents}
         for it, tkey, thr in (("生产", "choice_produce_tree", 0.5), ("建造", "choice_build_tree", 0.5),
                               ("升级", "choice_upgrade_tree", 0.5)):
-            if it in _names or not self.trees.get(tkey):
+            _ct = self.trees.get(tkey)
+            if it in _names or not _ct:
                 continue
-            lab, cp = self.trees[tkey].predict(x)
+            _cp = _ct.predict_probs(x)
+            if not _cp or _choice_abstained(_ct, _cp):  # 已校准选择器低置信弃权：不再硬塞意图
+                continue
+            lab, cp = _cp[0]
             if lab and cp >= thr:
                 intents.append((it, round(cp, 2)))
         if "进攻" not in _names:
@@ -1393,9 +1517,12 @@ class RulePlayer:
             if len(army_u) >= 6:
                 intents.append(("进攻", 0.5))  # 神鹿主力 6+ 就会推进/压基地
             elif army_u and enemies and self.trees.get("attack_target_tree"):
-                lab, cp = self.trees["attack_target_tree"].predict(x)
-                if lab and cp >= 0.5:
-                    intents.append(("进攻", round(cp, 2)))
+                _at = self.trees["attack_target_tree"]
+                _ap = _at.predict_probs(x)
+                if _ap and not _choice_abstained(_at, _ap):
+                    lab, cp = _ap[0]
+                    if lab and cp >= 0.5:
+                        intents.append(("进攻", round(cp, 2)))
         if "微操" not in _names:
             army_u2 = [u for u in own if u.get("complete", 1) >= 1 and unit_class(u.get("type")) == "army"]
             if army_u2 and enemies:
@@ -1474,6 +1601,9 @@ class RulePlayer:
                     choices = [pick] + [kp for kp in probs if kp[0] != pick[0]]
                 else:
                     choices = tree.predict_probs(x)
+                    if _choice_abstained(tree, choices):
+                        rec["abstain"] = True
+                        choices = []
                 if self.mech is not None:
                     # 机制事实库：先过滤“当前没有对应工厂可造”的单位（未知类型 fail-open），
                     # 再插入反制（对空/首架空军）候选；采样分布仍来自 kNN
@@ -1505,7 +1635,11 @@ class RulePlayer:
                         break
             elif intent == "建造" and now - self.last_cmd.get("build", 0) >= 2.0 and \
                     (st is None or st.allow_build):
-                choices = self.trees["choice_build_tree"].predict_probs(x) if self.trees.get("choice_build_tree") else []
+                _btree = self.trees.get("choice_build_tree")
+                choices = _btree.predict_probs(x) if _btree else []
+                if _choice_abstained(_btree, choices):
+                    rec["abstain"] = True
+                    choices = []
                 if self.mech is not None:
                     # 机制事实库：只能靠升级得到的建筑/当前没有建造者的建筑不再尝试；对手有空军且己方无对空时补防空塔
                     _credits = float(x.get("funds") or 0.0)
@@ -1672,7 +1806,11 @@ class RulePlayer:
                     cmd_done = ("repair", "damaged_or_incomplete", rid, 0.0)
             elif intent == "升级" and now - self.last_cmd.get("upgrade", 0) >= 2.0 and \
                     (st is None or st.allow_upgrade):
-                choices = self.trees["choice_upgrade_tree"].predict_probs(x) if self.trees.get("choice_upgrade_tree") else []
+                _utree = self.trees.get("choice_upgrade_tree")
+                choices = _utree.predict_probs(x) if _utree else []
+                if _choice_abstained(_utree, choices):
+                    rec["abstain"] = True
+                    choices = []
                 for target, cp in choices[:5]:
                     if cp < 0.05:
                         break

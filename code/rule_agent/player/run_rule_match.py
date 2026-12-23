@@ -56,7 +56,9 @@ def main():
     ap.add_argument("--model1", default="", help="agent1(P1/join) 的 RULE_SPECIALIST_VOLCANO 模型目录")
     ap.add_argument("--sample-log", action="store_true", help="让规则AI记录特征+动作样本(供联赛学习)")
     ap.add_argument("--display", default=":123")
+    ap.add_argument("--decision-interval", type=float, default=0.0, help="0=auto 2.0/rate (keep 2 game-sec cadence)")
     args = ap.parse_args()
+    dec_iv = args.decision_interval if args.decision_interval > 0 else max(0.2, 2.0 / max(args.rate, 0.1))
     out = Path(args.out_dir)
     if out.exists():
         raise SystemExit("out_dir exists: %s" % out)
@@ -151,7 +153,8 @@ def main():
             fh["agent%d" % idx] = open(logs / ("agent%d.log" % idx), "wb")
             agent_procs[role] = subprocess.Popen(
                 [sys.executable, str(RULE_ROOT / "player" / "rule_agent.py"),
-                 "--out", str(out / ("agent%d_out" % idx)), "--ready", str(out / ("agent%d.ready" % idx))],
+                 "--out", str(out / ("agent%d_out" % idx)), "--ready", str(out / ("agent%d.ready" % idx)),
+                 "--decision-interval", ("%.2f" % dec_iv)],
                 cwd=str(BASE), env=aenv, stdout=fh["agent%d" % idx], stderr=subprocess.STDOUT)
         for idx, role in enumerate(("host", "join")):
             wait_file(out / ("agent%d.ready" % idx), {"agent_" + role: agent_procs[role]}, 30, "agent ready " + role)
@@ -179,7 +182,7 @@ def main():
             except Exception:
                 p.terminate()
         summary = {"epoch": epoch, "port": args.port, "gameMs": args.game_ms, "wall": args.wall,
-                   "rate": args.rate, "out": str(out), "hostReady": ready_host, "joinReady": ready_join}
+                   "rate": args.rate, "out": str(out), "hostReady": ready_host, "joinReady": ready_join, "decisionInterval": dec_iv}
         for role, w in (("host", work_host), ("join", work_join)):
             ip = w / "internal.json"
             if ip.is_file():

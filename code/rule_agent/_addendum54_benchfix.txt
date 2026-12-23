@@ -1,0 +1,9 @@
+
+### 6. 基准战续跑修复与固定对照队列（09:41，第五十四轮补充）
+- `league_bench.py` 升 v2（备份于 `backup_20261223_measure/league_bench_v1.py` 之前版本仍可在 git 外恢复；本次直接覆盖）：按 (candidate, anchor, candidate_side) 统计已有有效场次（rc==0 且 natural 非空），重启只补跑缺的局；新增 `@main` 候选解析（读 `members.json` 里 kind=main，命名 `main_<时间戳后缀>`）；记录新增 `seq`/`candidate_dir`/`anchor_dir`；汇总改为全文件去重并报告真实完成度与丢弃重复数。
+- 修复前 `benchmark.jsonl` 21 条中有 12 条是切换速率重启造成的重复（`main vs hist_knn a(P0)` 被重跑 3 次）；去重后有效唯一 9 条：main(12230741) vs hist_knn 0胜6负（P0 三负、P1 三负）、main vs hist_v3c a(P0) 1胜2负。
+- 新队列 `bench_queue.sh`（systemd unit rw-rule-bench，nice=10，--rate 8，20 分钟满局双边 3+3）：
+  1. 阶段 1：续跑既有计划 main(12230741)+v4d，待跑 21 场、跳过 9 场；
+  2. 阶段 2：冠军演进固定对照（12230354 / 12230741 / 12230857 / 12230918 各 vs hist_knn，12230741 复用既有 'main' 记录自动跳过）；
+  3. 阶段 3：`@main` 当前 main（main_12230918）补齐 hist_v3c、v4d（hist_knn 已在阶段 2 自动跳过）。
+- 实测 09:43:59 首场续跑补的是 main vs hist_v3c b(P1) g1（seq=1），165.4s、自然点数 14:22 判负，跳过逻辑正确。

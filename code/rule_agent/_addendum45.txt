@@ -1,0 +1,23 @@
+
+---
+
+## 增补（2026-12-22 深夜，第四十五轮）：规则层代码推 GitHub + 快照 5s→1s + g20（带闸门首局）+ 新标签/遗漏点讨论
+
+### 1) 规则层代码推送仓库（用户要求：重训前先推）
+- 从本机 SSH（yuyi-shenlu，id_ed25519）克隆 GitHub `yuyi-shenlu/RustedStrata`，在 `code/rule_agent/` 提交 128 个文件（4.29MB）：18 个脚本（train_trees_v2/online_update/build_*_samples/export_knn_volcano/shadow_eval_volcano 等）+ `player/{rule_agent,belief,strategy,mechanism,mechanism_facts.json,run_rule_match,run_rule_vs_human,serve_rule_vs_human}` + `tests/` + `models_volcano_uniq10{,_raid}`（各1.9MB）+ `_addendum*.txt`、`shadow_report.md`、`.gitignore`（排除 data/、models_v2/、备份、日志）。
+- commit **e45814d** 已推 `origin main`（621fd82→e45814d）。服务器 /root/rw/RustedStrata 工作区另有 30 个未提交改动（LLM 分支），未动未推。
+
+### 2) 快照 5 秒 → 1 秒（用户要求）
+- `B09NetworkRuntime.java:48`：`e.bx%300==0` → `e.bx%60==0`（约 0.96s/张；备份 `B09NetworkRuntime.java.bak_before_1s_20261222`）。
+- 用 javac -d /tmp/a03new 编译通过（1 个 class），旧 class 备份 `B09NetworkRuntime.class.bak_before_1s_20261222` 后覆盖 `/root/rw/b09_probe/sdk/build/b09/ctx-role-split-20261218-A03/B09NetworkRuntime.class`。
+- `systemctl restart rw-rule-arena`（22:24）→ g21 监听 5327（新快照间隔生效）。
+- 范围说明：改的是 **live host 的 state-samples.jsonl**；采集侧 out_reply 的 snapshots.ndjson 来自 rw-agent 桥（tick 15~150 不等，本来就不是 5s），未改。
+- 副作用：快照文件×5（g19 67 条=1.2MB → 1s 约 10MB/400秒局）；旧 archive g1-g20 仍是 5s，新旧混用需按时间/帧重采样；`build_volcano_samples.py` 等的“300 帧=5s”假设需适配。
+
+### 3) g20 战报（21:55:53→22:04:12，实力比闸门上线后首局）
+- LOCAL_NATIVE_DEFEAT；decisions 461 / submitted 260 / httpErr 8。
+- 闸门只在 t=62.9/68.1/71.2（ratio 0.54）触发 3 次（attack_move → econ_point）；全程 attack 77 次（army 76）。
+- 为什么没挡住：闸门只看“视野内可见敌兵的价值”——t=151~273 ene_vis=0~4 而 own_army=9~25，不算弱；t≥273 被压进 DEFEND 后避让主线又被 `not DEFEND` 禁掉。→ 需要用对手模型 belief 估敌兵力补盲，并考虑“DEFEND 时允许小股偷矿”。
+
+### 4) 按文档重做标签 + 内部讨论（遗漏点）
+待办：按经验文档（铁锈流派.md / 成为铁锈战争高手.md / 终极知识文档 §9 / 75_raid skill）定义玩家级意图标签（偷矿、偷厂、骚扰牵制、正面推线、侦察、防守回防、撤退保存、开矿扩张、补兵、建厂、升科技、屯守……），重标 6500 局后重训。

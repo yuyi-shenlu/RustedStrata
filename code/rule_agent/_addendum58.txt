@@ -1,0 +1,100 @@
+## 第五十八轮（2026-12-23 16:45，CNKD 源码深挖定案 + B2 上线未完成项清单）
+
+> 本轮性质：**只读调研收尾 + 交接**。生产 `data/`、systemd、ufw、5327/league/bench 三个单元**均未改动**（`[CC]` 本轮只做了反编译阅读 + 本地源码整理；唯一写动作是本交接文档与证据文件）。
+
+### 一、本轮已完成（`[CC]` 源码级，证据已归档）
+
+#### 1.1 归档位置
+
+- 服务器：`/root/rw/cnkd-relay-sandbox/evidence/src/cnkd/`（服务端反编译 19 个 `.java`，来自 `Server-All.jar` 1.1.24 / CFR 0.152）；`/root/rw/cnkd-relay-sandbox/evidence/src/client/ad.java`（客户端 game-lib 反编译 5,358 行）。
+- 结论摘要：`/root/rw/cnkd-relay-sandbox/evidence/p4c_source_findings.json`（结构化，`key_assertions` 便于机器复核）。
+- 原始件同目录 `p0_decompile.json`（阶段 0）仍在，未改。
+
+#### 1.2 服务端 relay 侧定案（`GameVersionRelay` / `RelayCustomRoomSupport` / `NetService` / `CoreCommands`）
+
+| # | 结论 | 依据（文件:方法） |
+|---|------|-------------------|
+| C1 | **端口是硬绑定的**：一次 `startrelay` 会 bind(`common.port`) + bind(`5201..5500`) 全段；**任一端口被占 → catch 打 `[Port Bind Error]` → finally 关闭全部已绑定 channel 并清空 `boundPorts`（无重试、无 SO_REUSEADDR）→ relay 静默不可用** | `CoreCommands.registerStartServer$lambda$70/74`；`NetService.openPort` L170–262 |
+| C2 | **宿主 netns 不能直接跑 relay**：宿主 5201–5500 段有 5244（openlist pid 611）被占 → 必失败（C1）。生产必须 **独立 netns / 容器** 隔离，且对外只放行入口端口 + `publicPorts` | 同上 + 宿主 `ss -ltnup` 基线 |
+| C3 | **托管房（relayServerMode）按端口分槽**：`resolveRelayServerModePorts` → `desiredCount=coerceIn(roomCount,1,4)`，取 `publicPorts` 前 N 个，否则 `connectPort+0..N-1`，否则默认 `[5201..5204]`；每个端口生成一条 profile（`connectPort=该端口`）；房号前缀取 `roomIdPrefix` 前 3 位大写（默认 `RS`），位数 `coerceIn(shareRoomDigits(), 2, 7-prefixLen)` | `RelayCustomRoomSupport.buildRelayServerModeProfiles` / `resolveRelayServerModePorts` |
+| C4 | **空房号 → 托管房自动分配**：客户端 queryString 为空或等于 `"FANCYCN"`（忽略大小写）时：`tryAssignRelayServerManagedRoom(getPort())` → 优先按**本连接端口**命中托管 profile → 否则选第一个空房 profile → 否则选人数最少的活跃房 | `GameVersionRelay.relayDirectInspection` L299–306；`tryAssignRelayServerManagedRoom` L1861 |
+| C5 | **进房者身份判定**：房不存在 / 已关闭 / 已开局 / 无 admin / `size<=0` → `createConfiguredRelayRoom`（**进房者成为房主 admin**）；房存在且有 admin → `addRelayConnect`（作为玩家加入，要求 admin 非 null，否则 NPE → catch 打 `[Relay] addRelayConnect` 并回退 `relayDirectInspection`） | `assignRelayServerManagedProfile` L1969；`addRelayConnect` L705–790 |
+| C6 | **固定房（`rooms[]`）是"房号→房间"静态映射**：queryString 非空 → `idCustom(queryString)` → `normalizeRelayInputId` → `findDefinition(id)` 命中 profile → 房已存在则 `applyProfile`+`addRelayConnect`（玩家加入）；房不存在则 `createConfiguredRelayRoom(profile)` + `newRelayId` + `setRoom`/`applyProfile`/`setCustomRoomSettings`/公开房/`setAddSize` + **`sendRelayServerId`（首个进入固定房者成为 admin/host，广播 RELAY_BECOME_SERVER）** | `GameVersionRelay.idCustom` L1513–1801；`sendRelayServerId` L574 |
+| C7 | **错误语义（真人客户端会看到的中文文案）**：空 → 「什么都没输入就点击确认」；含 Emoji → 「不能使用Emoji」；长度须 2–7 且禁 `.`；`R` 前缀剥离（节点跳转）；`old` 回上一房；房号不存在 → `relay.server.no` | 同上 |
+| C8 | **`rooms[]` 字段全集**：`roomId, enabled, nodeCode, isMod, autoPublicRoom, forcePublicRoom, publicPriority, joinBaseUrl, connectHost, connectPort, entryNotice, roomWelcome, roomChatNotice, hostChatNotice, chatSender, maxPlayerSize(-1=默认), maxUnitSize(200), income(1.0)`；`relayServerMode` 字段全集见 `BeanRelayServerModeConfig`（`enable, roomCount, publicPorts, roomIdPrefix, isMod, publicPriority, defaultListName, defaultMapName, hostClaimNotice, roomWelcome, roomChatNotice, hostChatNotice, chatSender, joinBaseUrl, connectHost, connectPort, maxPlayerSize, maxUnitSize, income, enableAutoAdjustMaxPlayer, autoAdjustMaxPlayerMin/Max, listUpdateSeconds`） | `BeanRelayCustomRoomDefinition` / `BeanRelayServerModeConfig` / `BeanRelayCustomRoomConfig` |
+| C9 | **授权门控**：固定房/自定义房受 `RelayLicenseSupport.allowCustomRoom()` 门控；托管模式另需 `allowRelayServerMode()`；`isReservedRoomId` 亦受同一门控 | `RelayCustomRoomSupport.findDefinition/findAppliedProfile/isReservedRoomId` |
+| C10 | **API 三 scope 白名单**：`status`/`rooms`/`admin` 各自 `requireWhitelist` + `ipWhitelist`，remoteIp 取连接对端 IP（`AcceptWeb.getRemoteIp()`），**精确匹配集合**；admin 另需 token（`X-Relay-Admin-Token` 或 `Authorization: Bearer`）。→ 生产维持 `127.0.0.1,::1` 即可，编排器 `relay_status.py` 走 127.0.0.1:webPort，不对外暴露管理面 | `RelayApiSupport.isAllowed` L565–642；`getRemoteIp` 用点 L419/L681 |
+| C11 | **同 IP 单公开房限制**：`decision.enableSinglePublicRoomPerIpLimit` 为 true 时，`(autoPublicRoom||forcePublicRoom)` 的**建房**分支会 `findConflict(getIp())` 拒绝同 IP 重复开公开房（进已有固定房不受此限）。该开关默认值**尚未实测**，沙盒配置同时开了 `autoPublicRoom`+`forcePublicRoom`，生产上线前必须实测，否则 M02 建房可能被拒 | `GameVersionRelay.idCustom` L1586–1591；`BeanRelayDecisionConfig` |
+| C12 | **Route B-2（自定义房重定向到外部 host 端口）证据仍不足**：`connectHost/connectPort/joinBaseUrl` 只出现在 `roomJoinLink`（展示用）与 `joinBaseUrl` 兜底，**未见把客户端重定向到 5351 等外部端口的完整链路** → 维持"可选探索、非 B2 前置" | `RelayDeploymentSupport.roomJoinLink` L866 |
+| C13 | **空闲时 0 房间**：真实房间只在客户端进入时创建（`createConfiguredRelayRoom` 的三个调用点）；`/relay/status` 的 `relayServerManagedRooms` 是 **profile 列表**不是房间列表 | `p0_decompile.json` c7 + 源码交叉验证 |
+
+#### 1.3 客户端侧定案（game-lib 反编译 `com.corrodinggames.rts.gameFramework.j.ad`，5,358 行）
+
+| # | 结论 | 依据 |
+|---|------|------|
+| K1 | **连接串解析**（静态 `ad.b(String,boolean)`）：`.relay` 后缀自动补 `.corrodinggames.com`；`[TCP]` 前缀强制 TCP；长度 ≤4 且不含 `:./\` 且 ≠`localhost` → 当作**房号短串**，转 `<首字母>.relay.corrodinggames.com/<id>`；**含 `/` 或 `\` → 后半段（trim 后非空）存入 `l2.bX.L`（= queryString），前半段为 `host[:port]`**；host 无端口时**默认 5123**；`get|host|port|pwd|…` 是密码/服务器列表专用分支 | `ad.b(String,boolean)` L3208–3360 |
+| K2 | **握手包 160 携带 queryString**：`ad.f(c)` 组包顺序 = `"com.corrodinggames.rts"` / int 4 / clientVersion / int 1~3 / **`as2.b(this.L)`（queryString）** / 玩家名 / 版本串 / 标志位 | `ad.f(c)` L3617–3640 |
+| K3 | **服务端读 queryString 的位置**：`relayDirectInspection` 读 packetVersion≥2 的 `readIsString()` → 与 K1/K2 闭环：**房号是从连接串 `/` 后半段来的，不是从弹框来的** | `GameVersionRelay.relayDirectInspection` L259–323 |
+| K4 | **弹框是 117 包**（`relayServerType`）：服务端下发 117 → 客户端弹 UI 输入房号 → 回 `relayServerTypeReply` → 服务端 `idCustom`。这是**真人客户端**路径 | `ad` case 117（L2432）；`GameVersionRelay.sendRelayServerType/sendRelayServerTypeReply` L415–440 |
+| K5 | **170 包 = become server**：客户端收到后 `this.C=true`（本端是 server）、`this.D=true`、取 serverUUID/欢迎语；与 C6 的 `sendRelayServerId` 对应 | `ad` case 170（L2069+）；`GameVersionRelay.sendRelayServerId` |
+| K6 | 客户端连接计数：`D()`=有 socket 的连接数；`C()`=已带玩家对象的连接数 | `ad.D()` / `ad.C()` L1100 |
+
+#### 1.4 由源码直接得到的落地结论（对 ARCH-20261223-002 的回答）
+
+1. **回答了 ARCH §5.5 P4a/P4c 的 R-L02「进门方式」开放项**：`B11LiveRuntime` 的 join 分支调用的是 `e.bX.a(e.bX.b(_rh,false))` —— 正是客户端的 `ad.b(String,boolean)`，因此 **`-Db07.remoteHost=189.24.93.63:5123/M01` 等价于真人客户端"预填房号"**，可**跳过 117 弹框**直接进固定房 M01（K1+K2+K3 闭环）。→ 探针优先级：**优先 queryString 预填**，不必先做弹框注入。
+2. **Route B-1 机制上成立**：host 进程以客户端身份连 relay 入口 `/M01`，若该固定房尚不存在，首个进入者被 `sendRelayServerId` 推为 admin/host，relay 侧 `addRelayConnect`/`FORWARD_CLIENT_ADD/TO` 负责把后续玩家的流量转发给它（C6+K5）。
+3. **新发现的硬卡点（本轮最重要发现，`[CC]` 源码 + `[CT]` 端口实测）**：relay **只有 TCP**——netns 内 302 个监听全为 TCP、`ss -lunp` 为空；`NetService.openPortRUDP` 只打警告「RUDP transport is not wired into the start-mode server」。而 `B11LiveRuntime` 显式设置 `e.bQ.udpInMultiplayer=true`，客户端 `ad.b` 里 `if (!bl && l2.bX.T()) bl2=true` 会**改走 UDP socket**（`a.a.h`）。→ **host 经 relay 进房会因 UDP/TCP 不匹配失败**。解法二选一：host 侧进 relay 时把 `udpInMultiplayer` 置 false（保持直连 5327 不变），或让 relay 支持 RUDP。
+4. **同 IP 公开房限制（C11）需在生产前实测**：沙盒 `rooms[]` 同时开 `autoPublicRoom+forcePublicRoom`，若该开关默认 true，M02 建房可能被同 IP 冲突拒绝。
+
+#### 1.5 本轮明确**没有**做的事（防止误读）
+
+- 未改生产 `/root/rw/cnkd-next/data/`（未写 `ServerConfig.json`/`RelayCustomRoomConfig.json`/`RelayApiConfig.json`/`RelayRoomCodeConfig.json`）；生产 data md5 与阶段 0 基线仍一致。
+- 未创建/启用 `rw-cnkd-relay.service`；未改 ufw（仍无 5123/5201-5502 规则）；未动 nginx；未动 5327/league/bench；未 kill 5244 的 openlist。
+- 沙盒 relay **仍在运行**（netns `b11relaysbx`，java pid 1195401，监听 `{5124,5126}∪[5201..5500]`，`/relay/status` 200、0 房），留待 P4c/P4a 探针与 P6 清理时处理。
+- `p1_run.py stop` 的 `java_pids()` **只按 cmdline 含 `Server-All.jar` 过滤、不校验 cwd** → **生产 relay 上线后若再跑它会误杀生产进程**；P6 清理必须按 pid/cwd 精确处理，不要直接调 `p1_run.py stop`。
+
+---
+
+### 二、未完成任务清单（下一轮直接接续，按依赖顺序）
+
+#### A. 解卡点（阻塞 P4c/P4a，优先级最高）
+
+- **A1**：host 侧新增 relay 进房模式（不破坏 5327 直连）：给 `B11LiveRuntime` 增加「relay-host」路径 —— 走 `e.bX.a(e.bX.b("<host>:<port>/<roomId>", false))` 进固定房，并把 `e.bQ.udpInMultiplayer` 置 false（TCP-only），进房后确认本端被 170 包推为 server（`e.bX.C`/D 标志与 `e.bX.z` 队伍语义）。**改动点需先备份**：`/root/rw/b11_live/B11LiveRuntime.java`（服务器现有 `B11LiveRuntime.java.bak_before_name_20261223`）、`classes/B11LiveRuntime.class`（本地 `D:\rwrts` **不是 git 仓库**，必须 `文件.bak-日期` 备份）。
+- **A2**：探测脚本已写好但**未上传**（SSH 超时中断）：本地 `C:\Users\admin\rw\_b0_tmp\b2\p4c_probe.sh` → 服务器 `/root/rw/b11_live/arena_evidence/p4c_probe.sh`；用途：用我们自己的引擎客户端连沙盒 relay `127.0.0.1:5124/M01`，验证「预填房号 → 自动建房 → 本端成为房主 → `/relay/rooms` 出现 M01」，**不需要真人客户端**。脚本要点：netns 内起 client、`/relay/rooms` 前后快照、`grep 'become server|Multicast'` 关键行、30s 后清理进程。
+- **A3**：C11 同 IP 公开房限制实测（沙盒内连开 M01/M02，记录第二个固定房是否被 `findConflict` 拒绝），据结果决定生产 `rooms[]` 是否保留 `autoPublicRoom/forcePublicRoom`。
+
+#### B. B2 生产上线（人类已批"直接上线"，仍需按红线执行）
+
+- **B1**：生产 `data/` 写配置（**先备份 + md5 前后 diff**）：`ServerConfig.json`（`common.defStartCommand="startrelay"`、`common.port=5123`、`network.webPort=<本机端口>`、保持 `mixProtocolEnable=false`）；新建 `RelayCustomRoomConfig.json`（`relayServerMode.enable=true`、`roomCount=2`、`publicPorts=[5201,5202]`、`rooms=[M01,M02]`、`connectHost="189.24.93.63"`、`roomWelcome` 写清房号→模型）；新建 `RelayApiConfig.json`（随机 `adminApiToken` 只写入该 JSON、chmod 600、**不回显**、白名单 `127.0.0.1,::1`）；新建 `RelayRoomCodeConfig.json`（按 `BeanRelayRoomCodeScheme` 真实字段）；`RelayConfig.json` 显式写 `mainServer=false`/`upList=false`/`nodes=[]`（**避免默认 `mainServerIP=relay.der.kim:4993` 出站**）。
+- **B2**：生产 unit `rw-cnkd-relay.service`（WorkingDirectory=`/root/rw/cnkd-next`、`CPUAffinity=2 3 4 5 6 7`、`Restart=always`、`KillMode=control-group`、`NoNewPrivileges=true`、`PrivateTmp=true`、`ProtectSystem=full`、`UMask=0027`），**网络隔离必须解决 C2**：netns + veth/NAT 或容器发布端口二选一；**stdin 必须保持打开**（EOF 两次即 `System.exit(1)`，禁用 `-noPrint`）；`systemd-analyze verify` 通过后才 enable。
+- **B3**：ufw 放行（人类已批，但**只放对外必要端口**）：入口 `5123/tcp`（+`udp` 待 A1 结论）、`publicPorts` 5201/5202；**不放行 webPort**（管理面仅本机）。
+- **B4**：编排器接 relay：`arena_rooms.json` 补 `roomPort`；`arena_orchestrator.py` 走 `--mode relay --relay-web-port <port>`，归档根切 `/root/rw/b11_live/archive/`（自动共享 `serve_rule.lock` 与 5327 互斥）。
+- **B5**：上线后验证：relay `/relay/status`、`/relay/rooms`、端口监听集合、出站连接数=0、编排器 status 与 001 worker 可读、旧归档 g0..g22 md5 不变、P9 三单元 active/NRestarts=0/wantong 200/latest g22。
+- **B6**：回滚预案写进 unit 注释与本轮文档（停 unit + 恢复生产 data 备份 + 删 ufw 规则）。
+
+#### C. 真人窗口与清理
+
+- **C1**：P2/P3 真人客户端窗口（7 类弹框用例 / 两房并发 / 重开语义）——需 ufw 临时放行 ≤4h，结束即删。
+- **C2**：P4c/P4a 探针（A2/A3 完成后）。
+- **C3**：P6 最终清理：删沙盒 `Server-All.jar` 副本与含 token 的 `data/`，保留脱敏 `config-template/` + `evidence/`（**含本轮新增 `src/`**）；生产 data md5 复 diff；**不要用 `p1_run.py stop`**（见 1.5 最后一条）。
+
+#### D. 文档（尚未同步本轮内容）
+
+- 任务卡 `task-card-T-20261223-002.md`、实施报告 `implementation-report-T-20261223-002.md`：**待补**本轮 C1–C13 / K1–K6 结论、A1–A3 卡点、B1–B6 上线步骤。
+- ARCH-20261223-002 §5.5 P4a/P4c 的 R-L02 开放项：**可按 1.4-① 关闭**（进门方式 = queryString 预填）。
+- open_questions 更新：q2（端口语义）、q3（双开模拟）、q6（重开语义）部分可答；q5（是否替换 5327）仍待人类。
+
+### 三、下一轮可直接复用的命令与路径（省一次摸索）
+
+```bash
+# 服务器连接（SSH 间歇性超时，务必重试）
+ssh.exe -i C:\Users\admin\.ssh\aurel-backup root@189.24.93.63
+# 沙盒 relay 仍在跑：netns=b11relaysbx，pid 1195401，入口 5124，API 5126，房间 0
+ip netns exec b11relaysbx curl -s http://127.0.0.1:5126/relay/status
+# 关键源码（服务器）：/tmp/cnkd_inspect/d12/net/rwhps/server/net/netconnectprotocol/realize/GameVersionRelay.java
+#                   /tmp/cnkd_inspect/d12/net/rwhps/server/net/api/RelayCustomRoomSupport.java
+#                   /tmp/cnkd_inspect/d12/net/rwhps/server/net/NetService.java
+# 客户端反编译：/tmp/gl_dec/com/corrodinggames/rts/gameFramework/j/ad.java（server 上）
+# 本轮归档证据：/root/rw/cnkd-relay-sandbox/evidence/{p4c_source_findings.json,src/}
+# 备份目录：/root/rw/backup_cnkd_20261223/b2_pre_orchestrator/（ufw/iptables/cnkd_data_before.tar.gz）
+```

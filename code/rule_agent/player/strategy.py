@@ -1,18 +1,21 @@
 # -*- coding: utf-8 -*-
-"""战略意图层（Strategy Layer / L6）。
+"""战略意图层（Strategy Layer / L6）—— 显式分层状态机 v2（2026-12-23）。
 
-显式 FSM：OPENING / EXPAND / CONSERVE / ATTACK / DEFEND / TECHSWITCH / ENDGAME。
-每个状态带：
-  - goal（当前 60s 目标，仅用于日志与解释）
-  - priority_offsets（对 rule_agent “最久没做过优先”的意图排序加偏置，不替换 kNN 选项）
-  - allow_build / allow_upgrade（危机状态下保兵优先，钱少时不乱盖）
-  - gap_factor（溃兵时加快补兵，解决“240s 后兵 14→2、钱 1.5 万补不上”的产能节拍问题）
-  - prefer_roles（TECHSWITCH → anti_air 等，交给机制层给候选）
-  - hold / push（DEFEND 不远离基地；ENDGAME/ATTACK 主动压基地）
-  - target_bias（进攻目标倾向，叠加到 kNN 目标类别分布上）
+按 game-ai skill 的分层原则：感知（awareness/belief 只写一次事实）→ 决策（本文件：状态 +
+进入/退出条件）→ 执行（rule_agent 的动作脚本）。本层不读快照、不提交指令，只输出一个
+StrategyDecision 给下层做意图排序与开关。
 
-滞回：除进入 DEFEND 是紧急立即切换外，其余切换需候选状态持续 `confirm` 秒且当前状态已驻留
-`min_dwell` 秒，避免镜像局/攻防边界反复抖动。
+状态：OPENING / EXPAND / CONSERVE / ATTACK / DEFEND / TECHSWITCH / ENDGAME。
+每个状态在 STRATEGY_SPECS 里有显式的：
+  - priority：高到低匹配进入条件（DEFEND 为紧急立即切换）
+  - enter(ctx)：进入条件（纯函数，可单测）
+  - 退出/驻留：切换需候选状态持续 `confirm` 秒且当前状态驻留 `min_dwell` 秒（滞回，防抖动）
+  - ttl：状态最长驻留时限；超时且愿景已变时允许立即重评估（跳过 confirm），避免卡死
+    （OPENING 由时间条件自然约束，ttl=0 不启用）
+  - value gate：来自 value_head 的 p_win 低于阈值时，禁止从 EXPAND 进入 ATTACK（不送兵），
+    高兵力（>=10）时不受限；p_win 缺失时退回旧规则行为。
+其余字段（priority_offsets / allow_build / allow_upgrade / gap_factor / prefer_roles /
+hold / push / target_bias / budget）沿用上一版，保证行为与旧接口兼容。
 """
 from __future__ import annotations
 
@@ -25,6 +28,9 @@ ATTACK = "ATTACK"
 DEFEND = "DEFEND"
 TECHSWITCH = "TECHSWITCH"
 ENDGAME = "ENDGAME"
+
+VALUE_ATTACK_MIN = 0.35  # p_win 低于此值时不在均势兵力(6~9)下进入 ATTACK
+VALUE_ATTACK_FREE_ARMY = 10  # 兵力 >= 此值时忽略 p_win 闸门（避免大优浪战被误拦）
 
 GOALS = {
     OPENING: "开矿/开厂/首兵，建立经济与产能",
@@ -65,6 +71,137 @@ BUDGETS = {
 }
 
 
+def _g(c, k, d=0.0):
+    v = c.get(k)
+    try:
+        return float(v) if v is not None else d
+    except Exception:
+        return d
+
+
+# ---------------- 各状态进入条件（纯函数） ----------------
+def _enter_opening(c):
+    return _g(c, "t") < 150.0 and (int(_g(c, "factories")) == 0 or int(_g(c, "army_n")) < 2)
+
+
+def _enter_defend(c):
+    return bool(c.get("base_threat"))
+
+
+def _enter_techswitch(c):
+    t = _g(c, "t")
+    return t >= 150.0 and ((_g(c, "enemy_air") >= 1.0 and int(_g(c, "aa_units")) == 0) or
+                           (_g(c, "enemy_heavy") >= 4.0 and int(_g(c, "anti_armor_units")) < 2))
+
+
+def _enter_endgame(c):
+    army = int(_g(c, "army_n"))
+    if army < 10:
+        return False
+    ext_known = bool(c.get("enemy_ext_known"))
+    fac_known = bool(c.get("enemy_fac_known"))
+    army_known = bool(c.get("enemy_army_known"))
+    return ((ext_known and _g(c, "enemy_extractors") <= 1.0) or
+            (bool(c.get("enemy_cc_seen")) and int(_g(c, "enemy_visible_army")) <= 2) or
+            (_g(c, "t") >= 240.0 and fac_known and _g(c, "enemy_factories") == 0.0 and
+             army_known and int(_g(c, "enemy_visible_army")) <= 1))
+
+
+def _enter_conserve(c):
+    return _g(c, "t") >= 180.0 and int(_g(c, "army_n")) <= 3 and _g(c, "funds") >= 1200.0
+
+
+def _value_attack_ok(c):
+    """value_head 闸门：p_win 缺失=True（旧行为）；高兵力自由；否则需 >= VALUE_ATTACK_MIN。"""
+    if int(_g(c, "army_n")) >= VALUE_ATTACK_FREE_ARMY:
+        return True
+    p = c.get("p_win")
+    if p is None:
+        return True
+    try:
+        return float(p) >= VALUE_ATTACK_MIN
+    except Exception:
+        return True
+
+
+def _enter_attack(c):
+    if not _value_attack_ok(c):
+        return False
+    army = int(_g(c, "army_n"))
+    if army >= 8:
+        return True
+    fac_known = bool(c.get("enemy_fac_known"))
+    army_known = bool(c.get("enemy_army_known"))
+    return army >= 6 and ((fac_known and _g(c, "enemy_factories") <= 1.0) or
+                          (army_known and int(_g(c, "enemy_visible_army")) <= 2))
+
+
+def _enter_expand(c):
+    return True
+
+
+def _note_opening(c):
+    return "t=%.0f fac=%d army=%d" % (_g(c, "t"), int(_g(c, "factories")), int(_g(c, "army_n")))
+
+
+def _note_defend(c):
+    return "base_threat=%d" % int(_g(c, "base_threat_n"))
+
+
+def _note_techswitch(c):
+    return "air=%.1f aa=%d heavy=%.1f anti_armor=%d" % (
+        _g(c, "enemy_air"), int(_g(c, "aa_units")), _g(c, "enemy_heavy"), int(_g(c, "anti_armor_units")))
+
+
+def _note_endgame(c):
+    return "army=%d enemy_ext=%.1f(known=%d) enemy_fac=%.1f(known=%d) field=%d" % (
+        int(_g(c, "army_n")), _g(c, "enemy_extractors"), int(bool(c.get("enemy_ext_known"))),
+        _g(c, "enemy_factories"), int(bool(c.get("enemy_fac_known"))), int(_g(c, "enemy_visible_army")))
+
+
+def _note_conserve(c):
+    return "army=%d funds=%.0f" % (int(_g(c, "army_n")), _g(c, "funds"))
+
+
+def _note_attack(c):
+    s = "army=%d enemy_fac=%.1f(known=%d) field=%d" % (
+        int(_g(c, "army_n")), _g(c, "enemy_factories"), int(bool(c.get("enemy_fac_known"))),
+        int(_g(c, "enemy_visible_army")))
+    if c.get("p_win") is not None:
+        s += " p_win=%.2f" % _g(c, "p_win")
+    return s
+
+
+def _note_expand(c):
+    return "t=%.0f army=%d fac=%d ext=%d funds=%.0f" % (
+        _g(c, "t"), int(_g(c, "army_n")), int(_g(c, "factories")), int(_g(c, "extractors")), _g(c, "funds"))
+
+
+@dataclass(frozen=True)
+class StateSpec:
+    state: str
+    priority: int
+    enter: object
+    describe: object
+    ttl: float = 0.0          # 0 = 不设时限
+    urgent: bool = False      # True = 进入条件满足立即切换，不等 confirm/min_dwell
+    confirm: float = None     # None = 用全局 confirm
+    min_dwell: float = None   # None = 用全局 min_dwell
+
+
+# 优先级：OPENING(100) > DEFEND(90) > TECHSWITCH(70) > ENDGAME(60) > CONSERVE(50) > ATTACK(40) > EXPAND(10)
+STRATEGY_SPECS = (
+    StateSpec(OPENING, 100, _enter_opening, _note_opening, ttl=0.0, urgent=True),
+    StateSpec(DEFEND, 90, _enter_defend, _note_defend, ttl=30.0, urgent=True, min_dwell=6.0),
+    StateSpec(TECHSWITCH, 70, _enter_techswitch, _note_techswitch, ttl=45.0),
+    StateSpec(ENDGAME, 60, _enter_endgame, _note_endgame, ttl=120.0),
+    StateSpec(CONSERVE, 50, _enter_conserve, _note_conserve, ttl=40.0),
+    StateSpec(ATTACK, 40, _enter_attack, _note_attack, ttl=60.0),
+    StateSpec(EXPAND, 10, _enter_expand, _note_expand, ttl=90.0),
+)
+SPEC_BY_STATE = {s.state: s for s in STRATEGY_SPECS}
+
+
 @dataclass
 class StrategyDecision:
     state: str
@@ -81,6 +218,7 @@ class StrategyDecision:
     budget: dict = field(default_factory=dict)
     note: str = ""
     ttl: float = 20.0
+    ttl_left: float = 20.0
 
     def offset(self, intent):
         return float(self.priority_offsets.get(intent, 0.0))
@@ -89,7 +227,7 @@ class StrategyDecision:
         return {"state": self.state, "since": round(self.since, 1), "goal": self.goal,
                 "note": self.note, "hold": self.hold, "push": self.push,
                 "target_bias": self.target_bias, "gap_factor": self.gap_factor,
-                "budget": self.budget}
+                "budget": self.budget, "ttl_left": round(self.ttl_left, 1)}
 
 
 class StrategyFSM:
@@ -102,9 +240,11 @@ class StrategyFSM:
         self._pending = None
         self._pending_since = None
         self.history = []  # [(t, state)] 仅保留最近 20 条，用于日志/诊断抖动
+        self.transitions = []  # [(t, from, to, reason)] 最多 50 条，供评估 TTL/紧急转移
 
-    def _enter(self, state, t, note=""):
+    def _enter(self, state, t, note="", reason="initial"):
         if state != self.state:
+            prev = self.state
             self.state = state
             self.since = t
             self._pending = None
@@ -112,76 +252,53 @@ class StrategyFSM:
             self.history.append((round(t, 1), state))
             if len(self.history) > 20:
                 self.history = self.history[-20:]
+            self.transitions.append((round(t, 1), prev, state, reason))
+            if len(self.transitions) > 50:
+                self.transitions = self.transitions[-50:]
         self._last_note = note
 
     def _desired(self, c):
-        t = float(c.get("t") or 0.0)
-        funds = float(c.get("funds") or 0.0)
-        army = int(c.get("army_n") or 0)
-        factories = int(c.get("factories") or 0)
-        extractors = int(c.get("extractors") or 0)
-        enemy_air = float(c.get("enemy_air") or 0.0)
-        enemy_heavy = float(c.get("enemy_heavy") or 0.0)
-        enemy_ext = float(c.get("enemy_extractors") or 0.0)
-        enemy_fac = float(c.get("enemy_factories") or 0.0)
-        enemy_cc = bool(c.get("enemy_cc_seen"))
-        enemy_field_army = int(c.get("enemy_visible_army") or 0)
-        aa_units = int(c.get("aa_units") or 0)
-        anti_armor = int(c.get("anti_armor_units") or 0)
-        # 证据门：0 计数只有在“曾观测过该类目标”时才算对手虚弱，否则视为情报缺失（没探到≠没有）
-        fac_known = bool(c.get("enemy_fac_known"))
-        ext_known = bool(c.get("enemy_ext_known"))
-        army_known = bool(c.get("enemy_army_known"))
-
-        # 1) 开局：还没厂或还没兵的前 150 秒
-        if t < 150.0 and (factories == 0 or army < 2):
-            return OPENING, "t=%.0f fac=%d army=%d" % (t, factories, army)
-        # 2) 基地受威胁（紧急，立即进入）
-        if c.get("base_threat"):
-            return DEFEND, "base_threat=%d" % int(c.get("base_threat_n") or 0)
-        # 3) 转兵种：对手空军而己方 0 对空；或对手重甲成群而己方缺反甲
-        if t >= 150.0 and ((enemy_air >= 1.0 and aa_units == 0) or
-                           (enemy_heavy >= 4.0 and anti_armor < 2)):
-            return TECHSWITCH, "air=%.1f aa=%d heavy=%.1f anti_armor=%d" % (enemy_air, aa_units, enemy_heavy, anti_armor)
-        # 4) 残局：兵力优势且“有情报证据”证明对手经济/产能/兵力崩溃
-        #    （未观测过敌方建筑/部队时 enemy_* 恒为 0，不能据此宣布残局——smoke36 曾因此在 t=170 误判 ENDGAME）
-        if army >= 10 and ((ext_known and enemy_ext <= 1.0) or (enemy_cc and enemy_field_army <= 2) or
-                           (t >= 240.0 and fac_known and enemy_fac == 0.0 and
-                            army_known and enemy_field_army <= 1)):
-            return ENDGAME, "army=%d enemy_ext=%.1f(known=%d) enemy_fac=%.1f(known=%d) field=%d" % (
-                army, enemy_ext, int(ext_known), enemy_fac, int(fac_known), enemy_field_army)
-        # 5) 溃兵期：兵少且有钱，先守集结位加速补兵
-        if t >= 180.0 and army <= 3 and funds >= 1200.0:
-            return CONSERVE, "army=%d funds=%.0f" % (army, funds)
-        # 6) 进攻：主力 8+；或 6+ 且有情报证据显示对面产能弱/前线兵力少（情报缺失时宁可再等兵）
-        if army >= 8 or (army >= 6 and ((fac_known and enemy_fac <= 1.0) or
-                                        (army_known and enemy_field_army <= 2))):
-            return ATTACK, "army=%d enemy_fac=%.1f(known=%d) field=%d" % (
-                army, enemy_fac, int(fac_known), enemy_field_army)
-        # 7) 扩张
-        return EXPAND, "t=%.0f army=%d fac=%d ext=%d funds=%.0f" % (t, army, factories, extractors, funds)
+        for spec in STRATEGY_SPECS:
+            try:
+                if spec.enter(c):
+                    return spec.state, spec.describe(c)
+            except Exception:
+                continue
+        return EXPAND, "fallback"
 
     def update(self, ctx):
         t = float(ctx.get("t") or 0.0)
         desired, note = self._desired(ctx)
         if self.state is None:
-            self._enter(desired, t, note)
+            self._enter(desired, t, note, "initial")
         elif desired != self.state:
-            if desired == DEFEND:
-                self._enter(desired, t, note)
+            sp = SPEC_BY_STATE[desired]
+            cur_spec = SPEC_BY_STATE.get(self.state)
+            age = t - self.since
+            expired = bool(cur_spec is not None and cur_spec.ttl > 0 and age >= cur_spec.ttl)
+            confirm = self.confirm if sp.confirm is None else sp.confirm
+            min_dwell = self.min_dwell if sp.min_dwell is None else sp.min_dwell
+            if sp.urgent:
+                self._enter(desired, t, note, "urgent")
+            elif expired:
+                # TTL 到期：愿景确已改变，跳过 confirm 直接重评估
+                self._enter(desired, t, note, "ttl_expired")
             else:
                 if self._pending != desired:
                     self._pending = desired
                     self._pending_since = t
-                if (t - (self._pending_since or t) >= self.confirm and
-                        t - self.since >= self.min_dwell):
-                    self._enter(desired, t, note)
+                if (t - (self._pending_since if self._pending_since is not None else t) >= confirm and
+                        age >= min_dwell):
+                    self._enter(desired, t, note, "confirm")
         else:
             self._pending = None
             self._pending_since = None
             self._last_note = note
 
         st = self.state
+        spec = SPEC_BY_STATE.get(st)
+        ttl = float(spec.ttl) if spec is not None else 0.0
+        ttl_left = max(0.0, ttl - (t - self.since)) if ttl > 0 else float("inf")
         funds = float(ctx.get("funds") or 0.0)
         army = int(ctx.get("army_n") or 0)
         allow_build = not (st in (DEFEND, CONSERVE) and funds < 2000.0)
@@ -199,17 +316,23 @@ class StrategyFSM:
             target_bias = "defend"
         if self.reinforce and army <= 4 and st in (CONSERVE, DEFEND, TECHSWITCH):
             gap_factor = 0.5  # 溃兵/被压/转兵种期间把 8s 造兵间隔缩短到 4s（补兵速度）
-        # 闲钱转化（反攒钱）：资金≥1500 且存在未排满的生产建筑/基地时，把 生产 意图提到最前；
-        # 只在确实有闲置产能时生效（队列满时不浪费轮次），对应 smoke36 出现的 1.9万/4.7万 闲钱。
+        # 闲钱转化（反攒钱）：资金≥1500 且存在未排满的生产建筑/基地时，把 生产 意图提到最前
         offsets = dict(PRIORITY_OFFSETS.get(st, {}))
         idle_fac = int(ctx.get("idle_factories") or 0)
         if funds >= 1500.0 and idle_fac > 0:
             offsets["生产"] = min(float(offsets.get("生产", 0.0)), -8.0)
+        note_out = getattr(self, "_last_note", "")
+        # 记录 value gate 拦截（否则 ATTACK 被闸门拦下时表面看只是 EXPAND，无解释）
+        if desired == EXPAND and _enter_attack(dict(ctx, p_win=None)) and not _value_attack_ok(ctx) \
+                and ctx.get("p_win") is not None:
+            note_out = (note_out + " | value_gate: p_win=%.2f<%.2f army=%d" % (
+                float(ctx.get("p_win") or 0.0), VALUE_ATTACK_MIN, army))
         return StrategyDecision(
             state=st, since=self.since, goal=GOALS.get(st, ""),
             priority_offsets=offsets,
             allow_build=allow_build, allow_upgrade=allow_upgrade,
             gap_factor=gap_factor, prefer_roles=prefer_roles,
             hold=hold, push=push, target_bias=target_bias,
-            budget=BUDGETS.get(st, {}), note=getattr(self, "_last_note", ""),
+            budget=BUDGETS.get(st, {}), note=note_out,
+            ttl=(ttl if ttl > 0 else 0.0), ttl_left=(ttl_left if ttl > 0 else 0.0),
         )

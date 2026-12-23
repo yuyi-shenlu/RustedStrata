@@ -136,16 +136,63 @@ def latest_member(reg, kind):
 
 
 # ---------------- match ----------------
-def play_match(dir_a, dir_b, tag):
+def mine_counts(out_dir: Path):
+    """终局双方存活矿（extractor*）数量——2026-12-23 起胜负判定标准：矿多者胜。
+    读 host/join internal.json 的 finalWitness.units；玩家 0 对应 a(host)，玩家 1 对应 b(join)。"""
+    for rel in ("host/internal.json", "join/internal.json"):
+        ip = out_dir / rel
+        if not ip.is_file():
+            continue
+        try:
+            d = json.loads(ip.read_text(encoding="utf-8"))
+            units = ((d.get("finalWitness") or {}).get("units") or [])
+            if not units:
+                continue
+            cnt = {0: 0, 1: 0}
+            for u in units:
+                if u.get("dead"):
+                    continue
+                t = str(u.get("type", "")).lower()
+                if "extractor" not in t:
+                    continue
+                try:
+                    b = u.get("built")
+                    if b is not None and float(b) < 0.99:
+                        continue  # 未建成的矿不算“占矿”
+                except Exception:
+                    pass
+                pl = u.get("player")
+                if pl in (0, 1):
+                    cnt[pl] += 1
+            return [cnt[0], cnt[1]]
+        except Exception:
+            continue
+    return None
+
+
+def judge_by_mines(mines):
+    """按矿数判胜：多者胜；相等/缺失返回 None（平或无法判定）。"""
+    if not mines:
+        return None
+    if mines[0] > mines[1]:
+        return "a"
+    if mines[1] > mines[0]:
+        return "b"
+    return None
+
+
+def play_match(dir_a, dir_b, tag, game_ms=None, wall=None):
     out = OUT_ROOT / tag
     _safe_rm(out)
+    gms = GAME_MS if game_ms is None else game_ms
+    wsec = WALL if wall is None else wall
     cmd = [sys.executable, str(RUNNER), "--out-dir", str(out), "--port", str(PORT),
-           "--game-ms", str(GAME_MS), "--wall", str(WALL), "--rate", str(RATE),
+           "--game-ms", str(gms), "--wall", str(wsec), "--rate", str(RATE),
            "--model0", dir_a, "--model1", dir_b, "--sample-log"]
     t0 = time.time()
     rc = 1
     try:
-        r = subprocess.run(cmd, cwd=str(PLAYER), capture_output=True, text=True, timeout=WALL + 150)
+        r = subprocess.run(cmd, cwd=str(PLAYER), capture_output=True, text=True, timeout=wsec + 150)
         rc = r.returncode
         if rc != 0:
             log("match rc=%s err=%s" % (rc, (r.stderr or "")[-200:]))
@@ -157,20 +204,25 @@ def play_match(dir_a, dir_b, tag):
         try:
             d = json.loads(sp.read_text(encoding="utf-8"))
             natural = (d.get("host") or {}).get("naturalResult")
-            if natural == "LOCAL_NATIVE_VICTORY":
-                winner = "a"
-            elif natural == "LOCAL_NATIVE_DEFEAT":
-                winner = "b"
         except Exception as e:
             log("read summary fail: %r" % (e,))
-    # 预算内没分出胜负：按终局存活单位数（点数）判优；差太小算平
+    # 2026-12-23 起：胜负统一以终局占矿数量为标准（矿多者胜；矿数相等算平；
+    # 只有拿不到终局 witness 时才退回自然胜负）
+    mines = mine_counts(out)
     points = None
-    if winner is None:
+    if mines is not None:
+        winner = judge_by_mines(mines)
+    elif natural == "LOCAL_NATIVE_VICTORY":
+        winner = "a"
+    elif natural == "LOCAL_NATIVE_DEFEAT":
+        winner = "b"
+    elif natural == "ONGOING":
+        # 兜底：没有 witness 的 ONGOING 旧路径（按存活单位数）
         try:
             ip = out / "host" / "internal.json"
             if ip.is_file():
-                d = json.loads(ip.read_text(encoding="utf-8"))
-                units = ((d.get("finalWitness") or {}).get("units") or [])
+                d2 = json.loads(ip.read_text(encoding="utf-8"))
+                units = ((d2.get("finalWitness") or {}).get("units") or [])
                 cnt = {0: 0, 1: 0}
                 for u in units:
                     if u.get("dead"):
@@ -183,11 +235,11 @@ def play_match(dir_a, dir_b, tag):
                     winner = "a" if cnt[0] > cnt[1] else "b"
         except Exception as e:
             log("points fallback fail: %r" % (e,))
-    return {"winner": winner, "natural": natural, "points": points, "out": str(out),
+    return {"winner": winner, "natural": natural, "mines": mines, "points": points, "out": str(out),
             "sec": round(time.time() - t0, 1), "rc": rc}
 
 
-def read_samples(out_dir: Path, side_idx: int):
+def read_samples(out_dir: Path, side_idx: int, keep_all=False):
     p = out_dir / ("agent%d_out" % side_idx) / "league_samples.jsonl"
     rows = []
     if not p.is_file():
@@ -200,23 +252,72 @@ def read_samples(out_dir: Path, side_idx: int):
         except Exception:
             continue
         x, intent, cmd, choice, st = r.get("x"), r.get("intent"), r.get("cmd"), r.get("choice"), r.get("state")
-        if not isinstance(x, dict) or st == "OPENING":
+        if not isinstance(x, dict):
             continue
-        if intent not in INTENT_OK:
-            continue
-        rows.append({"x": x, "intent": intent, "cmd": cmd, "choice": choice})
+        if not keep_all:
+            if st == "OPENING":
+                continue
+            if intent not in INTENT_OK:
+                continue
+        rows.append({"x": x, "intent": intent, "cmd": cmd, "choice": choice, "state": st, "t": r.get("t")})
     return rows
 
 
-def append_pool(pool_name, rows, meta):
+def append_pool(pool_name, rows, meta, w=1.0):
+    """写入样本池。w=样本权重（胜方 1.0 / 败方 loser_weight / 平局 draw_weight），group=局 tag（分组切分用）。"""
     if not rows:
         return 0
     p = LEAGUE / (pool_name + ".jsonl")
     with open(p, "a", encoding="utf-8") as f:
         for r in rows:
+            r = {k: r[k] for k in ("x", "intent", "cmd", "choice") if k in r}
+            r["w"] = float(w)
+            r["group"] = meta.get("tag")
             r["meta"] = meta
             f.write(json.dumps(r, ensure_ascii=False) + "\n")
     return len(rows)
+
+
+def _subsample(rows, cap=250, seed=0):
+    if len(rows) <= cap:
+        return rows
+    return random.Random(seed).sample(rows, cap)
+
+
+def append_value_rows(out_dir: Path, winner, tag, cap=250):
+    """value/胜率头监督：同一局里胜方每个状态 y=1、败方每个状态 y=0（按 tag 分组，抽样限流）。
+    平局/镜像局不标注（镜像局胜负被出生点槽位主导，会污染价值函数）。返回写入行数。"""
+    if winner not in ("a", "b"):
+        return 0
+    p = LEAGUE / "pool_value.jsonl"
+    seed_ = sum(ord(c) for c in str(tag))
+    n = 0
+    with open(p, "a", encoding="utf-8") as f:
+        for side in (0, 1):
+            rows = _subsample(read_samples(out_dir, side, keep_all=True), cap, seed_ + side)
+            y = 1 if ((side == 0) == (winner == "a")) else 0
+            for r in rows:
+                f.write(json.dumps({"x": r["x"], "y": y, "w": 1.0, "group": tag}, ensure_ascii=False) + "\n")
+                n += 1
+    return n
+
+
+def load_value_rows(limit=40000):
+    p = LEAGUE / "pool_value.jsonl"
+    if not p.is_file():
+        return []
+    lines = p.read_text(encoding="utf-8", errors="ignore").splitlines()
+    if len(lines) > limit:
+        lines = lines[-limit:]
+    out = []
+    for l in lines:
+        try:
+            r = json.loads(l)
+        except Exception:
+            continue
+        if isinstance(r.get("x"), dict) and r.get("y") in (0, 1):
+            out.append(r)
+    return out
 
 
 def pool_count(pool_name):
@@ -274,9 +375,11 @@ def _train_task(X, labels, depth=5, min_leaf=40, max_train=60000):
     return {"classes": classes, "features": list(tt().FEATURE_NAMES), "nodes": cart.nodes}, n, len(classes), acc
 
 
-def train_model(pool_rows, base_dir: Path, out_dir: Path):
+def train_model(pool_rows, base_dir: Path, out_dir: Path, value_rows=None, args=None):
+    """训练一个挑战者模型目录。
+    默认引擎 gbdt（league_ml：LightGBM + 败方样本权重 + 长尾重加权 + 温度校准 + value 头）；
+    engine=cart 或 gbdt 整体异常时回退旧 CART 路径（仅 w>=1 的胜方样本，保底可控）。"""
     names = list(tt().FEATURE_NAMES)
-    X_all = [_vec(r["x"], names) for r in pool_rows]
     if out_dir.exists():
         shutil.rmtree(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -285,6 +388,42 @@ def train_model(pool_rows, base_dir: Path, out_dir: Path):
         src = base_dir / (t + ".tree.json")
         if src.is_file():
             shutil.copy2(src, out_dir / (t + ".tree.json"))
+
+    def old_fallback(tname):
+        src = base_dir / (tname + ".tree.json")
+        if src.is_file():
+            shutil.copy2(src, out_dir / (tname + ".tree.json"))
+            return True
+        return False
+
+    engine = getattr(args, "engine", "gbdt") if args is not None else "gbdt"
+    use_vh = (getattr(args, "value_head", 1) if args is not None else 1)
+    if engine == "gbdt":
+        try:
+            import league_ml as _ML
+        except Exception as e:
+            _ML = None
+            log("league_ml 导入失败，回退 CART: %r" % (e,))
+        if _ML is not None:
+            try:
+                t0 = time.time()
+                metrics = _ML.train_league_model(pool_rows, out_dir, base_dir=base_dir, names=names,
+                                                 value_rows=(value_rows if use_vh else None),
+                                                 old_fallback=old_fallback)
+                metrics["train_sec"] = round(time.time() - t0, 1)
+                (out_dir / "metrics.json").write_text(
+                    json.dumps({"league": True, **metrics}, ensure_ascii=False, indent=1), encoding="utf-8")
+                log("  gbdt 训练完成 %.1fs" % metrics["train_sec"])
+                return metrics
+            except Exception as e:
+                log("gbdt 训练失败，整轮回退 CART: %r" % (e,))
+                for f in out_dir.glob("*.tree.json"):
+                    if f.name not in ("opening_factory_tree.tree.json", "opening_unit_tree.tree.json"):
+                        f.unlink()
+
+    # --- 旧 CART 路径（回退/对照；仅用胜方样本 w>=0.99） ---
+    pool_rows = [r for r in pool_rows if float(r.get("w", 1.0)) >= 0.99]
+    X_all = [_vec(r["x"], names) for r in pool_rows]
     tasks = {"intent_tree": "intent", "choice_produce_tree": "produce",
              "choice_build_tree": "build", "choice_upgrade_tree": "upgrade",
              "attack_target_tree": "attack"}
@@ -303,17 +442,15 @@ def train_model(pool_rows, base_dir: Path, out_dir: Path):
             labels = [pool_rows[i]["choice"] for i in idx]
         res = _train_task([X_all[i] for i in idx], labels) if len(idx) >= MIN_TASK else None
         if res is None:
-            src = base_dir / (tname + ".tree.json")
-            if src.is_file():
-                shutil.copy2(src, out_dir / (tname + ".tree.json"))
+            old_fallback(tname)
             metrics[tname] = {"skipped": True, "n": len(idx)}
             continue
         tree, n, nc, acc = res
         (out_dir / (tname + ".tree.json")).write_text(json.dumps(tree, ensure_ascii=False), encoding="utf-8")
         metrics[tname] = {"n": n, "classes": nc, "test_acc": round(acc, 4)}
         log("  %s n=%d classes=%d test_acc=%.4f" % (tname, n, nc, acc))
-    (out_dir / "metrics.json").write_text(json.dumps({"league": True, "tasks": metrics}, ensure_ascii=False, indent=1),
-                                          encoding="utf-8")
+    (out_dir / "metrics.json").write_text(json.dumps({"league": True, "engine": "cart", "tasks": metrics},
+                                                     ensure_ascii=False, indent=1), encoding="utf-8")
     return metrics
 
 
@@ -350,7 +487,8 @@ def winrate_vs(main_dir, opp_dir, hist):
 def record_result(main, opp, res, tag, counted=True):
     rec = {"ts": time.strftime("%Y-%m-%d %H:%M:%S"), "tag": tag, "a_name": main["name"], "b_name": opp["name"],
            "a_dir": main["dir"], "b_dir": opp["dir"], "winner": res.get("winner"),
-           "natural": res.get("natural"), "sec": res.get("sec"), "counted": counted}
+           "natural": res.get("natural"), "mines": res.get("mines"), "standard": "mines",
+           "sec": res.get("sec"), "counted": counted}
     with open(LEAGUE / "results.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
     if counted:
@@ -417,6 +555,14 @@ def main():
     ap.add_argument("--min-exp", type=int, default=MIN_EXP)
     ap.add_argument("--min-league", type=int, default=MIN_LEAGUE)
     ap.add_argument("--cooldown", type=int, default=4)
+    ap.add_argument("--ladder-ms", type=int, default=600000)
+    ap.add_argument("--loser-weight", type=float, default=0.5,
+                    help="败方样本入 pool_main 的权重（不再丢弃败方/平局样本）")
+    ap.add_argument("--draw-weight", type=float, default=0.25,
+                    help="平局样本入 pool_main 的权重")
+    ap.add_argument("--engine", choices=("gbdt", "cart"), default="gbdt",
+                    help="gbdt=LightGBM+校准+value头（默认）；cart=旧单棵CART回退")
+    ap.add_argument("--value-head", type=int, default=1, help="1=训练 value/胜率头；0=不训练")
     args = ap.parse_args()
     RATE, GAME_MS, WALL = args.rate, args.game_ms, args.wall
     reg = ensure_seed()
@@ -446,13 +592,24 @@ def main():
                           {"name": main["name"], "dir": main["dir"]},
                           res, tag, counted=False)
             out = Path(res["out"])
-            if res["winner"] == "a":
-                got = append_pool("pool_league", read_samples(out, 0), {"tag": tag, "role": "exploiter"})
-            elif res["winner"] == "b":
-                got = append_pool("pool_exploit", read_samples(out, 1), {"tag": tag, "role": "main_win"})
+            w = res["winner"]
+            got = 0
+            if w in ("a", "b"):
+                win_side, lose_side = (0, 1) if w == "a" else (1, 0)
+                win_rows = read_samples(out, win_side)
+                lose_rows = read_samples(out, lose_side)
+                if w == "a":
+                    got = append_pool("pool_league", win_rows, {"tag": tag, "role": "exploiter"}, w=1.0)
+                else:
+                    got = append_pool("pool_exploit", win_rows, {"tag": tag, "role": "main_win"}, w=1.0)
+                # 败方（含 main 自己的失误）低权重进主线池，value 头用双方状态标注
+                append_pool("pool_main", lose_rows, {"tag": tag, "role": "loss_in_exp", "opp": exp["name"]},
+                            w=args.loser_weight)
+                append_value_rows(out, w, tag)
             else:
-                got = 0
-            log("  结果 winner=%s natural=%s 样本+%d" % (res["winner"], res["natural"], got))
+                rows = read_samples(out, 0) + read_samples(out, 1)
+                got = append_pool("pool_main", rows, {"tag": tag, "role": "draw"}, w=args.draw_weight)
+            log("  结果 winner=%s natural=%s mines=%s 样本+%d" % (w, res["natural"], res.get("mines"), got))
             exp_train_matches += 1
             _safe_rm(out)
         elif mode == "league":
@@ -462,13 +619,18 @@ def main():
             log("对局[联赛克星] %s vs %s" % (lg["name"], opp["name"]))
             res = play_match(lg["dir"], opp["dir"], tag)
             out = Path(res["out"])
-            if res["winner"] == "a":
-                got = append_pool("pool_league", read_samples(out, 0), {"tag": tag, "role": "league"})
-            elif res["winner"] == "b":
-                got = append_pool("pool_league", read_samples(out, 1), {"tag": tag, "role": "league"})
+            w = res["winner"]
+            if w in ("a", "b"):
+                win_side, lose_side = (0, 1) if w == "a" else (1, 0)
+                got = append_pool("pool_league", read_samples(out, win_side),
+                                  {"tag": tag, "role": "league"}, w=1.0)
+                if lg["dir"] != opp["dir"]:
+                    append_pool("pool_main", read_samples(out, lose_side),
+                                {"tag": tag, "role": "loss_in_league", "opp": opp["name"]}, w=args.loser_weight)
+                    append_value_rows(out, w, tag)
             else:
                 got = 0
-            log("  结果 winner=%s natural=%s 样本+%d" % (res["winner"], res["natural"], got))
+            log("  结果 winner=%s natural=%s mines=%s 样本+%d" % (w, res["natural"], res.get("mines"), got))
             lg_train_matches += 1
             _safe_rm(out)
         else:
@@ -478,18 +640,34 @@ def main():
             res = play_match(main["dir"], opp["dir"], tag)
             record_result(main, opp, res, tag, counted=True)
             save_reg(reg)
-            log("  结果 winner=%s natural=%s sec=%s" % (res["winner"], res["natural"], res["sec"]))
+            log("  结果 winner=%s natural=%s mines=%s sec=%s" % (res["winner"], res["natural"], res.get("mines"), res["sec"]))
             out = Path(res["out"])
             got = 0
+            w = res["winner"]
             if main["dir"] == opp["dir"]:
-                # 镜像自对弈：无论输赢/平局，双方动作都作为正样本回流主线（AlphaStar 的 self-play 35%）
+                # 镜像自对弈：双方动作都作为正样本回流主线（AlphaStar 的 self-play 35%）
                 rows = read_samples(out, 0) + read_samples(out, 1)
-                got = append_pool("pool_main", rows, {"tag": tag, "role": "selfplay"})
-            elif res["winner"] == "a":  # main 赢 → 进 main 池
-                got = append_pool("pool_main", read_samples(out, 0), {"tag": tag, "role": "main_win", "opp": opp["name"]})
-            elif res["winner"] == "b":  # 对手赢 → 进 exploiter 池（“什么打法能赢主线”）
-                got = append_pool("pool_exploit", read_samples(out, 1), {"tag": tag, "role": "beat_main", "opp": opp["name"]})
-            log("  胜方样本 +%d" % got)
+                got = append_pool("pool_main", rows, {"tag": tag, "role": "selfplay"}, w=1.0)
+            elif w in ("a", "b"):
+                win_side, lose_side = (0, 1) if w == "a" else (1, 0)
+                win_rows = read_samples(out, win_side)
+                lose_rows = read_samples(out, lose_side)
+                if w == "a":  # main 赢 → 胜方进 main 池
+                    got = append_pool("pool_main", win_rows,
+                                      {"tag": tag, "role": "main_win", "opp": opp["name"]}, w=1.0)
+                else:  # 对手赢 → 胜方进 main 池 + exploiter 池（“什么打法能赢主线”）
+                    got = append_pool("pool_main", win_rows,
+                                      {"tag": tag, "role": "opp_win", "opp": opp["name"]}, w=1.0)
+                    append_pool("pool_exploit", win_rows,
+                                {"tag": tag, "role": "beat_main", "opp": opp["name"]}, w=1.0)
+                append_pool("pool_main", lose_rows,
+                            {"tag": tag, "role": ("main_loss" if w == "b" else "opp_loss"), "opp": opp["name"]},
+                            w=args.loser_weight)
+                append_value_rows(out, w, tag)
+            else:  # 平局：双方低权重进 pool_main，不做 value 标注
+                rows = read_samples(out, 0) + read_samples(out, 1)
+                got = append_pool("pool_main", rows, {"tag": tag, "role": "draw"}, w=args.draw_weight)
+            log("  样本+%d（败方权重 %.2f）" % (got, args.loser_weight))
             _safe_rm(out)
             main_done += 1
         n_done += 1
@@ -502,30 +680,36 @@ def main():
             log("训练主线挑战者 %s（pool_main=%d）" % (cname, main_seen))
             try:
                 cdir = LMODELS / cname
-                train_model(load_pool("pool_main"), Path(main["dir"]), cdir)
+                train_model(load_pool("pool_main"), Path(main["dir"]), cdir, value_rows=load_value_rows(), args=args)
             except Exception as e:
                 log("主线挑战者训练失败: %r" % (e,))
                 cdir = None
             if cdir is not None and (cdir / "intent_tree.tree.json").is_file():
-                # 评估梯子：vs main + 2 个其它联赛成员，各 1 局
+                # 评估梯子（测量修正版）：vs main + 2 个其它联赛成员；
+                # 每个对手打 2 局且 P0/P1 各 1 局（双边对称），按总胜负数判晋升。
                 others = [m for m in reg["members"] if m["dir"] != main["dir"]]
                 random.shuffle(others)
                 gauntlet = [main] + others[:2]
                 wins = losses = 0
+                mine_log = []
+                lwall = max(120, int(args.ladder_ms / 1000.0 / max(RATE, 0.1)) + 90)
                 for gi, gm in enumerate(gauntlet):
-                    etag = find_free_tag("em")
-                    if gi % 2 == 0:
-                        r = play_match(str(cdir), gm["dir"], etag)
-                        w = (r["winner"] == "a")
-                        l = (r["winner"] == "b")
-                    else:
-                        r = play_match(gm["dir"], str(cdir), etag)
-                        w = (r["winner"] == "b")
-                        l = (r["winner"] == "a")
-                    wins += 1 if w else 0
-                    losses += 1 if l else 0
-                    _safe_rm(OUT_ROOT / etag)
-                log("  评估梯子 %s：%d 胜 %d 负（对手 %s）" % (cname, wins, losses, [g["name"] for g in gauntlet]))
+                    for side in (0, 1):
+                        etag = find_free_tag("em")
+                        if side == 0:  # 候选当 a(P0)
+                            r = play_match(str(cdir), gm["dir"], etag, game_ms=args.ladder_ms, wall=lwall)
+                            w = (r["winner"] == "a")
+                            l = (r["winner"] == "b")
+                        else:          # 候选当 b(P1)
+                            r = play_match(gm["dir"], str(cdir), etag, game_ms=args.ladder_ms, wall=lwall)
+                            w = (r["winner"] == "b")
+                            l = (r["winner"] == "a")
+                        wins += 1 if w else 0
+                        losses += 1 if l else 0
+                        mine_log.append("%s|%s|%s" % (gm["name"], ("P0" if side == 0 else "P1"), r.get("mines")))
+                        _safe_rm(OUT_ROOT / etag)
+                log("  评估梯子（双边对称 P0/P1 各半） %s：%d 胜 %d 负（对手 %s，%d ms/局）" % (cname, wins, losses, [g["name"] for g in gauntlet], args.ladder_ms))
+                log("  梯子矿数(敌方视角 a,b)：%s" % "; ".join(mine_log))
                 if wins > losses:
                     main["kind"] = "historical"
                     save_reg(reg)
@@ -549,7 +733,7 @@ def main():
             log("训练主线克星 %s（pool_exploit=%d）" % (ename, exp_seen))
             try:
                 edir = LMODELS / ename
-                train_model(load_pool("pool_exploit"), Path(main["dir"]), edir)
+                train_model(load_pool("pool_exploit"), Path(main["dir"]), edir, value_rows=load_value_rows(), args=args)
                 wins = 0
                 for i in range(2):
                     etag = find_free_tag("ee")
@@ -580,7 +764,7 @@ def main():
             log("训练联赛克星 %s（pool_league=%d）" % (lname, lg_seen))
             try:
                 ldir = LMODELS / lname
-                train_model(load_pool("pool_league"), Path(main["dir"]), ldir)
+                train_model(load_pool("pool_league"), Path(main["dir"]), ldir, value_rows=load_value_rows(), args=args)
                 old = latest_member(reg, "league_exploiter")
                 if old is not None:
                     old["kind"] = "historical"

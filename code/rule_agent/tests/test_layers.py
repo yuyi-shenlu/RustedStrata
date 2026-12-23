@@ -346,10 +346,123 @@ def test_rule_player_stress():
     print("[PASS] rule_agent stress (states=%d switches=%d)" % (1, len(p.strategy.history)))
 
 
+def test_strategy_v2_gates():
+    """v2 新增：TTL 到期强制重评估；value_head p_win 进攻闸门；转移原因记录。"""
+    mech = mk_mech()
+    base = {"t": 30.0, "funds": 2000.0, "army_n": 1, "factories": 0, "extractors": 1,
+            "enemy_air": 0.0, "enemy_heavy": 0.0, "enemy_extractors": 0.0, "enemy_factories": 0.0}
+    # value 闸门：army=8（不受自由兵力豁免），p_win 低 → 不进 ATTACK；p_win 高 → 进 ATTACK
+    fsm = strategy.StrategyFSM()
+    st = fsm.update(dict(base, t=200.0, army_n=8, factories=3, extractors=4, p_win=0.15))
+    assert st.state == strategy.EXPAND, st.state
+    assert "value_gate" in st.note, st.note
+    fsm2 = strategy.StrategyFSM()
+    st2 = fsm2.update(dict(base, t=200.0, army_n=8, factories=3, extractors=4, p_win=0.55))
+    assert st2.state == strategy.ATTACK, st2.state
+    # 高兵力 >=10 豁免 p_win 闸门
+    fsm3 = strategy.StrategyFSM()
+    st3 = fsm3.update(dict(base, t=200.0, army_n=10, factories=3, extractors=4, p_win=0.05))
+    assert st3.state == strategy.ATTACK, st3.state
+    # p_win 缺失 → 退回旧行为（能进 ATTACK）
+    fsm4 = strategy.StrategyFSM()
+    st4 = fsm4.update(dict(base, t=200.0, army_n=8, factories=3, extractors=4))
+    assert st4.state == strategy.ATTACK, st4.state
+    # TTL：confirm/min_dwell 调大模拟“滞回卡住”，CONSERVE 驻留 41s>=ttl40 → 到期跳过 confirm 切 ATTACK
+    fsm5 = strategy.StrategyFSM(min_dwell=1000.0, confirm=1000.0)
+    s5 = fsm5.update(dict(base, t=200.0, army_n=2, factories=3, extractors=3, funds=2500.0))
+    assert s5.state == strategy.CONSERVE, s5.state
+    s5b = fsm5.update(dict(base, t=241.0, army_n=8, factories=3, extractors=3, funds=500.0, p_win=0.6))
+    assert s5b.state == strategy.ATTACK, s5b.state
+    assert any(tr[3] == "ttl_expired" for tr in fsm5.transitions), fsm5.transitions
+    # 未到期且 confirm 未满足 → 保持 CONSERVE（滞回仍生效）
+    fsm6 = strategy.StrategyFSM(min_dwell=1000.0, confirm=1000.0)
+    fsm6.update(dict(base, t=200.0, army_n=2, factories=3, extractors=3, funds=2500.0))
+    s6 = fsm6.update(dict(base, t=210.0, army_n=8, factories=3, extractors=3, funds=500.0, p_win=0.6))
+    assert s6.state == strategy.CONSERVE, s6.state
+    assert s6.ttl_left == 30.0, s6.ttl_left
+    print("[PASS] strategy v2 gates (value+ttl)")
+
+
+def test_gbdt_runtime_and_abstain():
+    """gbdt_v1 / gbdt_bin_v1 导出格式的纯 Python 运行时推理 + 弃权门控。"""
+    tmp = tempfile.mkdtemp(prefix="rule_gbdt_")
+    feats = ["funds", "own_army"]
+    leaf1 = {"f": [-1], "t": [0.0], "l": [-1], "r": [-1], "v": [1.0]}
+    kick = {"f": [0, -1, -1], "t": [1000.0, 0.0, 0.0], "l": [1, -1, -1], "r": [2, -1, -1],
+            "v": [0.0, 1.0, 0.0]}
+    m = {"format": "gbdt_v1", "classes": ["生产", "进攻"], "features": feats, "n_classes": 2,
+         "temperature": 2.0, "trees": [kick, {"f": [-1], "t": [0.0], "l": [-1], "r": [-1], "v": [0.0]}]}
+    mp = Path(tmp) / "intent_tree.tree.json"
+    mp.write_text(json.dumps(m), encoding="utf-8")
+    t = rule_agent.Tree(mp)
+    assert t.calibrated is True and t.fmt == "gbdt_v1"
+    pr = t.predict_probs({"funds": 500.0, "own_army": 2})
+    # raw=[1.0,0.0], T=2 → softmax=[e^0.5, e^0]/(sum)
+    import math
+    e0, e1 = math.exp(0.5), math.exp(0.0)
+    exp0 = e0 / (e0 + e1)
+    assert pr[0][0] == "生产" and abs(pr[0][1] - exp0) < 1e-4, pr
+    # funds=5000 > 1000 → 走右枝（叶子 v=0.0）→ 两路 raw 都是 0 → 0.5/0.5
+    pr2 = t.predict_probs({"funds": 5000.0, "own_army": 2})
+    assert abs(pr2[0][1] - 0.5) < 1e-4 and abs(pr2[1][1] - 0.5) < 1e-4, pr2
+    # 缺省特征按 -1.0（与训练一致）：funds 缺失 → <=1000 → 走左枝
+    pr3 = t.predict_probs({"own_army": 2})
+    assert abs(pr3[0][1] - exp0) < 1e-4, pr3
+    # 回归：split_feature 是列号，必须映射成特征名再查 x（曾因直接拿列号当 key 导致 GBDT 输出退化成常数）
+    # 用第二维 own_army 分裂的树：army=10 必须走右枝（概率变高），army=1 走左枝
+    m2 = {"format": "gbdt_v1", "classes": ["生产", "进攻"], "features": feats, "n_classes": 2,
+          "temperature": 1.0,
+          "trees": [{"f": [1, -1, -1], "t": [5.0, 0.0, 0.0], "l": [1, -1, -1], "r": [2, -1, -1],
+                     "v": [0.0, 0.0, 4.0]}]}
+    mp2 = Path(tmp) / "intent_tree2.tree.json"
+    mp2.write_text(json.dumps(m2), encoding="utf-8")
+    t2 = rule_agent.Tree(mp2)
+    # 第 0 类（生产）的树在 own_army>5 时 +4 → 生产概率 >0.9；army=1 走左枝 → 0.5/0.5
+    low = dict(t2.predict_probs({"funds": 0.0, "own_army": 1}))
+    high = dict(t2.predict_probs({"funds": 0.0, "own_army": 10}))
+    assert abs(low["生产"] - 0.5) < 1e-4 and high["生产"] > 0.9, (low, high)
+    # value head：raw=-1.0, T=0.5 → sigmoid(-2)
+    vm = {"format": "gbdt_bin_v1", "features": feats, "temperature": 0.5,
+          "trees": [{"f": [-1], "t": [0.0], "l": [-1], "r": [-1], "v": [-1.0]}]}
+    vp = Path(tmp) / "value_head.tree.json"
+    vp.write_text(json.dumps(vm), encoding="utf-8")
+    vh = rule_agent.ValueHead(vp)
+    p = vh.predict({"funds": 1.0})
+    assert abs(p - 1.0 / (1.0 + math.exp(2.0))) < 1e-6, p
+    # 弃权门控：已校准 top1=0.1 < 0.20 → 弃权；非校准 FakeTree → 不弃权；开关关闭 → 不弃权
+    assert rule_agent._choice_abstained(t, [("生产", 0.1), ("进攻", 0.9)]) is True
+    assert rule_agent._choice_abstained(t, [("生产", 0.6), ("进攻", 0.4)]) is False
+    assert rule_agent._choice_abstained(FakeTree([("生产", 0.1)]), [("生产", 0.1)]) is False
+    os.environ["RULE_ABSTAIN"] = "0"
+    try:
+        assert rule_agent._choice_abstained(t, [("生产", 0.1)]) is False
+    finally:
+        os.environ.pop("RULE_ABSTAIN", None)
+    assert rule_agent._feat_val({}, "funds") == -1.0 and rule_agent._feat_val({"funds": None}, "funds") == -1.0
+    # value head 启用三重门：val_auc 达标但 val_n/val_groups 不足 → 不加载
+    _old_dir = rule_agent.MODEL_DIR
+    try:
+        rule_agent.MODEL_DIR = Path(tmp)
+        (Path(tmp) / "intent_tree.tree.json").write_text(json.dumps(m), encoding="utf-8")
+        vm_bad = dict(vm, val_auc=0.9, val_n=100, val_groups=1)
+        vp.write_text(json.dumps(vm_bad), encoding="utf-8")
+        tr, _, _, _ = rule_agent.load_models()
+        assert "value_head" not in tr, "val_n 不足时不应启用 value_head"
+        vm_ok = dict(vm, val_auc=0.9, val_n=400, val_groups=5)
+        vp.write_text(json.dumps(vm_ok), encoding="utf-8")
+        tr, _, _, _ = rule_agent.load_models()
+        assert "value_head" in tr, "val_n/val_groups 达标时应启用 value_head"
+    finally:
+        rule_agent.MODEL_DIR = _old_dir
+    print("[PASS] gbdt runtime + abstain gate")
+
+
 if __name__ == "__main__":
     test_mechanism_facts()
     test_belief()
     test_strategy()
+    test_strategy_v2_gates()
+    test_gbdt_runtime_and_abstain()
     test_rule_player_mechanism()
     test_rule_player_stress()
     print("ALL TESTS PASSED")
