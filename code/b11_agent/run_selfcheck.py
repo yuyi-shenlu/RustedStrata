@@ -185,8 +185,8 @@ prompt_w7 = load_module("prompt_w7", os.path.join(OLD, "prompt.py"))
 # --- C2 tool scopes ---
 check("C2a select_skill 工具存在且为独立工具",
       tools.select_skill_tool and tools.SKILL_TOOL["function"]["name"] == "select_skill")
-check("C2b SKILL_TOOL_SCOPES 覆盖 10 Skill",
-      set(tools.SKILL_TOOL_SCOPES) == set(tools.SKILL_IDS) and len(tools.SKILL_IDS) == 10)
+check("C2b SKILL_TOOL_SCOPES 覆盖 11 Skill",
+      set(tools.SKILL_TOOL_SCOPES) == set(tools.SKILL_IDS) and len(tools.SKILL_IDS) == 11)
 tool_names = {t["function"]["name"] for t in tools.TOOLS}
 bad_scope = {sid: [t for t in scope if t not in tool_names and t != "select_skill"]
              for sid, scope in tools.SKILL_TOOL_SCOPES.items()}
@@ -424,8 +424,8 @@ check("C7g SKILL_LAYER_ENABLED 默认 true（本轮生效）+ env 可关",
 # --- C8 skills tree ---
 dirs = sorted(d for d in os.listdir(SKILLS) if os.path.isdir(os.path.join(SKILLS, d)))
 skill_dirs = [d for d in dirs if d[0].isdigit()]
-check("C8a 10 个 Skill 目录（9 业务 + 99_fallback）",
-      len(skill_dirs) == 10 and "99_fallback" in skill_dirs)
+check("C8a 12 个 Skill 目录（11 业务 + 99_fallback）",
+      len(skill_dirs) == 12 and "99_fallback" in skill_dirs)
 idx = open(os.path.join(SKILLS, "INDEX.md"), encoding="utf-8").read()
 idx_ids = [l.split("|")[0].strip() for l in idx.splitlines()
            if l.strip() and not l.startswith("#") and "|" in l]
@@ -457,8 +457,8 @@ l3_count = sum(
     if "L3" in open(os.path.join(SKILLS, d, "SKILL.md"), encoding="utf-8").read()
     or any("L3" in open(os.path.join(SKILLS, d, f2), encoding="utf-8").read()
            for f2 in os.listdir(os.path.join(SKILLS, d)) if f2 != "SKILL.md"))
-check("C8g 阈值 L3 证据等级标注覆盖 9+1 Skill",
-      l3_count == 10, f"l3_dirs={l3_count}")
+check("C8g 阈值 L3 证据等级标注覆盖 10+1 Skill",
+      l3_count == 11, f"l3_dirs={l3_count}")
 no_thr = sum(
     1 for d in skill_dirs
     if "阈值参数: 无" in open(os.path.join(SKILLS, d, "SKILL.md"), encoding="utf-8").read())
@@ -1991,6 +1991,7 @@ _C21B_EXPECT = {  # base_score / score_rule 梯 / always_available（§2 等值�
     "70_combat_attack": (80, [], False),
     "80_logistics": (70, [], False),
     "90_emergency": (100, [], False),
+    "75_raid": (75, [], True),   # patch17：独立偷矿 skill（always_available 仅滞回白名单）
 }
 _c21b_decl_ok, _c21b_decl_err = True, []
 for _d, (_bs, _rules, _alw) in _C21B_EXPECT.items():
@@ -3012,7 +3013,7 @@ check("C24e skills 零执行代码覆盖新 JSON（mechanics_table.json 无 ^def
       "新派生 JSON（文件数/digest 公式保持原样，不改旧期望值）",
       _c24_exists and not _c24_forbidden
       and "_shared/mechanics_table.json" not in _c21h_exec_hits
-      and len(_c21b_files) == 43
+      and len(_c21b_files) == 45
       and all(_r != "_shared/mechanics_table.json" for _r, _ in _c21b_files),
       f"forbidden={_c24_forbidden} manifest_files={len(_c21b_files)}")
 
@@ -3329,13 +3330,13 @@ _c25f_c21b_fail = any(n.startswith("C21b") and ok is False for n, ok, _ in resul
 check("C25f action_boundary 边界完整（保留 reclaim/rally/load_into/load_up 与 C8f；覆盖 "
       "follow/setPassiveTarget/touchTarget、displayType=action/building/infoOnly/"
       "infoOnlyNoBox、autoTriggerOnEvent、addWaypoint_、[ai] 禁止复用；patrol/guard 近似说明）；"
-      "skills 树 44 文件 / C21b manifest 43 文件（不含 mechanics_table.json）/ 零执行代码；"
+      "skills 树 46 文件 / C21b manifest 45 文件（不含 mechanics_table.json）/ 零执行代码；"
       "80_logistics 保留 L3；C21b 保持基线 FAIL 且 manifest/digest 旧期望未改写（60_defense 数据快照按 "
       "TASK-20261221-006 B5 修订；实际 digest 见 detail）",
       all(tok in _c25_ab for tok in _c25_ab_tokens)
       and _c25f_repair_l3
-      and _c25f_tree_files == 44
-      and len(_c21b_files) == 43
+      and _c25f_tree_files == 46
+      and len(_c21b_files) == 45
       and all(r != "_shared/mechanics_table.json" for r, _ in _c21b_files)
       and not _c21h_exec_hits
       and _c21b_fb is not None and _c21b_fb["trigger"] is None
@@ -4044,13 +4045,13 @@ for _sid, (_fn, _base) in _c26e_rel.items():
             or "eval(" in _txt or "exec(" in _txt or "__import__" in _txt):
         _c26e_exec_bad.append(_sid)
 _c26e_delta_total = sum(_c26e_deltas.values())
-check("C26e skills 完整性：树 44 文件 / C21b manifest 43 文件（不含 mechanics_table.json）/ "
+check("C26e skills 完整性：树 46 文件 / C21b manifest 45 文件（不含 mechanics_table.json）/ "
       "mechanics_table.json SHA 未变（e0a170c4…e1a194）/ action_boundary 保留 C8f "
       "reclaim/rally/load_into/load_up / 80_logistics 保留 L3 / C21h 零执行代码零命中 / "
       "4 个 SKILL.md 机制要点关键词在场且保留既有钉值词（1.1.0/引火塔/少量/affordable 即买等）"
       "且无执行关键词 / 单文件增量 ≤1.5KB、总增量 <6KB / 无新增 skills 文件",
-      _c26e_tree == 44
-      and len(_c21b_files) == 43
+      _c26e_tree == 46
+      and len(_c21b_files) == 45
       and all(r != "_shared/mechanics_table.json" for r, _ in _c21b_files)
       and _c26e_table_sha == "e0a170c4e7d012e92d98aabafa816a491337d93c1d98a1a192607eb4d1e1a194"
       and all(t in _c26e_ab for t in ("reclaim", "rally", "load_into", "load_up"))

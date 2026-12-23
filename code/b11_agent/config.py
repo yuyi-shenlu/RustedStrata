@@ -234,8 +234,10 @@ TOTAL_FRAMES = float(os.environ.get("B11_TOTAL_FRAMES", "225000"))
 OPENING_HORIZON_SEC = float(os.environ.get("B11_OPENING_HORIZON_SEC", "600"))
 # TASK-20261221-006 A3: re-check envelopes against the current frame's
 # observe/menus right before submit (stale actor/menu → local skip, no HTTP).
+# patch21（2026-12-21）：拆规则层——默认不再本地丢弃 stale envelope（无效命令由 SDK 404/400 回执反馈 LLM）；
+# 如需旧行为可显式 B11_PRE_SUBMIT_REVALIDATE=1。
 PRE_SUBMIT_REVALIDATE_ENABLED = os.environ.get(
-    "B11_PRE_SUBMIT_REVALIDATE", "1").lower() not in ("0", "false", "no")
+    "B11_PRE_SUBMIT_REVALIDATE", "0").lower() not in ("0", "false", "no")
 
 
 # ---------------------------------------------------------------------------

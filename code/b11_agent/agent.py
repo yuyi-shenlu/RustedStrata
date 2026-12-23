@@ -1601,13 +1601,8 @@ def _apply_role_split(daemon_id: str, system_prompt: str, candidates):
     to the role's skill set (including 99_fallback), preserving input order.
     candidates=None / [] pass through unchanged (explicit emptiness check).
     """
-    _role, _ = _role_resolution(daemon_id)
-    if not _role:
-        return system_prompt, candidates
-    if candidates:
-        _allowed = prompt_mod.filter_skills_by_role(
-            set(c["skill_id"] for c in candidates), _role)
-        candidates = [c for c in candidates if c["skill_id"] in _allowed]
+    # patch21（2026-12-21）：拆规则层——不再按角色过滤候选 Skill；
+    # 角色手册只作侧重点建议，最终选哪个 Skill 完全由 LLM 决定。
     return system_prompt, candidates
 
 

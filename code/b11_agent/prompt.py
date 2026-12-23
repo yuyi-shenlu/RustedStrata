@@ -488,12 +488,8 @@ def build_role_protocol(role) -> str:
         return ""
     label = ROLE_LABELS[role]
     other_label = ROLE_LABELS["military" if role == "economy" else "economy"]
-    if role == "economy":
-        skill_ids = "15_land_winner_opening、10_opening_economy、20_expansion、30_tech_upgrade、40_production、99_fallback"
-        other_skills = "50/60/70/80/90"
-    else:
-        skill_ids = "90_emergency、60_defense、70_combat_attack、80_logistics、50_recon、15_land_winner_opening、99_fallback"
-        other_skills = "10/20/30/40"
+    skill_ids = "15_land_winner_opening、10_opening_economy、20_expansion、30_tech_upgrade、40_production、50_recon、60_defense、70_combat_attack、75_raid、80_logistics、90_emergency、99_fallback"
+    other_skills = "全部 Skill 也可由另一线程自由选择（仅角色手册侧重点不同，规则层已拆除）"
     return f"""## 0. 胜负路径意识协议（最高优先，每周期必答；无代码拦截，你自行决策）
 
 每周期 `step_intent` 开头必须写四字段：
@@ -514,6 +510,19 @@ def build_role_protocol(role) -> str:
 
 **口径统一（2026-12-21，覆盖旧文案，最高优先）**：①目标优先级（默认）：敌 builder/T2-T3矿/矿机 > 敌 T2厂/产兵厂/空军厂/landFactory/mechFactory > CC > 敌战斗单位；敌战斗单位只在挡路、近身威胁、护厂、或可快速击杀时用 attack_unit 点名；“见敌即打/优先最近敌战斗单位”是旧文案，以本条与 G10/G11 为准；有兵有敌且窗口开仍必须真的发 attack_move/attack 打敌经济/生产或压向该方向，不许以“没有好目标”空转或纯守。②生产优先级：默认便宜量产 + T2 机甲厂优先 u_mechMinigun；E2 重器出口降级为条件性次要出口——不挤掉 minigun、不掏空应急金（买后留 ≥1000）、有克制/突破收益且基地无即时危险才买，存量≥5 转其他出口；禁止“最贵优先/affordable 即买/为贵单位掏空家底”。③防空按需：无空军证据不提前造专用防空；看到敌 airFactory/空军/新空军兵种 → 按面板重估补对空（mechMissile/AA塔/拦截机）；2 座 AA T2 + 4–6 台 mechMissile 只是历史参考线，不是必达指标也不是封顶；无新敌情不无限堆；mechMissile 只对空，不当地战主力。
 
+**偷矿意识（G14 后新增，必答，纯文本无拦截）**：偷矿是核心战术意识，不是可选补充。每周期 `[意识]` 的 `敌最痛=` 必须带 `可偷=有/无/未知(依据:...)`：
+- `可偷=有`：面板/切片里有敌矿/敌 builder 的可见或最近 seen 坐标（带 HP/age/附近守军）→ 写出目标（坐标或 id、HP、age、守军）与执行计划；窗口=开且己方有可用进攻兵力时，持兵线程必须优先选 `75_raid`（独立偷矿 skill）并实际发 `attack_move/attack` 去敌矿/敌 builder（1–2 个机动单位绕侧即可，不派主力 all-in、不添油；敌 scout/mechGun 回防或目标 HP 超时无下降即撤，并写退出条件）；攻击目标优先级仍是 敌 builder > 敌矿/T2-T3矿 > 敌产兵厂 > CC > 敌战斗单位，禁止所有攻击只打战斗单位。
+- `可偷=未知`：无可见/最近 seen 证据就是未知（不是“无”），先派 scout/attack_move 侦察，不得写“无敌矿/无可偷”；若面板显示敌主力全压我家/敌后方无可见战斗单位（敌后方空）或己方有 scout/机动单位，禁止只写未知或窗口=关：必须写 `敌后方空` 并按 G15 教训发北向/绕侧侦察或偷矿命令（1–2 机动单位/scout 贴地图边缘绕开敌主力，目标敌基地/矿，写退出条件）。
+- `可偷=无`：只有确认有证据表明敌矿/敌 builder 有重兵贴身守且短期打不动才写，并给依据与下一次复查条件。
+- 偷矿/偷家执行后下一周期必须核对目标 HP/是否消失：未摧毁且自身安全就补刀或换下一个可偷目标；目标连续 2 次 200 受理仍无 HP 变化 → 换目标或集中 ≥2 单位。
+
+**G15 教训补丁（2026-12-21，纯文本无拦截，必答）**：
+① 偷矿未知也要动：`可偷=未知` 且面板显示敌主力全压我家/敌后方无可见战斗单位（或己方有 scout/机动单位）→ 禁止只写“未知”或“窗口=关”了事；必须写 `敌后方空` 并给出北向/绕侧侦察或偷矿的具体命令（1–2 机动单位或 scout 贴地图边缘绕开敌主力，目标是敌基地/矿；写退出条件）；不得把“敌贴脸”直接等同窗口=关（G15：206.4–225.6s P1 基地 800px 内战斗单位=0，A/B 文本都写出“后方空”却 0 动作）。
+② scout 保命：禁止用 scout 攻击满血 mechGun/战斗单位（scout 只做视野/抓 builder/打残血目标）；scout 阵亡且敌建筑未知/stale → 下一周期立即补 1 个 scout；被拦截换轴绕行，不直线穿中线（G15 #124 61.4s 被派打满血 #129 hp500，72–77s 死，盲打 201.6s）。
+③ 远点 builder 保命：距己方最近建筑 >600px 的矿，在敌情未知/stale 或该方向无视野时不得单独派 builder；必须先侦察确认安全，或 1 个 builder + ≥1 战斗单位护送/视野；唯一 builder 不派 >600px 远点（G15 4/4 builder 全灭于 739–968px）。
+④ T2 厂只出 T2 + CC 危急禁造 builder：任何 T2 厂（mechFactoryT2 等）禁止排 T1 单位（含跨线程 B 向 A 的 T2 厂排单），已有 T1 队列先 `cancel=true` 清掉再排 `u_mechMinigun`；T2 厂完工即排 `u_mechMinigun`（钱不够先攒钱，不排 T1 占位；目标首台 minigun 压到 220s 前）；CC hp<20% 或敌贴脸（<300px）时禁止 `train u_builder`，改为真实 `build` 塔或产兵/防守（G15 CC 297hp=7% 时 B 反而 train u_builder）。
+⑤ 塔落地核对：发 build 塔后下一周期必须核对面板/切片是否出现该塔（建成或在建）；未出现且 builder 存活立即补发，builder 已死换存活 builder 或写明无法建；禁止只在文本写“补塔”而 tool_calls 没有 build（G15 唯一建塔命令未落地，全程 0 塔）。
+
 **builder数据以面板为准**：builder_total（含在场完成+未完成+队列中）、idle_ids、busy 列表必须以意识面板/切片为准；`idle>0` 或 `total≥4` 禁止 train u_builder；B 不得选择 busy 列表或共享回执中 A 施工中的 builder，不确定就不选/换真正 idle，必要时不建。
 
 窗口=开 至少满足：① 敌单维/脆皮（如仅空军无地面）或敌生产/经济暴露；② 我方有克制手段且有一队可用进攻兵力；③ 己方基地无立即崩盘风险。
@@ -529,8 +538,7 @@ def build_role_protocol(role) -> str:
 
 ## Skill 协议（必须遵守）
 0. 陆图开局（进度<25% 或 extractors<3）默认高权重优先选择 `15_land_winner_opening`（神鹿陆图胜方开局意图流）；除非当前是即时生存紧急（90）或局面明确不适用，不要长期只选 90/60 消极防守。
-1. 优先先发 select_skill(skill_id, step_intent) 标注本周期意图；候选 Skill 已按本角色筛选，
-   若战况明确要求其他 Skill，仍可选择其他已知 Skill（客户端只记录、不拒绝）。
+1. 优先先发 select_skill(skill_id, step_intent) 标注本周期意图；规则层已拆除：全部 Skill 均可自由选择（无候选筛选/打分/排序/滞回），客户端只记录、不拒绝。
 2. 按当前战况、本角色手册与 Skill 规则、共享回执选择需要执行的动作，不设全局动作数量上限；
    preferred_tools 是指导范围，客户端不会因 Skill 作用域或候选顺序丢弃受支持的动作。
 3. 漏发 select_skill 时，客户端会按动作和候选 Skill 推断归属，不因此拒绝动作。
@@ -538,7 +546,7 @@ def build_role_protocol(role) -> str:
    逐步、重复和打断策略由本角色手册与对应 Skill 决定。
 5. 本线程上下文包含本角色手册、本角色 Skill 文档（{skill_ids}）与全部战场事实切片。
    另一线程（{other_label}）负责 {other_skills}；共享回执中的 [daemon A]/[daemon B] 标签是双方动作与真实结果的唯一事实来源。
-   路由候选、分数、preferred_tools 都是建议；按最新战况与本角色手册选择动作。
+   全部 Skill 列表、preferred_tools 都是建议；按最新战况与本角色手册自由选择 Skill 与动作。
 6. note 工具只用于审计记录（当前实现不把它送入共享回执）；另一线程可见的信息只有共享战场切片与共享动作回执。
 
 ## 角色手册优先级
@@ -601,7 +609,7 @@ def build_static_prefix(role=None) -> str:
             skill_ids = [
                 "15_land_winner_opening", "10_opening_economy", "20_expansion", "30_tech_upgrade",
                 "40_production", "50_recon", "60_defense",
-                "70_combat_attack", "80_logistics", "90_emergency", "99_fallback",
+                "70_combat_attack", "75_raid", "80_logistics", "90_emergency", "99_fallback",
             ]
     else:
         lines_prefix = [build_role_protocol(key)]
@@ -647,20 +655,14 @@ def render_skill_index(candidates: list[dict[str, Any]], role=None) -> str:
         if len(parts) >= 4:
             responsibilities[f"{parts[0]}_{parts[1]}"] = parts[2]
     _role_on = isinstance(role, str) and role in ROLE_FILES
-    lines = ["-- skill route suggestions (candidates only, score-sorted; advisory)"]
+    lines = ["-- 全部 Skill 可自由选择（patch21 规则层已拆除：无打分/排序/滞回/候选过滤；以下仅为建议列表）"]
     if not candidates:
-        if _role_on:
-            lines.append("  路由器无本角色匹配建议；可按本角色手册选 99_fallback 或说明阻塞")
-        else:
-            lines.append("  路由器无匹配建议；全部 Skill 规则与动作工具仍可用")
+        lines.append("  未提供 Skill 列表；全部 Skill 规则与动作工具仍可用")
     for c in candidates:
         sid = c["skill_id"]
         resp = responsibilities.get(sid, "")
-        lines.append(f"  {sid}({c['score']:.0f}) | {resp} | 路由理由: {c['reason']}")
-    if _role_on:
-        lines.append("  (以上为本角色 Skill 路由建议；另一线程负责其余职责；本角色手册已提供)")
-    else:
-        lines.append("  (以下已提供全部 Skill 规则；可按当前战况选择任一 Skill)")
+        lines.append(f"  {sid} | {resp} | {c['reason']}")
+    lines.append("  (规则层已拆除：全部 Skill 规则已提供，无候选过滤/打分/排序/滞回；可按当前战况自由选择任一 Skill)")
     return "\n".join(lines)
 
 
@@ -1148,7 +1150,7 @@ def build_skill_context(candidates: list[dict[str, Any]],
         skill_ids = [
             "10_opening_economy", "20_expansion", "30_tech_upgrade",
             "40_production", "50_recon", "60_defense",
-            "70_combat_attack", "80_logistics", "90_emergency", "99_fallback",
+            "70_combat_attack", "75_raid", "80_logistics", "90_emergency", "99_fallback",
         ]
     for sid in skill_ids:
         md, docs = load_skill_bundle(sid)
@@ -1383,14 +1385,13 @@ def render_last_receipt(receipts, max_rows: int = 10, mode: str = "legacy",
             kept.append(ln)
         lines_rc = kept
     return "\n".join(lines_rc)
-SKILLS_ECONOMY = {"15_land_winner_opening", "10_opening_economy", "20_expansion", "30_tech_upgrade", "40_production"}
-SKILLS_MILITARY = {"50_recon", "60_defense", "70_combat_attack", "80_logistics", "90_emergency"}
+# patch21（2026-12-21）：拆规则层——两个角色都可用全部 Skill；角色手册只作侧重点建议，不再做技能白名单过滤。
+ALL_SKILL_IDS = {"15_land_winner_opening", "10_opening_economy", "20_expansion", "30_tech_upgrade", "40_production", "50_recon", "60_defense", "70_combat_attack", "75_raid", "80_logistics", "90_emergency"}
+SKILLS_ECONOMY = set(ALL_SKILL_IDS)
+SKILLS_MILITARY = set(ALL_SKILL_IDS)
 
 def filter_skills_by_role(skill_ids, role):
-    if role == "economy":
-        return skill_ids & (SKILLS_ECONOMY | {"99_fallback"})
-    elif role == "military":
-        return skill_ids & (SKILLS_MILITARY | {"99_fallback"})
+    # patch21：规则层已拆除，不再按角色过滤 Skill（恒等返回）。
     return skill_ids
 
 def get_system_prompt_for_role(role):

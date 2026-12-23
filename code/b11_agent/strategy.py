@@ -2789,7 +2789,7 @@ def ledger_context_lines(ledger: dict) -> list[str]:
 ROUTE_ID_ALIASES = {"30_tech": "30_tech_upgrade", "70_combat": "70_combat_attack"}
 # 候选构造序 = 旧 P0-P8 插入序（等值保证：稳定排序下并列分 candidates[0] 与索引渲染序
 # 与迁移前逐字节一致；C21c golden 钉死）。
-SKILL_ROUTE_ORDER = ("90_emergency", "60_defense", "70_combat_attack",
+SKILL_ROUTE_ORDER = ("90_emergency", "60_defense", "70_combat_attack", "75_raid",
                      "80_logistics", "10_opening_economy", "15_land_winner_opening",
                      "20_expansion", "40_production", "30_tech_upgrade", "50_recon")
 
@@ -3447,76 +3447,19 @@ def rule_router(observe: dict[str, Any],
                 ledger: dict | None = None,
                 profile: dict[str, float] | None = None,
                 frame: int = 0) -> list[dict[str, Any]]:
-    """§7.2 route priority ladder → candidate list [{skill_id, score, reason}].
+    """patch21（2026-12-21，用户拍板）：拆规则层，纯 LLM 决策。
 
-    ARCH-20261211-001 v1.1.0 阶段 2：梯结构数据化（route.md + 通用求值器，§3-4），
-    分数/条件值与迁出前逐值不变（C21c golden 等值钉死）；滞回/断路器电路原样保留
-    （M-11/M-21）。滞回回填白名单改读 RouteDecl.always_available（M-10）。
-
-    H2 (AUDIT-20261221-001 P0-2)：§13 滞回改为 latch + 双阈值：
-      - latch 记录 entered_wall：最小驻留 ≥SKILL_LATCH_MIN_HOLD_SEC（默认 3s）
-        或对手分差 >SKILL_LATCH_SWITCH_MARGIN（默认 10）才允许换；
-      - P0-P2（score>=80）抢占也需已连续驻留 ≥SKILL_LATCH_PREEMPT_MIN_CYCLES
-        （默认 2）周期；
-      - skill_hold_cycles 连续累计（不再到 3 归零，消除 T-T-T-F 锯齿）；
-      - 平分时当前技能优先（稳定 tie-break）。
+    不再做 route trigger/score 打分排序、滞回/latch、always_available、零候选降级；
+    直接返回全部 Skill（含 99_fallback）作为自由候选，最终选哪个完全由 LLM 决定。
+    规则层只保留只读面板/状态汇总与 SDK 协议转换。
     """
     if profile is None:
         profile = load_profile()
     lid = ledger if ledger is not None else new_ledger()
-    candidates = route_candidates(observe, menus, world_map, lid, profile, frame)
+    out = [{"skill_id": sid, "score": 0, "reason": "自由选择(规则层已拆除)"}
+           for sid in list(SKILL_ROUTE_ORDER) + ["99_fallback"]]
+    return out
 
-    always = set()
-    for sid in SKILL_ROUTE_ORDER:
-        d = load_route(sid)
-        if d is not None and d["always_available"]:
-            always.add(sid)
-    cur = lid.get("current_skill")
-    now_wall = time.monotonic()
-    latch = lid.get("_skill_latch")
-    if not isinstance(latch, dict) or not cur or latch.get("skill") != cur:
-        # New skill selected (or first evaluation): open a fresh dwell window.
-        latch = {"skill": cur, "entered_wall": now_wall, "cycles": 0} if cur else {}
-    if cur:
-        cycles = int(latch.get("cycles", 0) or 0)
-        try:
-            entered = float(latch.get("entered_wall", now_wall))
-        except (TypeError, ValueError):
-            entered = now_wall
-        dwell = max(0.0, now_wall - entered)
-        hold = next((c for c in candidates if c["skill_id"] == cur), None)
-        top_other = max((c["score"] for c in candidates
-                         if c["skill_id"] != cur), default=0.0)
-        cur_score = hold["score"] if hold is not None else 0.0
-        gap = top_other - cur_score
-        preempt = (top_other >= 80
-                   and cycles >= _preempt_min_cycles()
-                   and (dwell >= _latch_min_hold_sec() or gap > _switch_margin()))
-        if not preempt and cycles < _hold_cycles_limit():
-            if hold is None and cur in always:
-                candidates.append(
-                    {"skill_id": cur,
-                     "score": top_other + 1,
-                     "reason": "路由滞回:保持当前Skill(§13)"})
-            elif hold is not None:
-                hold["score"] += 5
-        latch["cycles"] = cycles + 1
-        lid["skill_hold_cycles"] = latch["cycles"]
-        lid["_skill_latch"] = latch
-    else:
-        lid["skill_hold_cycles"] = 0
-        lid["_skill_latch"] = {}
-
-    candidates.sort(key=lambda c: (-c["score"],
-                                   0 if (cur and c["skill_id"] == cur) else 1))
-    return candidates
-
-
-# §13 hysteresis 回填白名单。M-10（ARCH-20261211-001）：引擎白名单改为读
-# RouteDecl.always_available（10/20/40 三 skill route.md 数据位）——本常量仅为
-# fail-soft 兼容面保留（C21a 断言其与 route.md 数据逐值一致，防双源漂移）。
-# D-USER-20261210-GATES-OPEN（2026-12-10 人工指令）：不从 LLM 可选集合删除任何技能。
-_SKILL_ALWAYS_AVAILABLE = ("10_opening_economy", "15_land_winner_opening", "20_expansion", "40_production")
 
 
 def _hold_cycles_limit() -> int:

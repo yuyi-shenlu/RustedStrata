@@ -421,7 +421,7 @@ TOOLS: list[dict] = [
 
 SKILL_IDS = (
     "10_opening_economy", "20_expansion", "30_tech_upgrade", "40_production",
-    "50_recon", "60_defense", "70_combat_attack", "80_logistics",
+    "50_recon", "60_defense", "70_combat_attack", "75_raid", "80_logistics",
     "90_emergency", "99_fallback",
 )
 

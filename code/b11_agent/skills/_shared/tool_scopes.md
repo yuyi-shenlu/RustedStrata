@@ -9,6 +9,7 @@
 50_recon: train, move, attack_move, patrol, note, query
 60_defense: build, move, attack_move, stop, set_attack_mode, guard, note, query
 70_combat_attack: attack_unit, attack_move, move, stop, set_attack_mode, note, query
+75_raid: attack_unit, attack_move, move, stop, set_attack_mode, note, query
 80_logistics: repair, move, stop, note, query
 90_emergency: build, train, move, attack_move, stop, guard, note, query
 99_fallback: note, query, move

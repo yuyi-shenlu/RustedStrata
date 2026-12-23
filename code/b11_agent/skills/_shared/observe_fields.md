@@ -51,3 +51,16 @@
 ## 档位标注（M-17 迁入，原经济板行）
 档位: B05>L3 | B10>L0+L3 | B15>V —— 经济板档位行证据等级标注（B05 强制消费 L3 / B10 新矿优先
 L0+L3 / B15 等待改道 V 迁移用法）；应对规则在 20_expansion SKILL.md §2。
+
+## 意识面板事实口径（G10 v1.2）
+- `我方建筑(仅建成complete>=1)`：只统计 complete>=1 的矿/厂/塔；未完工单列在 `在建/未完工`（进度%/HP/坐标/施工builder），不计入建成数。
+- `工厂明细(仅建成)`：id/类型(tier)/队列/可产菜单（T2 厂含 T2 单位）；`炮塔明细`：built%/HP/开火（tasks attack）/施工builder。
+- `最近回执摘要`：200受理/404/400/校验作用域拒/dropped/pending 计数 + 最新 4 条 + ledger no_effect 登记；完整共享回执仍在上下文末尾 `-- recent actions`。以上全部是只读事实，无拦截/改写。
+
+## 面板字段增补（G11 意识层 v1.3，只读事实）
+
+- builder 当前命令来自 observe `waypoints`（dict：`kind` + `point:{x,y}` 或 `targetId`），面板格式 `repair->#355` / `build@(1430,1730)`；`tasks` 在 observe 中通常为 null。
+- “施工builder=#id(...)” 由 waypoints 的 repair/upgrade/build 匹配建筑 id 或 build 坐标（≤100px）得出；`无明确施工builder` 只表示没有 builder 的 waypoints 指向该建筑。
+- 建筑队列进度来自 `productionQueue[*].progress`（0–1）：工厂明细、炮塔明细、建筑队列行均带 `(NN%)`；矿/厂/塔升级进度以面板为准。
+- 炮塔 observe 无 tasks/开火字段，炮塔明细只列 built%/HP/queue；不再输出“开火=未知”占位。
+- 敌方建筑行带 `age=Ns`，超过 60s 标 `stale(可能已毁/未知)`；`当前可见敌建筑=N` 是本帧 visibleEnemies 计数，不是历史总数。
