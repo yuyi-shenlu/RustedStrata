@@ -1,0 +1,767 @@
+{
+ "classes": [
+  "landFactory",
+  "airFactory",
+  "none",
+  "mechFactory",
+  "seaFactory"
+ ],
+ "features": [
+  "t",
+  "funds",
+  "income",
+  "expense",
+  "own_total",
+  "own_buildings",
+  "own_builders",
+  "own_extractors",
+  "own_factories",
+  "own_army",
+  "own_damaged",
+  "enemy_total",
+  "enemy_buildings",
+  "enemy_builders",
+  "enemy_extractors",
+  "enemy_factories",
+  "enemy_army",
+  "ally_total",
+  "ally_buildings",
+  "ally_army",
+  "own_value",
+  "enemy_value",
+  "ally_value",
+  "army_ratio",
+  "value_ratio",
+  "building_ratio",
+  "extractor_ratio",
+  "factory_ratio",
+  "has_scout",
+  "ffa",
+  "fog_mean",
+  "ghosts_n",
+  "enemy_dist_min",
+  "n_teams",
+  "enemy_teams_defeated",
+  "self_defeated",
+  "land_pct",
+  "water_pct",
+  "lava_pct",
+  "bridge_pct",
+  "cliff_pct",
+  "tiles_w",
+  "tiles_h",
+  "resources_n",
+  "own_builder",
+  "own_scout",
+  "own_c_tank",
+  "own_hoverTank",
+  "own_mechGun",
+  "own_mechMinigun",
+  "own_c_interceptor",
+  "own_heavyInterceptor",
+  "own_gunShip",
+  "own_lightGunship",
+  "own_battleShip",
+  "own_hovercraft",
+  "own_tank",
+  "own_dropship",
+  "own_builderShip",
+  "own_landFactory",
+  "own_mechFactory",
+  "own_seaFactory",
+  "own_airFactory",
+  "own_extractorT1",
+  "own_extractorT2",
+  "own_commandCenter",
+  "own_c_turret_t1",
+  "own_c_antiAirTurret",
+  "own_repairBay",
+  "own_fabricator",
+  "enemy_builder",
+  "enemy_scout",
+  "enemy_c_tank",
+  "enemy_hoverTank",
+  "enemy_mechGun",
+  "enemy_mechMinigun",
+  "enemy_c_interceptor",
+  "enemy_heavyInterceptor",
+  "enemy_gunShip",
+  "enemy_lightGunship",
+  "enemy_battleShip",
+  "enemy_hovercraft",
+  "enemy_tank",
+  "enemy_dropship",
+  "enemy_builderShip",
+  "enemy_landFactory",
+  "enemy_mechFactory",
+  "enemy_seaFactory",
+  "enemy_airFactory",
+  "enemy_extractorT1",
+  "enemy_extractorT2",
+  "enemy_commandCenter",
+  "enemy_c_turret_t1",
+  "enemy_c_antiAirTurret",
+  "enemy_repairBay",
+  "enemy_fabricator",
+  "own_mechFactoryT2",
+  "own_mechMinigun",
+  "own_extractorT3",
+  "own_c_turret_t2_flame",
+  "own_plasmaTank",
+  "own_amphibiousJet",
+  "own_gunShip",
+  "own_heavyInterceptor",
+  "enemy_mechFactoryT2",
+  "enemy_mechMinigun",
+  "enemy_extractorT3",
+  "enemy_c_turret_t2_flame",
+  "enemy_plasmaTank",
+  "enemy_amphibiousJet",
+  "enemy_gunShip",
+  "enemy_heavyInterceptor",
+  "sp_enemy_cc_vis",
+  "sp_d_cc",
+  "sp_army_gap",
+  "sp_army_to_own_cc",
+  "sp_army_to_enemy_cc",
+  "sp_enemy_army_to_own_cc",
+  "sp_enemy_army_to_own_econ"
+ ],
+ "nodes": [
+  {
+   "leaf": false,
+   "feat": 41,
+   "thr": 180.0,
+   "gain": 0.04353,
+   "n": 2619,
+   "left": 1,
+   "right": 32
+  },
+  {
+   "leaf": false,
+   "feat": 8,
+   "thr": 0.0,
+   "gain": 0.04152,
+   "n": 2030,
+   "left": 2,
+   "right": 17
+  },
+  {
+   "leaf": false,
+   "feat": 40,
+   "thr": 0.032999999821186066,
+   "gain": 0.02215,
+   "n": 1634,
+   "left": 3,
+   "right": 10
+  },
+  {
+   "leaf": false,
+   "feat": 40,
+   "thr": 0.020500000566244125,
+   "gain": 0.01063,
+   "n": 1080,
+   "left": 4,
+   "right": 7
+  },
+  {
+   "leaf": false,
+   "feat": 1,
+   "thr": 4004.0,
+   "gain": 0.01452,
+   "n": 122,
+   "left": 5,
+   "right": 6
+  },
+  {
+   "leaf": true,
+   "n": 33,
+   "counts": [
+    21,
+    7,
+    4,
+    1,
+    0
+   ],
+   "probs": [
+    0.6364,
+    0.2121,
+    0.1212,
+    0.0303,
+    0.0
+   ],
+   "pred": 0
+  },
+  {
+   "leaf": true,
+   "n": 89,
+   "counts": [
+    38,
+    34,
+    12,
+    5,
+    0
+   ],
+   "probs": [
+    0.427,
+    0.382,
+    0.1348,
+    0.0562,
+    0.0
+   ],
+   "pred": 0
+  },
+  {
+   "leaf": false,
+   "feat": 1,
+   "thr": 4018.0,
+   "gain": 0.00444,
+   "n": 958,
+   "left": 8,
+   "right": 9
+  },
+  {
+   "leaf": true,
+   "n": 594,
+   "counts": [
+    451,
+    55,
+    55,
+    33,
+    0
+   ],
+   "probs": [
+    0.7593,
+    0.0926,
+    0.0926,
+    0.0556,
+    0.0
+   ],
+   "pred": 0
+  },
+  {
+   "leaf": true,
+   "n": 364,
+   "counts": [
+    235,
+    49,
+    57,
+    23,
+    0
+   ],
+   "probs": [
+    0.6456,
+    0.1346,
+    0.1566,
+    0.0632,
+    0.0
+   ],
+   "pred": 0
+  },
+  {
+   "leaf": false,
+   "feat": 38,
+   "thr": 0.0,
+   "gain": 0.02641,
+   "n": 554,
+   "left": 11,
+   "right": 14
+  },
+  {
+   "leaf": false,
+   "feat": 43,
+   "thr": 14.0,
+   "gain": 0.03824,
+   "n": 391,
+   "left": 12,
+   "right": 13
+  },
+  {
+   "leaf": true,
+   "n": 368,
+   "counts": [
+    197,
+    91,
+    70,
+    8,
+    2
+   ],
+   "probs": [
+    0.5353,
+    0.2473,
+    0.1902,
+    0.0217,
+    0.0054
+   ],
+   "pred": 0
+  },
+  {
+   "leaf": true,
+   "n": 23,
+   "counts": [
+    3,
+    3,
+    0,
+    1,
+    16
+   ],
+   "probs": [
+    0.1304,
+    0.1304,
+    0.0,
+    0.0435,
+    0.6957
+   ],
+   "pred": 4
+  },
+  {
+   "leaf": false,
+   "feat": 0,
+   "thr": 0.9599999785423279,
+   "gain": 0.01672,
+   "n": 163,
+   "left": 15,
+   "right": 16
+  },
+  {
+   "leaf": true,
+   "n": 86,
+   "counts": [
+    30,
+    50,
+    5,
+    1,
+    0
+   ],
+   "probs": [
+    0.3488,
+    0.5814,
+    0.0581,
+    0.0116,
+    0.0
+   ],
+   "pred": 1
+  },
+  {
+   "leaf": true,
+   "n": 77,
+   "counts": [
+    20,
+    36,
+    21,
+    0,
+    0
+   ],
+   "probs": [
+    0.2597,
+    0.4675,
+    0.2727,
+    0.0,
+    0.0
+   ],
+   "pred": 1
+  },
+  {
+   "leaf": false,
+   "feat": 36,
+   "thr": 0.4844000041484833,
+   "gain": 0.06437,
+   "n": 396,
+   "left": 18,
+   "right": 25
+  },
+  {
+   "leaf": false,
+   "feat": 59,
+   "thr": 0.0,
+   "gain": 0.04668,
+   "n": 190,
+   "left": 19,
+   "right": 22
+  },
+  {
+   "leaf": false,
+   "feat": 115,
+   "thr": 46.70000076293945,
+   "gain": 0.03022,
+   "n": 59,
+   "left": 20,
+   "right": 21
+  },
+  {
+   "leaf": true,
+   "n": 21,
+   "counts": [
+    9,
+    2,
+    9,
+    1,
+    0
+   ],
+   "probs": [
+    0.4286,
+    0.0952,
+    0.4286,
+    0.0476,
+    0.0
+   ],
+   "pred": 0
+  },
+  {
+   "leaf": true,
+   "n": 38,
+   "counts": [
+    8,
+    1,
+    27,
+    2,
+    0
+   ],
+   "probs": [
+    0.2105,
+    0.0263,
+    0.7105,
+    0.0526,
+    0.0
+   ],
+   "pred": 2
+  },
+  {
+   "leaf": false,
+   "feat": 115,
+   "thr": 93.5999984741211,
+   "gain": 0.02091,
+   "n": 131,
+   "left": 23,
+   "right": 24
+  },
+  {
+   "leaf": true,
+   "n": 85,
+   "counts": [
+    46,
+    6,
+    30,
+    2,
+    1
+   ],
+   "probs": [
+    0.5412,
+    0.0706,
+    0.3529,
+    0.0235,
+    0.0118
+   ],
+   "pred": 0
+  },
+  {
+   "leaf": true,
+   "n": 46,
+   "counts": [
+    36,
+    2,
+    8,
+    0,
+    0
+   ],
+   "probs": [
+    0.7826,
+    0.0435,
+    0.1739,
+    0.0,
+    0.0
+   ],
+   "pred": 0
+  },
+  {
+   "leaf": false,
+   "feat": 43,
+   "thr": 19.692307692307622,
+   "gain": 0.03284,
+   "n": 206,
+   "left": 26,
+   "right": 29
+  },
+  {
+   "leaf": false,
+   "feat": 59,
+   "thr": 0.0,
+   "gain": 0.02837,
+   "n": 142,
+   "left": 27,
+   "right": 28
+  },
+  {
+   "leaf": true,
+   "n": 57,
+   "counts": [
+    4,
+    0,
+    53,
+    0,
+    0
+   ],
+   "probs": [
+    0.0702,
+    0.0,
+    0.9298,
+    0.0,
+    0.0
+   ],
+   "pred": 2
+  },
+  {
+   "leaf": true,
+   "n": 85,
+   "counts": [
+    3,
+    21,
+    59,
+    1,
+    1
+   ],
+   "probs": [
+    0.0353,
+    0.2471,
+    0.6941,
+    0.0118,
+    0.0118
+   ],
+   "pred": 2
+  },
+  {
+   "leaf": false,
+   "feat": 115,
+   "thr": 41.823077862079344,
+   "gain": 0.02794,
+   "n": 64,
+   "left": 30,
+   "right": 31
+  },
+  {
+   "leaf": true,
+   "n": 39,
+   "counts": [
+    16,
+    7,
+    16,
+    0,
+    0
+   ],
+   "probs": [
+    0.4103,
+    0.1795,
+    0.4103,
+    0.0,
+    0.0
+   ],
+   "pred": 0
+  },
+  {
+   "leaf": true,
+   "n": 25,
+   "counts": [
+    4,
+    4,
+    16,
+    0,
+    1
+   ],
+   "probs": [
+    0.16,
+    0.16,
+    0.64,
+    0.0,
+    0.04
+   ],
+   "pred": 2
+  },
+  {
+   "leaf": false,
+   "feat": 62,
+   "thr": 0.0,
+   "gain": 0.03967,
+   "n": 589,
+   "left": 33,
+   "right": 44
+  },
+  {
+   "leaf": false,
+   "feat": 37,
+   "thr": 0.04520000144839287,
+   "gain": 0.01535,
+   "n": 565,
+   "left": 34,
+   "right": 37
+  },
+  {
+   "leaf": false,
+   "feat": 30,
+   "thr": 0.0,
+   "gain": 0.02119,
+   "n": 61,
+   "left": 35,
+   "right": 36
+  },
+  {
+   "leaf": true,
+   "n": 35,
+   "counts": [
+    2,
+    33,
+    0,
+    0,
+    0
+   ],
+   "probs": [
+    0.0571,
+    0.9429,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "pred": 1
+  },
+  {
+   "leaf": true,
+   "n": 26,
+   "counts": [
+    0,
+    20,
+    6,
+    0,
+    0
+   ],
+   "probs": [
+    0.0,
+    0.7692,
+    0.2308,
+    0.0,
+    0.0
+   ],
+   "pred": 1
+  },
+  {
+   "leaf": false,
+   "feat": 0,
+   "thr": 0.9599999785423279,
+   "gain": 0.00445,
+   "n": 504,
+   "left": 38,
+   "right": 41
+  },
+  {
+   "leaf": false,
+   "feat": 30,
+   "thr": 0.05220000073313713,
+   "gain": 0.00207,
+   "n": 321,
+   "left": 39,
+   "right": 40
+  },
+  {
+   "leaf": true,
+   "n": 198,
+   "counts": [
+    42,
+    122,
+    30,
+    1,
+    3
+   ],
+   "probs": [
+    0.2121,
+    0.6162,
+    0.1515,
+    0.0051,
+    0.0152
+   ],
+   "pred": 1
+  },
+  {
+   "leaf": true,
+   "n": 123,
+   "counts": [
+    34,
+    68,
+    21,
+    0,
+    0
+   ],
+   "probs": [
+    0.2764,
+    0.5528,
+    0.1707,
+    0.0,
+    0.0
+   ],
+   "pred": 1
+  },
+  {
+   "leaf": false,
+   "feat": 30,
+   "thr": 0.0,
+   "gain": 0.0188,
+   "n": 183,
+   "left": 42,
+   "right": 43
+  },
+  {
+   "leaf": true,
+   "n": 119,
+   "counts": [
+    27,
+    62,
+    27,
+    3,
+    0
+   ],
+   "probs": [
+    0.2269,
+    0.521,
+    0.2269,
+    0.0252,
+    0.0
+   ],
+   "pred": 1
+  },
+  {
+   "leaf": true,
+   "n": 64,
+   "counts": [
+    30,
+    26,
+    8,
+    0,
+    0
+   ],
+   "probs": [
+    0.4688,
+    0.4062,
+    0.125,
+    0.0,
+    0.0
+   ],
+   "pred": 0
+  },
+  {
+   "leaf": true,
+   "n": 24,
+   "counts": [
+    1,
+    0,
+    23,
+    0,
+    0
+   ],
+   "probs": [
+    0.0417,
+    0.0,
+    0.9583,
+    0.0,
+    0.0
+   ],
+   "pred": 2
+  }
+ ]
+}

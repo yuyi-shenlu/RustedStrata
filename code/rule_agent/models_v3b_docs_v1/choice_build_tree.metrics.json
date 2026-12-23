@@ -1,0 +1,265 @@
+{
+ "name": "choice_build_tree",
+ "n_train": 34797,
+ "n_test": 8584,
+ "classes": [
+  "extractorT1",
+  "c_turret_t1",
+  "landFactory",
+  "airFactory",
+  "c_antiAirTurret",
+  "heavyTank",
+  "seaFactory",
+  "mechFactory",
+  "repairbay",
+  "laserDefence",
+  "amphibiousJet",
+  "fabricatorT1",
+  "builder",
+  "extractorT2",
+  "outpostT1",
+  "combatEngineer",
+  "nukeLauncherC",
+  "mechFactoryT2",
+  "c_turret_t2_gun",
+  "mechBunkerDeployed",
+  "experimentalLandFactory",
+  "mechMissile",
+  "antiNukeLauncherC"
+ ],
+ "class_counts": {
+  "extractorT1": 21170,
+  "c_turret_t1": 11229,
+  "landFactory": 3839,
+  "airFactory": 3162,
+  "c_antiAirTurret": 1774,
+  "heavyTank": 985,
+  "seaFactory": 410,
+  "mechFactory": 308,
+  "repairbay": 142,
+  "laserDefence": 97,
+  "amphibiousJet": 73,
+  "fabricatorT1": 67,
+  "builder": 45,
+  "extractorT2": 41,
+  "outpostT1": 13,
+  "combatEngineer": 10,
+  "nukeLauncherC": 4,
+  "mechFactoryT2": 4,
+  "c_turret_t2_gun": 3,
+  "mechBunkerDeployed": 2,
+  "experimentalLandFactory": 1,
+  "mechMissile": 1,
+  "antiNukeLauncherC": 1
+ },
+ "class_weights": null,
+ "train": {
+  "accuracy": 0.5667,
+  "n": 34797,
+  "per_class": {
+   "extractorT1": {
+    "support": 16969,
+    "precision": 0.57,
+    "recall": 0.892
+   },
+   "c_turret_t1": {
+    "support": 8983,
+    "precision": 0.537,
+    "recall": 0.315
+   },
+   "landFactory": {
+    "support": 3054,
+    "precision": 0.633,
+    "recall": 0.291
+   },
+   "airFactory": {
+    "support": 2495,
+    "precision": 0.508,
+    "recall": 0.061
+   },
+   "c_antiAirTurret": {
+    "support": 1489,
+    "precision": 0.605,
+    "recall": 0.15
+   },
+   "heavyTank": {
+    "support": 809,
+    "precision": 0.532,
+    "recall": 0.6
+   },
+   "seaFactory": {
+    "support": 320,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "mechFactory": {
+    "support": 257,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "repairbay": {
+    "support": 105,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "laserDefence": {
+    "support": 86,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "amphibiousJet": {
+    "support": 63,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "fabricatorT1": {
+    "support": 53,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "builder": {
+    "support": 44,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "extractorT2": {
+    "support": 37,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "outpostT1": {
+    "support": 9,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "combatEngineer": {
+    "support": 8,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "nukeLauncherC": {
+    "support": 4,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "mechFactoryT2": {
+    "support": 4,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_turret_t2_gun": {
+    "support": 3,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "mechBunkerDeployed": {
+    "support": 2,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "experimentalLandFactory": {
+    "support": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "mechMissile": {
+    "support": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "antiNukeLauncherC": {
+    "support": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   }
+  }
+ },
+ "test": {
+  "accuracy": 0.5598,
+  "n": 8584,
+  "per_class": {
+   "extractorT1": {
+    "support": 4201,
+    "precision": 0.565,
+    "recall": 0.894
+   },
+   "c_turret_t1": {
+    "support": 2246,
+    "precision": 0.513,
+    "recall": 0.292
+   },
+   "landFactory": {
+    "support": 785,
+    "precision": 0.598,
+    "recall": 0.276
+   },
+   "airFactory": {
+    "support": 667,
+    "precision": 0.473,
+    "recall": 0.066
+   },
+   "c_antiAirTurret": {
+    "support": 285,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "heavyTank": {
+    "support": 176,
+    "precision": 0.693,
+    "recall": 0.744
+   },
+   "seaFactory": {
+    "support": 90,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "mechFactory": {
+    "support": 51,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "repairbay": {
+    "support": 37,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "laserDefence": {
+    "support": 11,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "amphibiousJet": {
+    "support": 10,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "fabricatorT1": {
+    "support": 14,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "builder": {
+    "support": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "extractorT2": {
+    "support": 4,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "outpostT1": {
+    "support": 4,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "combatEngineer": {
+    "support": 2,
+    "precision": 0.0,
+    "recall": 0.0
+   }
+  }
+ },
+ "n_nodes": 63,
+ "fit_seconds": 5.21
+}

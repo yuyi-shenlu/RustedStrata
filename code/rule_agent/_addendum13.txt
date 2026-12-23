@@ -1,0 +1,25 @@
+
+---
+
+## 增补（2026-12-22 第十三轮）：`run_rule_vs_human.py` 端到端自检（假 join）并修复启动 bug
+
+### 1. 自检方法
+- 用 `run_rule_vs_human.py --tag test_e2e --game-ms 120000 --wall 220` 起 host 等真人；再起本地 `_fake_join.py`（B11LiveRuntime join，P1 不放 agent）模拟真人进房，把整条链路跑通。
+
+### 2. 第一次自检抓到 bug
+- 流程走到 `神鹿已进房: url=http://127.0.0.1:36753 playerId=0` 后，`rule_agent.py` 立刻退出 rc=1：
+  `FileExistsError: [Errno 17] File exists: '/root/rw/b11_live/run/agent_out'`。
+- 原因：`rule_agent.py` 自己用 `out.mkdir(parents=True, exist_ok=False)` 创建输出目录，而 `run_rule_vs_human.py` 预先 mkdir 了 `run/agent_out`；另外失败时脚本没清理 host/agent，留下残留进程。
+- 修复：去掉预创建 `agent_out`（保留 host 目录创建）；`wait_file(agent.ready)` 失败时自动 terminate 规则 AI 并 SIGTERM host；同时把本局 epoch 写入 `run/epoch.txt` 供 join 端使用。
+
+### 3. 第二次自检（test_e2e2）全流程通过
+- 日志：旧 run 备份到 `run_rule/prev_run_20261222_015655` → 删旧回放 → host 启动（epoch=3d703309-… pid=625258 port=5327）→ `神鹿已进房`（url=http://127.0.0.1:38307 playerId=0）→ `规则 AI 已就绪 pid=626712` → 发 start.signal 开打 → 约 63 秒后结束并归档。
+- 归档 `/root/rw/b11_live/archive/test_e2e2/`：`B04-B07-host-host.replay`、`host/`、`agent_out/`、`match_summary.json` 齐全。
+- `match_summary.json`：`naturalResult=ONGOING`、`endReason=NATIVE_PEER_CONNECTION_LOST`（假 join 无 agent 提前退出导致，不是脚本问题）；agent `reason=world_closed`、decisions 58、submitted 38、error=null。
+- 结束后残留进程 0；测试归档已移到 `run_rule/test_e2e2_archive/`，不混进正式 `archive/`。
+
+### 4. 结论
+- `run_rule_vs_human.py` 已端到端验证：host 启动、真人进房检测、规则 AI 启动、开打、结束归档全部可用。
+- 神鹿说“来一局”时直接执行：
+  `cd /root/rw/rule_agent/player && python3 run_rule_vs_human.py --tag g18 --game-ms 1800000 --wall 1800`
+  然后客户端连 189.24.93.63:5327 进房即可。

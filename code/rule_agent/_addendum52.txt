@@ -1,0 +1,25 @@
+
+---
+
+## 增补（2026-12-23 凌晨，第五十二轮）：AlphaStar 第二阶段思路的规则层决策树联赛 + 铁锈名=模型名
+
+### 1) 调研结论（AlphaStar Stage-2 / League Training 精简）
+- 第二阶段 = 从第一阶段（人类 replay 监督学习）参数出发做联赛强化学习；三类角色：main agents(3 族)、main exploiters(3)、league exploiters(6)。
+- main 对手比例：35% 自我对弈 / 50% 全联赛历史玩家 PFSP（对手胜率越高越常排到）/ 15% 已打不过的老 main + 老 main exploiter（没有则改自我对弈）。
+- main 每 2e9 步存快照入联赛；main exploiter 只打 main（胜率<20% 时有 50% 改跟历史 main 打），赢主 70%+ 或超时后入联赛并重置；league exploiter 打全联赛，赢全联赛 70%+ 或超时入联赛，25% 重置；全程对人类监督策略有 KL 惩罚 + z 策略条件奖励。
+- 规模：12 套 actor-learner、16000 并发对局/agent、44 天、近 900 个玩家快照。
+
+### 2) 规则层决策树联赛（简化落地，常驻服务 rw-rule-league.service）
+- 脚本 `/root/rw/rule_agent/league_train.py`；数据 `/root/rw/rule_agent/data/league/`：members.json、results.jsonl、pool_main.jsonl、pool_exploit.jsonl、pool_league.jsonl、models/*；日志 `logs/league.log`。
+- 角色：main / main_exploiter（样本来自"击败当前 main 的胜方"）/ league_exploiter / historical（历史快照都保留参与 PFSP）。
+- 调度：约 35% main 镜像自对弈；50% PFSP 全联赛（权重 0.25+(1-胜率)*2）；15% 专挑对 main 胜率>=0.5 的强克星（没有则镜像）；约 15% 场次是 main_exploiter vs main；有联赛克星时约 7% 场次打联赛。
+- 对局：`run_rule_match.py` 本地自对弈 Volcano 8p，--rate 2 --game-ms 240000 --wall 450；budget 内未分胜负时按终局存活单位数（差>=2）判胜方；胜方动作样本（136 维特征 + intent/produce/build/upgrade/attack 标签）入池。
+- 训练：池子新增到阈值（main 400 / exploiter 200 / league 200，且冷却 3 场）后重训 5 棵决策树（沿用主力两棵开局树保留人类先验）；主线挑战者打 3 局评估梯子（main + 2 个随机联赛成员），胜多负少才晋升新 main；克星和 main 打 2 局至少赢 1 局才上任；旧 main/旧克星转 historical。
+- 服务：/etc/systemd/system/rw-rule-league.service（enabled + active，Nice=10 让路实时对局，Restart=always）。
+- 配套代码改动：run_rule_match.py 加 --model0/--model1/--sample-log；rule_agent.py 在 RULE_SAMPLE_LOG 下记录每次提交决策的特征向量+标签。
+
+### 3) 铁锈名 = 模型名
+- `B11LiveRuntime.java`：本机玩家名 `e.bX.y` 支持 `-Db11.playerName` 覆盖（空则维持原 B08-host/join）；已编译替换 classes/B11LiveRuntime.class（备份 .bak_before_name_20261223）。
+- `launch_host.sh` 增加 `-Db11.playerName="${B11_PLAYER_NAME:-}"`（备份 .bak_before_name_20261223）。
+- `serve_rule_vs_human.py` 启 host 时传 `B11_PLAYER_NAME=basename(RULE_MODELS)`（当前= models_v4d_docs_v1）。
+- 01:26:53 重启 rw-rule-arena：models=models_v4d_docs_v1，host 在 5327 等神鹿进房（g21）。

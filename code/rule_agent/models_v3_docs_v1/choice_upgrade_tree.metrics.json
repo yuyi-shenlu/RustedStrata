@@ -1,0 +1,214 @@
+{
+ "name": "choice_upgrade_tree",
+ "n_train": 1280,
+ "n_test": 203,
+ "classes": [
+  "extractorT2",
+  "c_turret_t2_gun",
+  "c_turret_t2_flame",
+  "c_antiAirTurretT2",
+  "extractorT3",
+  "c_turret_t1_lightning",
+  "extractorT3_overclocked",
+  "mechFactoryT2",
+  "mechBunkerDeployed",
+  "c_antiAirTurretT3",
+  "mechBunker",
+  "outpostT2",
+  "c_turret_t1_artillery",
+  "fabricatorT2",
+  "c_turret_t3_gun",
+  "modularSpider_gunturret",
+  "modularSpider_gunturretT2",
+  "modularSpider_speedIncomplete",
+  "c_turret_t2_artillery",
+  "modularSpider_shieldGen"
+ ],
+ "class_counts": {
+  "extractorT2": 470,
+  "c_turret_t2_gun": 438,
+  "c_turret_t2_flame": 208,
+  "c_antiAirTurretT2": 127,
+  "extractorT3": 82,
+  "c_turret_t1_lightning": 34,
+  "extractorT3_overclocked": 31,
+  "mechFactoryT2": 29,
+  "mechBunkerDeployed": 11,
+  "c_antiAirTurretT3": 9,
+  "mechBunker": 8,
+  "outpostT2": 7,
+  "c_turret_t1_artillery": 7,
+  "fabricatorT2": 6,
+  "c_turret_t3_gun": 5,
+  "modularSpider_gunturret": 3,
+  "modularSpider_gunturretT2": 3,
+  "modularSpider_speedIncomplete": 2,
+  "c_turret_t2_artillery": 2,
+  "modularSpider_shieldGen": 1
+ },
+ "class_weights": null,
+ "train": {
+  "accuracy": 0.5547,
+  "n": 1280,
+  "per_class": {
+   "extractorT2": {
+    "support": 399,
+    "precision": 0.622,
+    "recall": 0.784
+   },
+   "c_turret_t2_gun": {
+    "support": 362,
+    "precision": 0.579,
+    "recall": 0.707
+   },
+   "c_turret_t2_flame": {
+    "support": 181,
+    "precision": 0.377,
+    "recall": 0.16
+   },
+   "c_antiAirTurretT2": {
+    "support": 118,
+    "precision": 0.44,
+    "recall": 0.373
+   },
+   "extractorT3": {
+    "support": 76,
+    "precision": 0.426,
+    "recall": 0.605
+   },
+   "c_turret_t1_lightning": {
+    "support": 32,
+    "precision": 0.44,
+    "recall": 0.688
+   },
+   "extractorT3_overclocked": {
+    "support": 27,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "mechFactoryT2": {
+    "support": 24,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "mechBunkerDeployed": {
+    "support": 11,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_antiAirTurretT3": {
+    "support": 9,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "mechBunker": {
+    "support": 8,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "outpostT2": {
+    "support": 6,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_turret_t1_artillery": {
+    "support": 5,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "fabricatorT2": {
+    "support": 6,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_turret_t3_gun": {
+    "support": 5,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "modularSpider_gunturret": {
+    "support": 3,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "modularSpider_gunturretT2": {
+    "support": 3,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "modularSpider_speedIncomplete": {
+    "support": 2,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_turret_t2_artillery": {
+    "support": 2,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "modularSpider_shieldGen": {
+    "support": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   }
+  }
+ },
+ "test": {
+  "accuracy": 0.6059,
+  "n": 203,
+  "per_class": {
+   "extractorT2": {
+    "support": 71,
+    "precision": 0.635,
+    "recall": 0.859
+   },
+   "c_turret_t2_gun": {
+    "support": 76,
+    "precision": 0.693,
+    "recall": 0.684
+   },
+   "c_turret_t2_flame": {
+    "support": 27,
+    "precision": 0.545,
+    "recall": 0.222
+   },
+   "c_antiAirTurretT2": {
+    "support": 9,
+    "precision": 0.25,
+    "recall": 0.222
+   },
+   "extractorT3": {
+    "support": 6,
+    "precision": 0.25,
+    "recall": 0.333
+   },
+   "c_turret_t1_lightning": {
+    "support": 2,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "extractorT3_overclocked": {
+    "support": 4,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "mechFactoryT2": {
+    "support": 5,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "outpostT2": {
+    "support": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_turret_t1_artillery": {
+    "support": 2,
+    "precision": 0.0,
+    "recall": 0.0
+   }
+  }
+ },
+ "n_nodes": 39,
+ "fit_seconds": 0.43
+}

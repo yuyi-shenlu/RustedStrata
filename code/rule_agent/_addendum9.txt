@@ -1,0 +1,27 @@
+
+---
+
+## 增补（2026-12-22 第九轮）：补 T2/高级兵种特征（离线更贴神鹿，但实战退化已回退）
+
+### 1. 问题：模型看不到 T2 厂/高级兵种
+- 旧 96 维特征只含 mechGun/mechFactory/airFactory/extractorT1/T2 等，没有 mechFactoryT2、mechMinigun、extractorT3、c_turret_t2_flame、plasmaTank、amphibiousJet、gunShip、heavyInterceptor。
+- 结果：smoke22/smoke24 里 P0 升了 mechFactoryT2（8 次/2 次）、建了 airFactory（10 次），但 kNN 选兵永远只出 mechGun（smoke22：mechGun 103、builder 2、scout 2；高级兵 0），因为状态里看不出 T2 厂。
+
+### 2. 改动
+- `train_trees_v2.py`：新增 `EXTRA_UNIT_FEATURES`（8 种），在 `FEATURE_NAMES` 末尾追加 own_/enemy_ 各 8 个（96→112 维，前 96 维位置不变，旧树模型兼容）；`row_vector` 末尾追加对应值。
+- `player/rule_agent.py`：`KNN_WEIGHTS` 增加新特征权重（produce: mechFactoryT2 1.8、mechMinigun 1.5、plasmaTank 1.2 等；build/upgrade 同步加）。
+- 重新导出 `models_volcano_uniq10/knn.json`（112 维，原 96 维备份为 knn_old96.json）。
+
+### 3. 离线核对（神鹿真实窗口）
+- produce 预测贴合度：g8 90%（50 条）、g9 96%（26 条）、其余局 93%（192 条）；其中高级兵种窗口（mechMinigun/plasmaTank/gunShip/amphibiousJet/heavyInterceptor）命中：g8 13/17、g9 4/4、其余 27/31（含自身样本，偏高，但说明 T2 状态能对上 T2 兵种窗口）。
+
+### 4. 实战 smoke25（--p1-general，112 维 kNN）
+- t=107 开局正常（mechGun 8、builder 2、scout 2；extractorT2 3）。
+- t=226：P0 12 兵 vs P1 5，但仍只出 mechGun（27 次）；升级出现 c_turret_t2_flame 2、extractorT3 1、mechFactoryT2 2；建造 extractorT1 14、c_turret_t1 4、mechFactory 3。
+- t=346：10 vs 10、双方 CC 4000；t=461：P0 9 兵退到 (1589,2223)，P1 18 兵压到 (1408,1532)，双方 CC 4000——对比 smoke24（247 秒获胜）明显退化。已在 t≈470 终止。
+- 判断：仅加特征/改权重改变了选建筑与升级节奏（偏经济/偏防御），未经重训与多局验证就上线会退化。
+
+### 5. 处理
+- 已把 `knn.json` 恢复为 smoke24 验证过的 96 维版本（112 维版本保留为 `knn_112.json`，特征扩展代码保留在仓库供以后重训用）；恢复后离线预测正常（knn features 96），服务器无残留进程。
+- 当前线上规则玩家 = smoke24 获胜版本（集火残血 + 残血后撤 + 侦察绕图 + 锁目标拆基地）。
+- 后续若要让规则 AI 出高级兵种，需要重新训练树/校准权重并多局 A/B 验证，不能只靠加特征直接切。

@@ -1,0 +1,31 @@
+if income <= 51:
+  if t <= 0:
+    → extractorT1 (p=1.00, n=9)
+  else (t > 0):
+    if own_total <= 3.462:
+      → mechFactory (p=1.00, n=6)
+    else (own_total > 3.462):
+      if enemy_value <= 600:
+        if funds <= 2050:
+          → extractorT1 (p=0.73, n=11)
+        else (funds > 2050):
+          → mechFactory (p=0.62, n=16)
+      else (enemy_value > 600):
+        if enemy_dist_min <= 902.2:
+          → extractorT1 (p=0.52, n=27)
+        else (enemy_dist_min > 902.2):
+          → extractorT1 (p=0.83, n=12)
+else (income > 51):
+  if enemy_value <= 6200:
+    if funds <= 5265:
+      if factory_ratio <= 1.615:
+        → mechFactory (p=1.00, n=4)
+      else (factory_ratio > 1.615):
+        → c_turret_t1 (p=0.75, n=4)
+    else (funds > 5265):
+      if funds <= 8330:
+        → mechFactory (p=1.00, n=8)
+      else (funds > 8330):
+        → mechFactory (p=0.75, n=4)
+  else (enemy_value > 6200):
+    → airFactory (p=1.00, n=5)

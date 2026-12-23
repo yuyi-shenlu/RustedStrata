@@ -1,0 +1,19 @@
+
+---
+
+## 增补（2026-12-22 第十四轮）：选兵按神鹿邻居投票比例抽样（复现混编多样性），smoke29 验证获胜
+
+### 1. 依据
+- 神鹿升了二级机甲厂后并非 100% 出机枪机甲：军队 ≤15 时 mechGun 64 / mechMinigun 24 / amphibiousJet 5；16-24 时 mechGun 13 / mechMinigun 5 / plasmaTank 4 / amphibiousJet 3 / gunShip 1 等（约 1/4 混高级兵种）。
+- 离线看 smoke27 t=360（army=9, mechFactoryT2=2）的选兵 kNN 概率：`mechGun 0.79、mechMinigun 0.21`，与神鹿的混编比例一致，但原来取 argmax 永远只出 mechGun。
+
+### 2. 改动（`player/rule_agent.py::decide` 生产分支）
+- 当 `choice_produce_tree` 是 `KnnTree`（Volcano 神鹿策略）时，不再只取 top1，而是按 `predict_probs` 的概率随机抽一个兵种作为首选，其余按原概率顺序作备选；建筑/升级/进攻目标仍取 top1。
+- 抽到 builder/scout 时仍受人类上限（builder≤3、scout≤1）约束。
+
+### 3. smoke29 验证（P0 神鹿策略 vs P1 通用旧模型，--p1-general）
+- 结果：`LOCAL_NATIVE_VICTORY`、`endReason=NATIVE_TERMINAL`，游戏时间约 456 秒（7 分 36 秒）；P1 基地被拆，P0 基地 4000 满血、终盘 35 个机枪机甲。
+- P0：decisions 447、submitted 327、httpCalls 15631、httpErrors 14（0.09%）。
+- P0 命令：produce mechGun 82、builder 2、scout 2；micro retreat_lowhp 41、push_factory 36、scout 18（共 29 次侦察记录）、build extractorT1 23、guard_attack 17、attack army 17、push_cc 17、build mechFactory 8、upgrade extractorT3 7、extractorT2 6、attack focus_extractor 4。
+- 本局仍未出高级兵种：抽样所在状态的 kNN 邻居基本都是 mechGun（概率 1.0）；混合概率（如 0.79/0.21）只在个别 T2 状态出现，已具备按人类比例混出的能力。
+- 对通用旧模型 A/B 六战全胜：436s、519s、247s、317s、342s、456s。

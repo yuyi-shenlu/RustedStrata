@@ -1,0 +1,5465 @@
+{
+ "schema_version": "mechanism-v1",
+ "generated_at": "2026-12-22 09:10:31",
+ "source": "pedia_units.json (pedia_units.json)",
+ "notes": [
+  "facts derived from game pedia (official 1.15 unit table in captured snapshots)",
+  "roles are deterministic rules in gen_mechanism_facts.py::role_tags (see role_rules)",
+  "produced_by / upgrade_from are reverse indexes of pedia builds entries",
+  "unknown unit types fall back to caller defaults (mechanism layer never blocks unknowns)"
+ ],
+ "role_rules": {
+  "builder": "pedia unit.builder == true",
+  "building": "pedia unit.building == true",
+  "cc": "name == commandCenter",
+  "extractor": "building and 'extractor' in name",
+  "factory": "building and 'factory' in name",
+  "turret": "building and any(turret/laserdefence/antiair/shield/sam/defenc) in name, except cc",
+  "air": "not building and move == AIR",
+  "air_combat": "air and atk.dps > 0",
+  "naval": "not building and move == WATER",
+  "ground": "not building and move in LAND/HOVER/OVER_CLIFF/OVER_CLIFF_WATER",
+  "anti_air": "atk.a == true and atk.dps > 0 and name != commandCenter",
+  "anti_ground": "atk.g == true and atk.dps > 0",
+  "anti_armor": "atk.dmg >= 80 and atk.dps >= 20 and (atk.g or atk.a)",
+  "splash": "atk.n >= 2 and atk.dps > 0",
+  "siege": "atk.rng >= 250 and atk.dps > 0",
+  "heavy": "not building and not builder and (price >= 3000 or hp >= 2000)",
+  "cheap": "not building and not builder and price <= 700",
+  "scout": "name in {scout, spyDrone}"
+ },
+ "unit_count": 173,
+ "units": {
+  "extractor": {
+   "name": "extractor",
+   "display": "Extractor",
+   "price": 700,
+   "tech": 1,
+   "hp": 800,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building",
+    "extractor"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "landFactory": {
+   "name": "landFactory",
+   "display": "Land Factory",
+   "price": 700,
+   "tech": 1,
+   "hp": 1200,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building",
+    "factory"
+   ],
+   "builds": [
+    "builder",
+    "c_artillery",
+    "c_laserTank",
+    "c_mammothTank",
+    "c_tank",
+    "combatEngineer",
+    "heavyArtillery",
+    "heavyHoverTank",
+    "heavyTank",
+    "hoverTank",
+    "hovercraft",
+    "missileTank",
+    "plasmaTank",
+    "scout"
+   ],
+   "produced_by": [
+    "builder",
+    "builderShip",
+    "combatEngineer",
+    "experimentalGunship",
+    "experimentalGunshipLanded",
+    "experimentalSpider",
+    "modularSpider",
+    "modularSpider_nonEmpty"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "airFactory": {
+   "name": "airFactory",
+   "display": "Air Factory",
+   "price": 1000,
+   "tech": 1,
+   "hp": 1000,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building",
+    "factory"
+   ],
+   "builds": [
+    "aaBeamGunship",
+    "amphibiousJet",
+    "bomber",
+    "c_helicopter",
+    "c_interceptor",
+    "dropship",
+    "gunShip",
+    "heavyInterceptor",
+    "lightGunship",
+    "missileAirship",
+    "spyDrone"
+   ],
+   "produced_by": [
+    "builder",
+    "builderShip",
+    "combatEngineer",
+    "experimentalSpider",
+    "mechEngineer",
+    "modularSpider",
+    "modularSpider_nonEmpty"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "seaFactory": {
+   "name": "seaFactory",
+   "display": "Sea Factory",
+   "price": 1000,
+   "tech": 1,
+   "hp": 1000,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building",
+    "factory"
+   ],
+   "builds": [
+    "attackSubmarine",
+    "battleShip",
+    "builderShip",
+    "experiementalCarrier",
+    "gunBoat",
+    "heavyAAShip",
+    "heavyBattleship",
+    "heavyMissileShip",
+    "heavySub",
+    "hovercraft",
+    "lightSub",
+    "missileShip",
+    "nautilusSubmarine"
+   ],
+   "produced_by": [
+    "builder",
+    "builderShip",
+    "combatEngineer",
+    "experimentalGunship",
+    "experimentalGunshipLanded",
+    "mechEngineer",
+    "modularSpider",
+    "modularSpider_nonEmpty"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "commandCenter": {
+   "name": "commandCenter",
+   "display": "Command",
+   "price": 3000,
+   "tech": 1,
+   "hp": 4000,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 70,
+    "dps": 60,
+    "rng": 280,
+    "n": 1
+   },
+   "roles": [
+    "building",
+    "cc",
+    "anti_ground"
+   ],
+   "builds": [
+    "builder",
+    "scout"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "turret": {
+   "name": "turret",
+   "display": "Turret",
+   "price": 500,
+   "tech": 1,
+   "hp": 700,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 41,
+    "dps": 82,
+    "rng": 165,
+    "n": 1
+   },
+   "roles": [
+    "building",
+    "turret",
+    "anti_ground"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "antiAirTurret": {
+   "name": "antiAirTurret",
+   "display": "Anti-air Turret",
+   "price": 600,
+   "tech": 1,
+   "hp": 800,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": true,
+    "dmg": 123,
+    "dps": 92,
+    "rng": 250,
+    "n": 3
+   },
+   "roles": [
+    "building",
+    "turret",
+    "anti_air"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "builder": {
+   "name": "builder",
+   "display": "Builder",
+   "price": 500,
+   "tech": 1,
+   "hp": 170,
+   "building": false,
+   "builder": true,
+   "move": "LAND",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "builder"
+   ],
+   "builds": [
+    "airFactory",
+    "antiNukeLauncherC",
+    "c_antiAirTurret",
+    "c_turret_t1",
+    "experimentalLandFactory",
+    "extractorT1",
+    "fabricatorT1",
+    "landFactory",
+    "laserDefence",
+    "mechFactory",
+    "nukeLauncherC",
+    "repairbay",
+    "seaFactory"
+   ],
+   "produced_by": [
+    "combatEngineer",
+    "commandCenter",
+    "experimentalDropship",
+    "experimentalGunship",
+    "experimentalGunshipLanded",
+    "experimentalSpider",
+    "landFactory",
+    "mechFactory",
+    "mechFactoryT2",
+    "modularSpider",
+    "modularSpider_nonEmpty"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "tank": {
+   "name": "tank",
+   "display": "Tank",
+   "price": 350,
+   "tech": 1,
+   "hp": 210,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 130,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "cheap"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "hoverTank": {
+   "name": "hoverTank",
+   "display": "Hovertank",
+   "price": 450,
+   "tech": 1,
+   "hp": 150,
+   "building": false,
+   "builder": false,
+   "move": "HOVER",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 23,
+    "dps": 15,
+    "rng": 140,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "cheap",
+    "anti_air",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "experimentalDropship",
+    "experimentalGunship",
+    "experimentalGunshipLanded",
+    "landFactory",
+    "nautilusSubmarine",
+    "nautilusSubmarineLand",
+    "nautilusSubmarineSurface"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "artillery": {
+   "name": "artillery",
+   "display": "Artillery",
+   "price": 900,
+   "tech": 1,
+   "hp": 140,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 290,
+    "n": 1
+   },
+   "roles": [
+    "ground"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "helicopter": {
+   "name": "helicopter",
+   "display": "Helicopter",
+   "price": 650,
+   "tech": 1,
+   "hp": 150,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 130,
+    "n": 1
+   },
+   "roles": [
+    "air",
+    "cheap"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "airShip": {
+   "name": "airShip",
+   "display": "Interceptor",
+   "price": 600,
+   "tech": 1,
+   "hp": 250,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": false,
+    "a": true,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 170,
+    "n": 1
+   },
+   "roles": [
+    "air",
+    "cheap"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "gunShip": {
+   "name": "gunShip",
+   "display": "Gun Ship",
+   "price": 800,
+   "tech": 2,
+   "hp": 260,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 35,
+    "dps": 53,
+    "rng": 140,
+    "n": 1
+   },
+   "roles": [
+    "air",
+    "air_combat",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "airFactory",
+    "experiementalCarrier"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "missileShip": {
+   "name": "missileShip",
+   "display": "Missile Ship",
+   "price": 900,
+   "tech": 1,
+   "hp": 350,
+   "building": false,
+   "builder": false,
+   "move": "WATER",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 62,
+    "dps": 22,
+    "rng": 200,
+    "n": 1
+   },
+   "roles": [
+    "naval",
+    "anti_air",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "nautilusSubmarine",
+    "nautilusSubmarineLand",
+    "nautilusSubmarineSurface",
+    "seaFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "gunBoat": {
+   "name": "gunBoat",
+   "display": "Gun Boat",
+   "price": 300,
+   "tech": 1,
+   "hp": 170,
+   "building": false,
+   "builder": false,
+   "move": "WATER",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 12,
+    "dps": 12,
+    "rng": 120,
+    "n": 1
+   },
+   "roles": [
+    "naval",
+    "cheap",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "nautilusSubmarine",
+    "nautilusSubmarineLand",
+    "nautilusSubmarineSurface",
+    "seaFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "megaTank": {
+   "name": "megaTank",
+   "display": "Mega Tank",
+   "price": 800,
+   "tech": 1,
+   "hp": 550,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 140,
+    "n": 1
+   },
+   "roles": [
+    "ground"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "laserTank": {
+   "name": "laserTank",
+   "display": "Laser Tank",
+   "price": 1300,
+   "tech": 2,
+   "hp": 300,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 450,
+    "dps": 60,
+    "rng": 190,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "anti_air",
+    "anti_ground"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "hovercraft": {
+   "name": "hovercraft",
+   "display": "Landing Craft",
+   "price": 600,
+   "tech": 1,
+   "hp": 450,
+   "building": false,
+   "builder": false,
+   "move": "HOVER",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "ground",
+    "cheap"
+   ],
+   "produced_by": [
+    "landFactory",
+    "modularSpider",
+    "modularSpider_nonEmpty",
+    "seaFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "ladybug": {
+   "name": "ladybug",
+   "display": "Ladybug",
+   "price": 400,
+   "tech": 1,
+   "hp": 130,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 43,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "cheap"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "battleShip": {
+   "name": "battleShip",
+   "display": "Battle Ship",
+   "price": 1500,
+   "tech": 1,
+   "hp": 1200,
+   "building": false,
+   "builder": false,
+   "move": "WATER",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 130,
+    "dps": 75,
+    "rng": 240,
+    "n": 2
+   },
+   "roles": [
+    "naval",
+    "anti_armor",
+    "splash",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "seaFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "tankDestroyer": {
+   "name": "tankDestroyer",
+   "display": "Unnamed Tank",
+   "price": 800,
+   "tech": 1,
+   "hp": 350,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 150,
+    "n": 1
+   },
+   "roles": [
+    "ground"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "heavyTank": {
+   "name": "heavyTank",
+   "display": "Heavy Tank",
+   "price": 800,
+   "tech": 2,
+   "hp": 600,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 50,
+    "dps": 43,
+    "rng": 160,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "anti_air",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "combatEngineer",
+    "experimentalDropship",
+    "experimentalSpider",
+    "landFactory",
+    "modularSpider",
+    "modularSpider_nonEmpty"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "heavyHoverTank": {
+   "name": "heavyHoverTank",
+   "display": "Heavy Hovertank",
+   "price": 1000,
+   "tech": 2,
+   "hp": 450,
+   "building": false,
+   "builder": false,
+   "move": "HOVER",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 40,
+    "dps": 32,
+    "rng": 160,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "anti_air",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "experimentalGunship",
+    "experimentalGunshipLanded",
+    "experimentalSpider",
+    "landFactory",
+    "modularSpider",
+    "modularSpider_nonEmpty"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "laserDefence": {
+   "name": "laserDefence",
+   "display": "Laser Shield",
+   "price": 1200,
+   "tech": 1,
+   "hp": 500,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building",
+    "turret"
+   ],
+   "produced_by": [
+    "builder",
+    "builderShip",
+    "combatEngineer",
+    "experimentalGunship",
+    "experimentalGunshipLanded",
+    "experimentalSpider",
+    "mechEngineer",
+    "modularSpider",
+    "modularSpider_nonEmpty"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "dropship": {
+   "name": "dropship",
+   "display": "Dropship",
+   "price": 800,
+   "tech": 2,
+   "hp": 500,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "air"
+   ],
+   "produced_by": [
+    "airFactory",
+    "experiementalCarrier"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "tree": {
+   "name": "tree",
+   "display": "Tree",
+   "price": 0,
+   "tech": 1,
+   "hp": 100,
+   "building": false,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": null,
+    "dps": null,
+    "rng": null,
+    "n": null
+   },
+   "roles": [
+    "cheap"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "repairbay": {
+   "name": "repairbay",
+   "display": "Repair Bay",
+   "price": 1500,
+   "tech": 1,
+   "hp": 1000,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building"
+   ],
+   "produced_by": [
+    "builder",
+    "builderShip",
+    "combatEngineer",
+    "experimentalSpider",
+    "mechEngineer",
+    "modularSpider",
+    "modularSpider_nonEmpty"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "NukeLaucher": {
+   "name": "NukeLaucher",
+   "display": "Nuke Launcher",
+   "price": 45000,
+   "tech": 1,
+   "hp": 1500,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "AntiNukeLaucher": {
+   "name": "AntiNukeLaucher",
+   "display": "Anti-Nuke Defence",
+   "price": 15000,
+   "tech": 1,
+   "hp": 2800,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "mammothTank": {
+   "name": "mammothTank",
+   "display": "Mammoth Tank",
+   "price": 3900,
+   "tech": 3,
+   "hp": 2900,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 210,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "heavy"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "experimentalTank": {
+   "name": "experimentalTank",
+   "display": "Experimental Tank",
+   "price": 14000,
+   "tech": 3,
+   "hp": 6000,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 310,
+    "n": 6
+   },
+   "roles": [
+    "ground",
+    "heavy"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "experimentalLandFactory": {
+   "name": "experimentalLandFactory",
+   "display": "Experimental Factory",
+   "price": 11000,
+   "tech": 1,
+   "hp": 3200,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building",
+    "factory"
+   ],
+   "builds": [
+    "c_experimentalTank",
+    "combatEngineer",
+    "experimentalDropship",
+    "experimentalHoverTank",
+    "experimentalSpider",
+    "fireBee",
+    "nautilusSubmarineLand"
+   ],
+   "produced_by": [
+    "builder",
+    "combatEngineer",
+    "mechEngineer"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "crystalResource": {
+   "name": "crystalResource",
+   "display": "Crystal",
+   "price": 5000,
+   "tech": 1,
+   "hp": 600,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "wall_v": {
+   "name": "wall_v",
+   "display": "Wall (V)",
+   "price": 100,
+   "tech": 1,
+   "hp": 700,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "fabricator": {
+   "name": "fabricator",
+   "display": "Fabricator",
+   "price": 1500,
+   "tech": 1,
+   "hp": 800,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "attackSubmarine": {
+   "name": "attackSubmarine",
+   "display": "Attack Submarine",
+   "price": 800,
+   "tech": 1,
+   "hp": 260,
+   "building": false,
+   "builder": false,
+   "move": "WATER",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 42,
+    "dps": 15,
+    "rng": 250,
+    "n": 1
+   },
+   "roles": [
+    "naval",
+    "siege",
+    "anti_air",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "seaFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "builderShip": {
+   "name": "builderShip",
+   "display": "Builder Ship",
+   "price": 500,
+   "tech": 1,
+   "hp": 500,
+   "building": false,
+   "builder": true,
+   "move": "WATER",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "builder"
+   ],
+   "builds": [
+    "airFactory",
+    "c_antiAirTurret",
+    "c_turret_t1",
+    "extractorT1",
+    "fabricatorT1",
+    "landFactory",
+    "laserDefence",
+    "repairbay",
+    "seaFactory"
+   ],
+   "produced_by": [
+    "mechEngineer",
+    "modularSpider",
+    "modularSpider_nonEmpty",
+    "nautilusSubmarine",
+    "nautilusSubmarineLand",
+    "nautilusSubmarineSurface",
+    "seaFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "amphibiousJet": {
+   "name": "amphibiousJet",
+   "display": "Amphibious Jet",
+   "price": 2000,
+   "tech": 2,
+   "hp": 530,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 90,
+    "dps": 49,
+    "rng": 170,
+    "n": 3
+   },
+   "roles": [
+    "air",
+    "air_combat",
+    "anti_armor",
+    "splash",
+    "anti_air",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "airFactory",
+    "combatEngineer",
+    "experiementalCarrier"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "supplyDepot": {
+   "name": "supplyDepot",
+   "display": "Supply Depot",
+   "price": 1000,
+   "tech": 1,
+   "hp": 800,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "experimentalHoverTank": {
+   "name": "experimentalHoverTank",
+   "display": "Shielded Hovertank",
+   "price": 21000,
+   "tech": 3,
+   "hp": 3500,
+   "building": false,
+   "builder": false,
+   "move": "HOVER",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 180,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "heavy"
+   ],
+   "produced_by": [
+    "experimentalLandFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "turret_artillery": {
+   "name": "turret_artillery",
+   "display": "Artillery",
+   "price": 2100,
+   "tech": 1,
+   "hp": 1000,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 100,
+    "dps": 27,
+    "rng": 350,
+    "n": 1
+   },
+   "roles": [
+    "building",
+    "turret",
+    "anti_ground"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "turret_flamethrower": {
+   "name": "turret_flamethrower",
+   "display": "Flamethrower",
+   "price": 1200,
+   "tech": 1,
+   "hp": 1600,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 4,
+    "dps": 48,
+    "rng": 155,
+    "n": 1
+   },
+   "roles": [
+    "building",
+    "turret",
+    "anti_ground"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "fogRevealer": {
+   "name": "fogRevealer",
+   "display": "system_fogRevealer",
+   "price": 1000,
+   "tech": 1,
+   "hp": 100,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "air"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "spreadingFire": {
+   "name": "spreadingFire",
+   "display": "fire",
+   "price": 1000,
+   "tech": 1,
+   "hp": 100,
+   "building": false,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": null,
+    "dps": null,
+    "rng": null,
+    "n": null
+   },
+   "roles": [],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "antiAirTurretT2": {
+   "name": "antiAirTurretT2",
+   "display": "Anti-air T2",
+   "price": 1700,
+   "tech": 1,
+   "hp": 1400,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": true,
+    "dmg": 123,
+    "dps": 105,
+    "rng": 320,
+    "n": 3
+   },
+   "roles": [
+    "building",
+    "turret",
+    "anti_air"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "turretT2": {
+   "name": "turretT2",
+   "display": "Turret T2",
+   "price": 1500,
+   "tech": 1,
+   "hp": 1100,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 44,
+    "dps": 132,
+    "rng": 185,
+    "n": 1
+   },
+   "roles": [
+    "building",
+    "turret",
+    "anti_ground"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "turretT3": {
+   "name": "turretT3",
+   "display": "Turret T3",
+   "price": 12500,
+   "tech": 1,
+   "hp": 3900,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 40,
+    "dps": 185,
+    "rng": 320,
+    "n": 1
+   },
+   "roles": [
+    "building",
+    "turret",
+    "anti_ground"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "damagingBorder": {
+   "name": "damagingBorder",
+   "display": "damagingBorder",
+   "price": 1000,
+   "tech": 1,
+   "hp": 100,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "air"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "zoneMarker": {
+   "name": "zoneMarker",
+   "display": "zoneMarker",
+   "price": 1000,
+   "tech": 1,
+   "hp": 100,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "air"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "editorOrBuilder": {
+   "name": "editorOrBuilder",
+   "display": "editorOrBuilder",
+   "price": 500,
+   "tech": 1,
+   "hp": 170000,
+   "building": false,
+   "builder": true,
+   "move": "LAND",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "builder"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "marker": {
+   "name": "marker",
+   "display": "marker",
+   "price": 9999,
+   "tech": 1,
+   "hp": 100,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "air",
+    "heavy"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "aaBeamGunship": {
+   "name": "aaBeamGunship",
+   "display": "AA Beam Gunship",
+   "price": 6000,
+   "tech": 2,
+   "hp": 2500,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": false,
+    "a": true,
+    "dmg": 22,
+    "dps": 264,
+    "rng": 280,
+    "n": 1
+   },
+   "roles": [
+    "air",
+    "air_combat",
+    "siege",
+    "heavy",
+    "anti_air"
+   ],
+   "upgrades_to": [
+    "aaBeamGunship_afterburn"
+   ],
+   "produced_by": [
+    "airFactory"
+   ],
+   "upgrade_from": [
+    "aaBeamGunship_afterburn"
+   ]
+  },
+  "aaBeamGunship_afterburn": {
+   "name": "aaBeamGunship_afterburn",
+   "display": "AA Beam Gunship",
+   "price": 6000,
+   "tech": 2,
+   "hp": 2500,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": false,
+    "a": true,
+    "dmg": 22,
+    "dps": 264,
+    "rng": 280,
+    "n": 1
+   },
+   "roles": [
+    "air",
+    "air_combat",
+    "siege",
+    "heavy",
+    "anti_air"
+   ],
+   "upgrades_to": [
+    "aaBeamGunship",
+    "aaBeamGunship_afterburn"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "aaBeamGunship"
+   ]
+  },
+  "c_amphibiousJet": {
+   "name": "c_amphibiousJet",
+   "display": "c_amphibiousJet",
+   "price": 1800,
+   "tech": 2,
+   "hp": 530,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 280,
+    "dps": 77,
+    "rng": 170,
+    "n": 3
+   },
+   "roles": [
+    "air",
+    "air_combat",
+    "anti_armor",
+    "splash",
+    "anti_air",
+    "anti_ground"
+   ],
+   "upgrades_to": [
+    "c_amphibiousJet_underwater"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "c_amphibiousJet_underwater"
+   ]
+  },
+  "c_amphibiousJet_transition": {
+   "name": "c_amphibiousJet_transition",
+   "display": "c_amphibiousJet_transition",
+   "price": 1800,
+   "tech": 2,
+   "hp": 530,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "air"
+   ],
+   "upgrades_to": [
+    "c_amphibiousJet_underwater"
+   ],
+   "produced_by": [],
+   "upgrade_from": []
+  },
+  "c_amphibiousJet_underwater": {
+   "name": "c_amphibiousJet_underwater",
+   "display": "c_amphibiousJet_underwater",
+   "price": 1800,
+   "tech": 2,
+   "hp": 530,
+   "building": false,
+   "builder": false,
+   "move": "WATER",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 280,
+    "dps": 77,
+    "rng": 100,
+    "n": 3
+   },
+   "roles": [
+    "naval",
+    "anti_armor",
+    "splash",
+    "anti_ground"
+   ],
+   "upgrades_to": [
+    "c_amphibiousJet",
+    "c_amphibiousJet_underwater"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "c_amphibiousJet",
+    "c_amphibiousJet_transition"
+   ]
+  },
+  "bomber": {
+   "name": "bomber",
+   "display": "Bomber",
+   "price": 4000,
+   "tech": 2,
+   "hp": 3000,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 440,
+    "dps": 880,
+    "rng": 45,
+    "n": 2
+   },
+   "roles": [
+    "air",
+    "air_combat",
+    "anti_armor",
+    "splash",
+    "heavy",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "airFactory",
+    "experiementalCarrier",
+    "experimentalSpider",
+    "modularSpider",
+    "modularSpider_nonEmpty"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "bugGeneratorN": {
+   "name": "bugGeneratorN",
+   "display": "Generator",
+   "price": 4000,
+   "tech": 1,
+   "hp": 600,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "ground",
+    "heavy"
+   ],
+   "upgrades_to": [
+    "bugGeneratorNT2"
+   ],
+   "produced_by": [],
+   "upgrade_from": []
+  },
+  "bugGeneratorNT2": {
+   "name": "bugGeneratorNT2",
+   "display": "Generator",
+   "price": 16000,
+   "tech": 2,
+   "hp": 1200,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "ground",
+    "heavy"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "bugGeneratorN"
+   ],
+   "upgrades_to": []
+  },
+  "bugMeleeT31": {
+   "name": "bugMeleeT31",
+   "display": "Killer alpha",
+   "price": 21000,
+   "tech": 1,
+   "hp": 6000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 270,
+    "dps": 540,
+    "rng": 15,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "heavy",
+    "anti_ground"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "bugBee": {
+   "name": "bugBee",
+   "display": "bugBee",
+   "price": 700,
+   "tech": 1,
+   "hp": 200,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 200,
+    "dps": 400,
+    "rng": 9,
+    "n": 1
+   },
+   "roles": [
+    "air",
+    "air_combat",
+    "anti_armor",
+    "cheap",
+    "anti_air",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "bugNest"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "bugExtractor": {
+   "name": "bugExtractor",
+   "display": "bugExtractor",
+   "price": 1200,
+   "tech": 1,
+   "hp": 800,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building",
+    "extractor"
+   ],
+   "upgrades_to": [
+    "bugExtractorT2"
+   ],
+   "produced_by": [
+    "bugFly",
+    "bugSpore"
+   ],
+   "upgrade_from": []
+  },
+  "bugExtractorT2": {
+   "name": "bugExtractorT2",
+   "display": "bugExtractorT2",
+   "price": 2000,
+   "tech": 2,
+   "hp": 1600,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building",
+    "extractor"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "bugExtractor"
+   ],
+   "upgrades_to": []
+  },
+  "bugFly": {
+   "name": "bugFly",
+   "display": "bugFly",
+   "price": 400,
+   "tech": 1,
+   "hp": 160,
+   "building": false,
+   "builder": true,
+   "move": "AIR",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "builder"
+   ],
+   "builds": [
+    "bugExtractor",
+    "bugGenerator",
+    "bugNest",
+    "bugTurret"
+   ],
+   "produced_by": [
+    "bugNest"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "bugGenerator": {
+   "name": "bugGenerator",
+   "display": "bugGenerator",
+   "price": 1000,
+   "tech": 1,
+   "hp": 800,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building"
+   ],
+   "upgrades_to": [
+    "bugGeneratorT2"
+   ],
+   "produced_by": [
+    "bugFly",
+    "bugSpore"
+   ],
+   "upgrade_from": []
+  },
+  "bugGeneratorT2": {
+   "name": "bugGeneratorT2",
+   "display": "bugGeneratorT2",
+   "price": 2000,
+   "tech": 2,
+   "hp": 1600,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "bugGenerator"
+   ],
+   "upgrades_to": []
+  },
+  "bugMelee": {
+   "name": "bugMelee",
+   "display": "bugMelee",
+   "price": 300,
+   "tech": 1,
+   "hp": 150,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 23,
+    "dps": 46,
+    "rng": 9,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "cheap",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "bugNest"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "bugMeleeLarge": {
+   "name": "bugMeleeLarge",
+   "display": "bugMeleeLarge",
+   "price": 1200,
+   "tech": 1,
+   "hp": 800,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 85,
+    "dps": 170,
+    "rng": 9,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "anti_ground"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "bugMeleeSmall": {
+   "name": "bugMeleeSmall",
+   "display": "bugMeleeSmall",
+   "price": 200,
+   "tech": 1,
+   "hp": 80,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 15,
+    "dps": 30,
+    "rng": 9,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "cheap",
+    "anti_ground"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "bugNest": {
+   "name": "bugNest",
+   "display": "bugNest",
+   "price": 600,
+   "tech": 1,
+   "hp": 800,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building"
+   ],
+   "builds": [
+    "bugBee",
+    "bugFly",
+    "bugMelee",
+    "bugPickup",
+    "bugRanged",
+    "bugRangedT2",
+    "bugSpore",
+    "bugWasp"
+   ],
+   "produced_by": [
+    "bugFly",
+    "bugSpore"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "bugRanged": {
+   "name": "bugRanged",
+   "display": "bugRanged",
+   "price": 650,
+   "tech": 1,
+   "hp": 380,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 25,
+    "dps": 25,
+    "rng": 170,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "cheap",
+    "anti_air",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "bugNest"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "bugSpore": {
+   "name": "bugSpore",
+   "display": "bugSpore",
+   "price": 100,
+   "tech": 1,
+   "hp": 160,
+   "building": false,
+   "builder": true,
+   "move": "LAND",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "builder"
+   ],
+   "builds": [
+    "bugExtractor",
+    "bugGenerator",
+    "bugNest",
+    "bugTurret"
+   ],
+   "produced_by": [
+    "bugNest"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "bugTurret": {
+   "name": "bugTurret",
+   "display": "bugTurret",
+   "price": 1000,
+   "tech": 1,
+   "hp": 800,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 40,
+    "dps": 80,
+    "rng": 210,
+    "n": 1
+   },
+   "roles": [
+    "building",
+    "turret",
+    "anti_air",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "bugFly",
+    "bugSpore"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "bugPickup": {
+   "name": "bugPickup",
+   "display": "bugPickup",
+   "price": 600,
+   "tech": 1,
+   "hp": 450,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "air",
+    "cheap"
+   ],
+   "produced_by": [
+    "bugNest"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "bugWasp": {
+   "name": "bugWasp",
+   "display": "bugWasp",
+   "price": 800,
+   "tech": 1,
+   "hp": 250,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 25,
+    "dps": 21,
+    "rng": 170,
+    "n": 1
+   },
+   "roles": [
+    "air",
+    "air_combat",
+    "anti_air",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "bugNest"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "bugRangedT2": {
+   "name": "bugRangedT2",
+   "display": "bugRangedT2",
+   "price": 7000,
+   "tech": 1,
+   "hp": 2000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 45,
+    "dps": 68,
+    "rng": 270,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "siege",
+    "heavy",
+    "anti_air",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "bugNest"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "combatEngineer": {
+   "name": "combatEngineer",
+   "display": "Combat Engineer",
+   "price": 3500,
+   "tech": 2,
+   "hp": 1000,
+   "building": false,
+   "builder": true,
+   "move": "HOVER",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 75,
+    "dps": 54,
+    "rng": 170,
+    "n": 3
+   },
+   "roles": [
+    "builder",
+    "anti_ground"
+   ],
+   "builds": [
+    "airFactory",
+    "amphibiousJet",
+    "antiNukeLauncherC",
+    "builder",
+    "c_antiAirTurret",
+    "c_turret_t1",
+    "c_turret_t1_lightning",
+    "c_turret_t2_gun",
+    "experimentalLandFactory",
+    "extractorT1",
+    "extractorT2",
+    "fabricatorT1",
+    "heavyTank",
+    "landFactory",
+    "laserDefence",
+    "mechFactoryT2",
+    "nukeLauncherC",
+    "outpostT1",
+    "repairbay",
+    "seaFactory"
+   ],
+   "produced_by": [
+    "experimentalDropship",
+    "experimentalGunship",
+    "experimentalGunshipLanded",
+    "experimentalLandFactory",
+    "experimentalSpider",
+    "landFactory",
+    "modularSpider",
+    "modularSpider_nonEmpty"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "experiementalCarrier": {
+   "name": "experiementalCarrier",
+   "display": "Carrier",
+   "price": 30000,
+   "tech": 2,
+   "hp": 6000,
+   "building": false,
+   "builder": true,
+   "move": "WATER",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 445,
+    "dps": 202,
+    "rng": 290,
+    "n": 9
+   },
+   "roles": [
+    "builder",
+    "anti_air",
+    "anti_ground"
+   ],
+   "builds": [
+    "amphibiousJet",
+    "bomber",
+    "c_helicopter",
+    "c_interceptor",
+    "dropship",
+    "gunShip",
+    "heavyInterceptor",
+    "lightGunship",
+    "missileAirship"
+   ],
+   "produced_by": [
+    "seaFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "experimentalDropship": {
+   "name": "experimentalDropship",
+   "display": "Flying Fortress",
+   "price": 30000,
+   "tech": 1,
+   "hp": 8000,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 70,
+    "dps": 84,
+    "rng": 210,
+    "n": 2
+   },
+   "roles": [
+    "air",
+    "air_combat",
+    "splash",
+    "heavy",
+    "anti_air",
+    "anti_ground"
+   ],
+   "builds": [
+    "builder",
+    "c_laserTank",
+    "c_mammothTank",
+    "c_tank",
+    "combatEngineer",
+    "heavyTank",
+    "hoverTank",
+    "missileTank",
+    "plasmaTank",
+    "scout"
+   ],
+   "produced_by": [
+    "experimentalLandFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "experimentalGunship": {
+   "name": "experimentalGunship",
+   "display": "Support Hovertank",
+   "price": 140000,
+   "tech": 1,
+   "hp": 8000,
+   "building": false,
+   "builder": true,
+   "move": "HOVER",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 420,
+    "dps": 275,
+    "rng": 320,
+    "n": 6
+   },
+   "roles": [
+    "builder",
+    "anti_air",
+    "anti_ground"
+   ],
+   "builds": [
+    "builder",
+    "c_antiAirTurret",
+    "c_antiAirTurretT2",
+    "c_turret_t1",
+    "c_turret_t1_artillery",
+    "c_turret_t2_gun",
+    "combatEngineer",
+    "extractorT1",
+    "heavyHoverTank",
+    "hoverTank",
+    "landFactory",
+    "laserDefence",
+    "outpostT1",
+    "scout",
+    "seaFactory"
+   ],
+   "upgrades_to": [
+    "experimentalGunshipLanded"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "experimentalGunshipLanded"
+   ]
+  },
+  "experimentalGunshipLanded": {
+   "name": "experimentalGunshipLanded",
+   "display": "experimentalGunshipLanded",
+   "price": 140000,
+   "tech": 1,
+   "hp": 8000,
+   "building": false,
+   "builder": true,
+   "move": "NONE",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 420,
+    "dps": 275,
+    "rng": 390,
+    "n": 7
+   },
+   "roles": [
+    "builder",
+    "anti_air",
+    "anti_ground"
+   ],
+   "builds": [
+    "builder",
+    "c_antiAirTurret",
+    "c_antiAirTurretT2",
+    "c_turret_t1",
+    "c_turret_t1_artillery",
+    "c_turret_t2_gun",
+    "combatEngineer",
+    "extractorT1",
+    "heavyHoverTank",
+    "hoverTank",
+    "landFactory",
+    "laserDefence",
+    "outpostT1",
+    "scout",
+    "seaFactory"
+   ],
+   "upgrades_to": [
+    "experimentalGunship"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "experimentalGunship"
+   ]
+  },
+  "experimentalSpider": {
+   "name": "experimentalSpider",
+   "display": "Experimental Spider",
+   "price": 70000,
+   "tech": 1,
+   "hp": 10000,
+   "building": false,
+   "builder": true,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 350,
+    "dps": 224,
+    "rng": 290,
+    "n": 6
+   },
+   "roles": [
+    "builder",
+    "anti_air",
+    "anti_ground"
+   ],
+   "builds": [
+    "airFactory",
+    "bomber",
+    "builder",
+    "c_antiAirTurret",
+    "c_artillery",
+    "c_turret_t1",
+    "c_turret_t1_artillery",
+    "combatEngineer",
+    "extractorT1",
+    "heavyHoverTank",
+    "heavyTank",
+    "landFactory",
+    "laserDefence",
+    "mechFactory",
+    "mechFactoryT2",
+    "repairbay",
+    "scout"
+   ],
+   "produced_by": [
+    "experimentalLandFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "c_experimentalTank": {
+   "name": "c_experimentalTank",
+   "display": "Experimental Tank",
+   "price": 14000,
+   "tech": 2,
+   "hp": 6000,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 600,
+    "dps": 70,
+    "rng": 310,
+    "n": 10
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "splash",
+    "siege",
+    "heavy",
+    "anti_air",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "experimentalLandFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "extractorT1": {
+   "name": "extractorT1",
+   "display": "Extractor",
+   "price": 700,
+   "tech": 1,
+   "hp": 800,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building",
+    "extractor"
+   ],
+   "upgrades_to": [
+    "extractorT2"
+   ],
+   "produced_by": [
+    "builder",
+    "builderShip",
+    "combatEngineer",
+    "experimentalGunship",
+    "experimentalGunshipLanded",
+    "experimentalSpider",
+    "mechEngineer",
+    "modularSpider",
+    "modularSpider_nonEmpty"
+   ],
+   "upgrade_from": []
+  },
+  "extractorT2": {
+   "name": "extractorT2",
+   "display": "Extractor",
+   "price": 2100,
+   "tech": 2,
+   "hp": 1000,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building",
+    "extractor"
+   ],
+   "upgrades_to": [
+    "extractorT3"
+   ],
+   "produced_by": [
+    "combatEngineer",
+    "mechEngineer"
+   ],
+   "upgrade_from": [
+    "extractorT1"
+   ]
+  },
+  "extractorT3": {
+   "name": "extractorT3",
+   "display": "Extractor",
+   "price": 6100,
+   "tech": 3,
+   "hp": 2000,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building",
+    "extractor"
+   ],
+   "upgrades_to": [
+    "extractorT3_overclocked",
+    "extractorT3_reinforced"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "extractorT2",
+    "extractorT3_overclocked",
+    "extractorT3_reinforced"
+   ]
+  },
+  "extractorT3_overclocked": {
+   "name": "extractorT3_overclocked",
+   "display": "Extractor",
+   "price": 14100,
+   "tech": 3,
+   "hp": 1100,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building",
+    "extractor"
+   ],
+   "upgrades_to": [
+    "extractorT3"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "extractorT3"
+   ]
+  },
+  "extractorT3_reinforced": {
+   "name": "extractorT3_reinforced",
+   "display": "Extractor",
+   "price": 10100,
+   "tech": 3,
+   "hp": 4700,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building",
+    "extractor"
+   ],
+   "upgrades_to": [
+    "extractorT3"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "extractorT3"
+   ]
+  },
+  "fabricatorT1": {
+   "name": "fabricatorT1",
+   "display": "Fabricator",
+   "price": 2200,
+   "tech": 1,
+   "hp": 500,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building"
+   ],
+   "upgrades_to": [
+    "fabricatorT2"
+   ],
+   "produced_by": [
+    "builder",
+    "builderShip",
+    "combatEngineer",
+    "mechEngineer",
+    "modularSpider",
+    "modularSpider_nonEmpty"
+   ],
+   "upgrade_from": []
+  },
+  "fabricatorT2": {
+   "name": "fabricatorT2",
+   "display": "Fabricator",
+   "price": 6600,
+   "tech": 2,
+   "hp": 1000,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building"
+   ],
+   "upgrades_to": [
+    "fabricatorT3"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "fabricatorT1"
+   ]
+  },
+  "fabricatorT3": {
+   "name": "fabricatorT3",
+   "display": "Fabricator",
+   "price": 14100,
+   "tech": 2,
+   "hp": 2200,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "fabricatorT2"
+   ],
+   "upgrades_to": []
+  },
+  "fireBee": {
+   "name": "fireBee",
+   "display": "Fire Bee",
+   "price": 12000,
+   "tech": 1,
+   "hp": 4900,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 314,
+    "dps": 286,
+    "rng": 210,
+    "n": 9
+   },
+   "roles": [
+    "air",
+    "air_combat",
+    "anti_armor",
+    "splash",
+    "heavy",
+    "anti_air",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "experimentalLandFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "heavyAAShip": {
+   "name": "heavyAAShip",
+   "display": "Heavy AA Ship",
+   "price": 3500,
+   "tech": 2,
+   "hp": 1800,
+   "building": false,
+   "builder": false,
+   "move": "WATER",
+   "atk": {
+    "g": false,
+    "a": true,
+    "dmg": 140,
+    "dps": 30,
+    "rng": 320,
+    "n": 3
+   },
+   "roles": [
+    "naval",
+    "anti_armor",
+    "splash",
+    "siege",
+    "heavy",
+    "anti_air"
+   ],
+   "produced_by": [
+    "seaFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "heavyBattleship": {
+   "name": "heavyBattleship",
+   "display": "Heavy Battleship",
+   "price": 6000,
+   "tech": 2,
+   "hp": 4000,
+   "building": false,
+   "builder": false,
+   "move": "WATER",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 385,
+    "dps": 123,
+    "rng": 290,
+    "n": 5
+   },
+   "roles": [
+    "naval",
+    "anti_armor",
+    "splash",
+    "siege",
+    "heavy",
+    "anti_air",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "seaFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "heavyInterceptor": {
+   "name": "heavyInterceptor",
+   "display": "Heavy Interceptor",
+   "price": 1200,
+   "tech": 2,
+   "hp": 150,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": false,
+    "a": true,
+    "dmg": 24,
+    "dps": 36,
+    "rng": 170,
+    "n": 3
+   },
+   "roles": [
+    "air",
+    "air_combat",
+    "splash",
+    "anti_air"
+   ],
+   "produced_by": [
+    "airFactory",
+    "experiementalCarrier"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "heavyMissileShip": {
+   "name": "heavyMissileShip",
+   "display": "Heavy Missile Ship",
+   "price": 18000,
+   "tech": 2,
+   "hp": 3000,
+   "building": false,
+   "builder": false,
+   "move": "WATER",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 1000,
+    "dps": 88,
+    "rng": 390,
+    "n": 5
+   },
+   "roles": [
+    "naval",
+    "anti_armor",
+    "splash",
+    "siege",
+    "heavy",
+    "anti_air",
+    "anti_ground"
+   ],
+   "builds": [
+    "lightSub"
+   ],
+   "produced_by": [
+    "seaFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "heavySub": {
+   "name": "heavySub",
+   "display": "Heavy Sub",
+   "price": 5500,
+   "tech": 2,
+   "hp": 1000,
+   "building": false,
+   "builder": false,
+   "move": "WATER",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 190,
+    "dps": 58,
+    "rng": 210,
+    "n": 2
+   },
+   "roles": [
+    "naval",
+    "anti_armor",
+    "splash",
+    "heavy",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "seaFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "c_helicopter": {
+   "name": "c_helicopter",
+   "display": "Helicopter",
+   "price": 700,
+   "tech": 1,
+   "hp": 150,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 17,
+    "dps": 17,
+    "rng": 130,
+    "n": 1
+   },
+   "roles": [
+    "air",
+    "air_combat",
+    "cheap",
+    "anti_air",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "airFactory",
+    "experiementalCarrier"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "c_interceptor": {
+   "name": "c_interceptor",
+   "display": "Interceptor",
+   "price": 600,
+   "tech": 1,
+   "hp": 250,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": false,
+    "a": true,
+    "dmg": 25,
+    "dps": 38,
+    "rng": 170,
+    "n": 2
+   },
+   "roles": [
+    "air",
+    "air_combat",
+    "splash",
+    "cheap",
+    "anti_air"
+   ],
+   "produced_by": [
+    "airFactory",
+    "experiementalCarrier"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "laboratory": {
+   "name": "laboratory",
+   "display": "Laboratory",
+   "price": 4000,
+   "tech": 2,
+   "hp": 4000,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "c_laserTank": {
+   "name": "c_laserTank",
+   "display": "Laser Tank",
+   "price": 1600,
+   "tech": 2,
+   "hp": 400,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 350,
+    "dps": 70,
+    "rng": 190,
+    "n": 2
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "splash",
+    "anti_air",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "experimentalDropship",
+    "landFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "lightGunship": {
+   "name": "lightGunship",
+   "display": "Light Gun Ship",
+   "price": 250,
+   "tech": 1,
+   "hp": 50,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 10,
+    "dps": 15,
+    "rng": 120,
+    "n": 1
+   },
+   "roles": [
+    "air",
+    "air_combat",
+    "cheap",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "airFactory",
+    "experiementalCarrier"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "lightSub": {
+   "name": "lightSub",
+   "display": "Underwater Probe",
+   "price": 450,
+   "tech": 1,
+   "hp": 80,
+   "building": false,
+   "builder": false,
+   "move": "WATER",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 10,
+    "dps": 6,
+    "rng": 100,
+    "n": 2
+   },
+   "roles": [
+    "naval",
+    "splash",
+    "cheap",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "heavyMissileShip",
+    "nautilusSubmarine",
+    "nautilusSubmarineLand",
+    "nautilusSubmarineSurface",
+    "seaFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "c_mammothTank": {
+   "name": "c_mammothTank",
+   "display": "Mammoth Tank",
+   "price": 3900,
+   "tech": 2,
+   "hp": 2600,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 130,
+    "dps": 156,
+    "rng": 190,
+    "n": 2
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "splash",
+    "heavy",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "experimentalDropship",
+    "landFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "mechEngineer": {
+   "name": "mechEngineer",
+   "display": "Mech Engineer",
+   "price": 5000,
+   "tech": 2,
+   "hp": 2000,
+   "building": false,
+   "builder": true,
+   "move": "OVER_CLIFF",
+   "atk": {
+    "g": false,
+    "a": true,
+    "dmg": 140,
+    "dps": 93,
+    "rng": 220,
+    "n": 2
+   },
+   "roles": [
+    "builder",
+    "anti_air"
+   ],
+   "builds": [
+    "airFactory",
+    "antiNukeLauncherC",
+    "builderShip",
+    "c_antiAirTurret",
+    "c_turret_t1",
+    "experimentalLandFactory",
+    "extractorT1",
+    "extractorT2",
+    "fabricatorT1",
+    "laserDefence",
+    "mechBunkerDeployed",
+    "mechFactory",
+    "mechFactoryT2",
+    "mechGun",
+    "mechMissile",
+    "nukeLauncherC",
+    "outpostT1",
+    "repairbay",
+    "seaFactory"
+   ],
+   "produced_by": [
+    "mechFactoryT2"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "mechFactory": {
+   "name": "mechFactory",
+   "display": "Mech Factory",
+   "price": 1000,
+   "tech": 1,
+   "hp": 1800,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building",
+    "factory"
+   ],
+   "builds": [
+    "builder",
+    "mechArtillery",
+    "mechBunker",
+    "mechGun",
+    "mechMissile"
+   ],
+   "upgrades_to": [
+    "mechFactoryT2"
+   ],
+   "produced_by": [
+    "builder",
+    "experimentalSpider",
+    "mechEngineer",
+    "modularSpider",
+    "modularSpider_nonEmpty"
+   ],
+   "upgrade_from": []
+  },
+  "mechFactoryT2": {
+   "name": "mechFactoryT2",
+   "display": "Mech Factory T2",
+   "price": 5000,
+   "tech": 2,
+   "hp": 3100,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building",
+    "factory"
+   ],
+   "builds": [
+    "builder",
+    "mechArtillery",
+    "mechBunker",
+    "mechEngineer",
+    "mechFlame",
+    "mechGun",
+    "mechHeavyMissile",
+    "mechLaser",
+    "mechLightning",
+    "mechMinigun",
+    "mechMissile"
+   ],
+   "produced_by": [
+    "combatEngineer",
+    "experimentalSpider",
+    "mechEngineer"
+   ],
+   "upgrade_from": [
+    "mechFactory"
+   ],
+   "upgrades_to": []
+  },
+  "mechArtillery": {
+   "name": "mechArtillery",
+   "display": "Artillery Mech",
+   "price": 1400,
+   "tech": 1,
+   "hp": 500,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 100,
+    "dps": 27,
+    "rng": 290,
+    "n": 2
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "splash",
+    "siege",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "mechFactory",
+    "mechFactoryT2"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "mechBunker": {
+   "name": "mechBunker",
+   "display": "Mobile Turret",
+   "price": 4500,
+   "tech": 1,
+   "hp": 800,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 110,
+    "dps": 94,
+    "rng": 200,
+    "n": 2
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "splash",
+    "heavy",
+    "anti_ground"
+   ],
+   "upgrades_to": [
+    "mechBunkerDeployed"
+   ],
+   "produced_by": [
+    "mechFactory",
+    "mechFactoryT2"
+   ],
+   "upgrade_from": [
+    "mechBunkerDeployed"
+   ]
+  },
+  "mechBunkerDeployed": {
+   "name": "mechBunkerDeployed",
+   "display": "Mobile Turret",
+   "price": 4500,
+   "tech": 1,
+   "hp": 800,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 110,
+    "dps": 132,
+    "rng": 240,
+    "n": 2
+   },
+   "roles": [
+    "building",
+    "anti_ground"
+   ],
+   "upgrades_to": [
+    "mechBunker",
+    "mechBunkerDeployed"
+   ],
+   "produced_by": [
+    "mechEngineer"
+   ],
+   "upgrade_from": [
+    "mechBunker"
+   ]
+  },
+  "mechFlame": {
+   "name": "mechFlame",
+   "display": "Flame Mech",
+   "price": 12000,
+   "tech": 2,
+   "hp": 4500,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 24,
+    "dps": 288,
+    "rng": 170,
+    "n": 3
+   },
+   "roles": [
+    "ground",
+    "splash",
+    "heavy",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "mechFactoryT2"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "mechFlyingLanded": {
+   "name": "mechFlyingLanded",
+   "display": "mechFlyingLanded",
+   "price": 8000,
+   "tech": 2,
+   "hp": 1500,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 110,
+    "dps": 330,
+    "rng": 310,
+    "n": 2
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "splash",
+    "siege",
+    "heavy",
+    "anti_air",
+    "anti_ground"
+   ],
+   "upgrades_to": [
+    "mechFlyingTakeoff"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "mechFlyingTakeoff"
+   ]
+  },
+  "mechFlyingTakeoff": {
+   "name": "mechFlyingTakeoff",
+   "display": "mechFlyingTakeoff",
+   "price": 8000,
+   "tech": 2,
+   "hp": 1500,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 110,
+    "dps": 330,
+    "rng": 310,
+    "n": 2
+   },
+   "roles": [
+    "air",
+    "air_combat",
+    "anti_armor",
+    "splash",
+    "siege",
+    "heavy",
+    "anti_air",
+    "anti_ground"
+   ],
+   "upgrades_to": [
+    "mechFlyingLanded"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "mechFlyingLanded"
+   ]
+  },
+  "mechHeavyMissile": {
+   "name": "mechHeavyMissile",
+   "display": "Heavy Anti-Air Mech",
+   "price": 8500,
+   "tech": 2,
+   "hp": 2500,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 515,
+    "dps": 136,
+    "rng": 310,
+    "n": 4
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "splash",
+    "siege",
+    "heavy",
+    "anti_air",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "mechFactoryT2"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "mechLaser": {
+   "name": "mechLaser",
+   "display": "Plasma Mech",
+   "price": 7000,
+   "tech": 2,
+   "hp": 1200,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 90,
+    "dps": 1080,
+    "rng": 310,
+    "n": 2
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "splash",
+    "siege",
+    "heavy",
+    "anti_air",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "mechFactoryT2"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "mechLightning": {
+   "name": "mechLightning",
+   "display": "Tesla Mech",
+   "price": 5200,
+   "tech": 2,
+   "hp": 2000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 280,
+    "dps": 106,
+    "rng": 170,
+    "n": 3
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "splash",
+    "heavy",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "mechFactoryT2"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "mechMinigun": {
+   "name": "mechMinigun",
+   "display": "Minigun Mech",
+   "price": 5000,
+   "tech": 2,
+   "hp": 600,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 55,
+    "dps": 97,
+    "rng": 210,
+    "n": 2
+   },
+   "roles": [
+    "ground",
+    "splash",
+    "heavy",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "mechFactoryT2"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "mechGun": {
+   "name": "mechGun",
+   "display": "Basic Mech",
+   "price": 600,
+   "tech": 1,
+   "hp": 500,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 23,
+    "dps": 46,
+    "rng": 130,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "cheap",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "mechEngineer",
+    "mechFactory",
+    "mechFactoryT2"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "mechMissile": {
+   "name": "mechMissile",
+   "display": "Anti-Air Mech",
+   "price": 900,
+   "tech": 1,
+   "hp": 500,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": false,
+    "a": true,
+    "dmg": 115,
+    "dps": 53,
+    "rng": 190,
+    "n": 2
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "splash",
+    "anti_air"
+   ],
+   "produced_by": [
+    "mechEngineer",
+    "mechFactory",
+    "mechFactoryT2"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "flare_10s": {
+   "name": "flare_10s",
+   "display": "Flare",
+   "price": 10,
+   "tech": 1,
+   "hp": 100,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "missileAirship": {
+   "name": "missileAirship",
+   "display": "Missile Airship",
+   "price": 3900,
+   "tech": 2,
+   "hp": 1000,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 80,
+    "dps": 44,
+    "rng": 180,
+    "n": 1
+   },
+   "roles": [
+    "air",
+    "air_combat",
+    "anti_armor",
+    "heavy",
+    "anti_air",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "airFactory",
+    "experiementalCarrier"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "missileTank": {
+   "name": "missileTank",
+   "display": "AA Missile Tank",
+   "price": 2500,
+   "tech": 2,
+   "hp": 1100,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": false,
+    "a": true,
+    "dmg": 240,
+    "dps": 32,
+    "rng": 340,
+    "n": 3
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "splash",
+    "siege",
+    "anti_air"
+   ],
+   "produced_by": [
+    "experimentalDropship",
+    "landFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "missing": {
+   "name": "missing",
+   "display": "missing",
+   "price": 1000,
+   "tech": 1,
+   "hp": 2,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "air"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "modularSpider_antiair": {
+   "name": "modularSpider_antiair",
+   "display": "Sam T1",
+   "price": 1000,
+   "tech": 1,
+   "hp": 2000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": false,
+    "a": true,
+    "dmg": 180,
+    "dps": 127,
+    "rng": 290,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "siege",
+    "heavy",
+    "anti_air"
+   ],
+   "upgrades_to": [
+    "modularSpider_antiairFlak",
+    "modularSpider_antiairT2",
+    "modularSpider_emptySlot"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "modularSpider_emptySlot"
+   ]
+  },
+  "modularSpider_antiairFlak": {
+   "name": "modularSpider_antiairFlak",
+   "display": "Flak T2",
+   "price": 12000,
+   "tech": 1,
+   "hp": 3000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": false,
+    "a": true,
+    "dmg": 200,
+    "dps": 38,
+    "rng": 200,
+    "n": 3
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "splash",
+    "heavy",
+    "anti_air"
+   ],
+   "upgrades_to": [
+    "modularSpider_emptySlot"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "modularSpider_antiair"
+   ]
+  },
+  "modularSpider_antiairT2": {
+   "name": "modularSpider_antiairT2",
+   "display": "Sam T2",
+   "price": 18000,
+   "tech": 1,
+   "hp": 3000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": false,
+    "a": true,
+    "dmg": 400,
+    "dps": 173,
+    "rng": 400,
+    "n": 3
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "splash",
+    "siege",
+    "heavy",
+    "anti_air"
+   ],
+   "upgrades_to": [
+    "modularSpider_emptySlot"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "modularSpider_antiair"
+   ]
+  },
+  "modularSpider_antinuke": {
+   "name": "modularSpider_antinuke",
+   "display": "Anti-Nuke",
+   "price": 7000,
+   "tech": 1,
+   "hp": 3000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "ground",
+    "heavy"
+   ],
+   "upgrades_to": [
+    "modularSpider_emptySlot"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "modularSpider_emptySlot"
+   ]
+  },
+  "modularSpider_artillery": {
+   "name": "modularSpider_artillery",
+   "display": "Artillery T1",
+   "price": 5000,
+   "tech": 1,
+   "hp": 3000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 190,
+    "dps": 104,
+    "rng": 350,
+    "n": 2
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "splash",
+    "siege",
+    "heavy",
+    "anti_ground"
+   ],
+   "upgrades_to": [
+    "modularSpider_emptySlot"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "modularSpider_emptySlot"
+   ]
+  },
+  "modularSpider_blink": {
+   "name": "modularSpider_blink",
+   "display": "Blink",
+   "price": 15000,
+   "tech": 1,
+   "hp": 3000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "ground",
+    "heavy"
+   ],
+   "upgrades_to": [
+    "modularSpider_emptySlot"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "modularSpider_emptySlot"
+   ]
+  },
+  "modularSpider_emptySlot": {
+   "name": "modularSpider_emptySlot",
+   "display": "Empty",
+   "price": 1000,
+   "tech": 1,
+   "hp": 3000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "ground",
+    "heavy"
+   ],
+   "upgrades_to": [
+    "modularSpider_antiair",
+    "modularSpider_antinuke",
+    "modularSpider_artillery",
+    "modularSpider_blink",
+    "modularSpider_fabricator",
+    "modularSpider_gunturret",
+    "modularSpider_laserdefense",
+    "modularSpider_lightning",
+    "modularSpider_shieldGen",
+    "modularSpider_smallgunturret",
+    "modularSpider_speedIncomplete"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "modularSpider_antiair",
+    "modularSpider_antiairFlak",
+    "modularSpider_antiairT2",
+    "modularSpider_antinuke",
+    "modularSpider_artillery",
+    "modularSpider_blink",
+    "modularSpider_fabricator",
+    "modularSpider_fabricatorT2",
+    "modularSpider_gunturret",
+    "modularSpider_gunturretT2",
+    "modularSpider_laserdefense",
+    "modularSpider_lightning",
+    "modularSpider_shieldGen",
+    "modularSpider_smallgunturret",
+    "modularSpider_smallgunturretT2",
+    "modularSpider_speed",
+    "modularSpider_speedIncomplete"
+   ]
+  },
+  "modularSpider_fabricator": {
+   "name": "modularSpider_fabricator",
+   "display": "Fabricator T1",
+   "price": 3000,
+   "tech": 1,
+   "hp": 3000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "ground",
+    "heavy"
+   ],
+   "upgrades_to": [
+    "modularSpider_emptySlot",
+    "modularSpider_fabricatorT2"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "modularSpider_emptySlot"
+   ]
+  },
+  "modularSpider_fabricatorT2": {
+   "name": "modularSpider_fabricatorT2",
+   "display": "Fabricator T2",
+   "price": 7000,
+   "tech": 1,
+   "hp": 3000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "ground",
+    "heavy"
+   ],
+   "upgrades_to": [
+    "modularSpider_emptySlot"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "modularSpider_fabricator"
+   ]
+  },
+  "modularSpider_gunturret": {
+   "name": "modularSpider_gunturret",
+   "display": "Gun T1",
+   "price": 2000,
+   "tech": 1,
+   "hp": 2000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 44,
+    "dps": 132,
+    "rng": 290,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "siege",
+    "heavy",
+    "anti_ground"
+   ],
+   "upgrades_to": [
+    "modularSpider_emptySlot",
+    "modularSpider_gunturretT2"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "modularSpider_emptySlot"
+   ]
+  },
+  "modularSpider_gunturretT2": {
+   "name": "modularSpider_gunturretT2",
+   "display": "Gun T2",
+   "price": 18000,
+   "tech": 1,
+   "hp": 3000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 40,
+    "dps": 185,
+    "rng": 290,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "siege",
+    "heavy",
+    "anti_ground"
+   ],
+   "upgrades_to": [
+    "modularSpider_emptySlot"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "modularSpider_gunturret"
+   ]
+  },
+  "modularSpider_laserdefense": {
+   "name": "modularSpider_laserdefense",
+   "display": "Laser Defense",
+   "price": 3000,
+   "tech": 1,
+   "hp": 3000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "ground",
+    "heavy"
+   ],
+   "upgrades_to": [
+    "modularSpider_emptySlot"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "modularSpider_emptySlot"
+   ]
+  },
+  "modularSpider_lightning": {
+   "name": "modularSpider_lightning",
+   "display": "Lightning T1",
+   "price": 6000,
+   "tech": 1,
+   "hp": 2000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 130,
+    "dps": 65,
+    "rng": 290,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "siege",
+    "heavy",
+    "anti_ground"
+   ],
+   "upgrades_to": [
+    "modularSpider_emptySlot"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "modularSpider_emptySlot"
+   ]
+  },
+  "modularSpider": {
+   "name": "modularSpider",
+   "display": "Modular Spider",
+   "price": 90000,
+   "tech": 1,
+   "hp": 10000,
+   "building": false,
+   "builder": true,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 290,
+    "n": 2
+   },
+   "roles": [
+    "builder"
+   ],
+   "builds": [
+    "airFactory",
+    "bomber",
+    "builder",
+    "builderShip",
+    "c_antiAirTurret",
+    "c_artillery",
+    "c_turret_t1",
+    "c_turret_t1_artillery",
+    "combatEngineer",
+    "extractorT1",
+    "fabricatorT1",
+    "heavyHoverTank",
+    "heavyTank",
+    "hovercraft",
+    "landFactory",
+    "laserDefence",
+    "mechFactory",
+    "repairbay",
+    "scout",
+    "seaFactory"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "modularSpider_nonEmpty"
+   ],
+   "upgrades_to": []
+  },
+  "modularSpider_nonEmpty": {
+   "name": "modularSpider_nonEmpty",
+   "display": "Modular Spider",
+   "price": 90000,
+   "tech": 1,
+   "hp": 10000,
+   "building": false,
+   "builder": true,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 290,
+    "n": 2
+   },
+   "roles": [
+    "builder"
+   ],
+   "builds": [
+    "airFactory",
+    "bomber",
+    "builder",
+    "builderShip",
+    "c_antiAirTurret",
+    "c_artillery",
+    "c_turret_t1",
+    "c_turret_t1_artillery",
+    "combatEngineer",
+    "extractorT1",
+    "fabricatorT1",
+    "heavyHoverTank",
+    "heavyTank",
+    "hovercraft",
+    "landFactory",
+    "laserDefence",
+    "mechFactory",
+    "repairbay",
+    "scout",
+    "seaFactory"
+   ],
+   "upgrades_to": [
+    "modularSpider"
+   ],
+   "produced_by": [],
+   "upgrade_from": []
+  },
+  "modularSpider_shieldGen": {
+   "name": "modularSpider_shieldGen",
+   "display": "Shield Gen",
+   "price": 6000,
+   "tech": 1,
+   "hp": 3000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "ground",
+    "heavy"
+   ],
+   "upgrades_to": [
+    "modularSpider_emptySlot"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "modularSpider_emptySlot"
+   ]
+  },
+  "modularSpider_smallgunturret": {
+   "name": "modularSpider_smallgunturret",
+   "display": "Plasma T1",
+   "price": 700,
+   "tech": 1,
+   "hp": 1000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 70,
+    "dps": 53,
+    "rng": 290,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "siege",
+    "cheap",
+    "anti_air",
+    "anti_ground"
+   ],
+   "upgrades_to": [
+    "modularSpider_emptySlot",
+    "modularSpider_smallgunturretT2"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "modularSpider_emptySlot"
+   ]
+  },
+  "modularSpider_smallgunturretT2": {
+   "name": "modularSpider_smallgunturretT2",
+   "display": "Plasma T2",
+   "price": 3700,
+   "tech": 1,
+   "hp": 2000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 70,
+    "dps": 140,
+    "rng": 290,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "siege",
+    "heavy",
+    "anti_air",
+    "anti_ground"
+   ],
+   "upgrades_to": [
+    "modularSpider_emptySlot"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "modularSpider_smallgunturret"
+   ]
+  },
+  "modularSpider_speed": {
+   "name": "modularSpider_speed",
+   "display": "Speed",
+   "price": 6000,
+   "tech": 1,
+   "hp": 3000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "ground",
+    "heavy"
+   ],
+   "upgrades_to": [
+    "modularSpider_emptySlot"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "modularSpider_speedIncomplete"
+   ]
+  },
+  "modularSpider_speedIncomplete": {
+   "name": "modularSpider_speedIncomplete",
+   "display": "Speed",
+   "price": 6000,
+   "tech": 1,
+   "hp": 3000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "ground",
+    "heavy"
+   ],
+   "upgrades_to": [
+    "modularSpider_emptySlot",
+    "modularSpider_speed"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "modularSpider_emptySlot"
+   ]
+  },
+  "nautilusSubmarine": {
+   "name": "nautilusSubmarine",
+   "display": "Nautilus",
+   "price": 18000,
+   "tech": 2,
+   "hp": 4000,
+   "building": false,
+   "builder": false,
+   "move": "WATER",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 300,
+    "dps": 12,
+    "rng": 240,
+    "n": 9
+   },
+   "roles": [
+    "naval",
+    "splash",
+    "heavy",
+    "anti_ground"
+   ],
+   "builds": [
+    "builderShip",
+    "gunBoat",
+    "hoverTank",
+    "lightSub",
+    "missileShip"
+   ],
+   "upgrades_to": [
+    "nautilusSubmarine",
+    "nautilusSubmarineLand",
+    "nautilusSubmarineSurface"
+   ],
+   "produced_by": [
+    "seaFactory"
+   ],
+   "upgrade_from": [
+    "nautilusSubmarineLand",
+    "nautilusSubmarineSurface"
+   ]
+  },
+  "nautilusSubmarineLand": {
+   "name": "nautilusSubmarineLand",
+   "display": "Nautilus",
+   "price": 18000,
+   "tech": 2,
+   "hp": 4000,
+   "building": false,
+   "builder": false,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 1290,
+    "dps": 50,
+    "rng": 240,
+    "n": 9
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "splash",
+    "heavy",
+    "anti_air",
+    "anti_ground"
+   ],
+   "builds": [
+    "builderShip",
+    "gunBoat",
+    "hoverTank",
+    "lightSub",
+    "missileShip"
+   ],
+   "upgrades_to": [
+    "nautilusSubmarine",
+    "nautilusSubmarineLand",
+    "nautilusSubmarineSurface"
+   ],
+   "produced_by": [
+    "experimentalLandFactory"
+   ],
+   "upgrade_from": [
+    "nautilusSubmarine",
+    "nautilusSubmarineSurface"
+   ]
+  },
+  "nautilusSubmarineSurface": {
+   "name": "nautilusSubmarineSurface",
+   "display": "Nautilus",
+   "price": 18000,
+   "tech": 2,
+   "hp": 4000,
+   "building": false,
+   "builder": false,
+   "move": "HOVER",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 1290,
+    "dps": 50,
+    "rng": 240,
+    "n": 9
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "splash",
+    "heavy",
+    "anti_air",
+    "anti_ground"
+   ],
+   "builds": [
+    "builderShip",
+    "gunBoat",
+    "hoverTank",
+    "lightSub",
+    "missileShip"
+   ],
+   "upgrades_to": [
+    "nautilusSubmarine",
+    "nautilusSubmarineLand",
+    "nautilusSubmarineSurface"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "nautilusSubmarine",
+    "nautilusSubmarineLand"
+   ]
+  },
+  "robotCrab": {
+   "name": "robotCrab",
+   "display": "Scout bot",
+   "price": 700,
+   "tech": 1,
+   "hp": 650,
+   "building": false,
+   "builder": true,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 17,
+    "dps": 20,
+    "rng": 110,
+    "n": 2
+   },
+   "roles": [
+    "builder",
+    "anti_air",
+    "anti_ground"
+   ],
+   "upgrades_to": [
+    "robotCrabWater"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "robotCrabWater"
+   ]
+  },
+  "robotCrabWater": {
+   "name": "robotCrabWater",
+   "display": "Scout bot",
+   "price": 700,
+   "tech": 1,
+   "hp": 650,
+   "building": false,
+   "builder": true,
+   "move": "OVER_CLIFF_WATER",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 17,
+    "dps": 20,
+    "rng": 110,
+    "n": 2
+   },
+   "roles": [
+    "builder",
+    "anti_air",
+    "anti_ground"
+   ],
+   "upgrades_to": [
+    "robotCrab",
+    "robotCrabWater"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "robotCrab"
+   ]
+  },
+  "antiNukeLauncherC": {
+   "name": "antiNukeLauncherC",
+   "display": "Anti-Nuke Defence",
+   "price": 15000,
+   "tech": 1,
+   "hp": 2800,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building"
+   ],
+   "produced_by": [
+    "builder",
+    "combatEngineer",
+    "mechEngineer"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "nukeLauncherC": {
+   "name": "nukeLauncherC",
+   "display": "Nuke Launcher",
+   "price": 45000,
+   "tech": 1,
+   "hp": 1500,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building"
+   ],
+   "produced_by": [
+    "builder",
+    "combatEngineer",
+    "mechEngineer"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "outpostT1": {
+   "name": "outpostT1",
+   "display": "Watch Tower",
+   "price": 1500,
+   "tech": 1,
+   "hp": 1500,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building"
+   ],
+   "upgrades_to": [
+    "outpostT2"
+   ],
+   "produced_by": [
+    "combatEngineer",
+    "experimentalGunship",
+    "experimentalGunshipLanded",
+    "mechEngineer"
+   ],
+   "upgrade_from": []
+  },
+  "outpostT2": {
+   "name": "outpostT2",
+   "display": "Watch Tower T2",
+   "price": 3500,
+   "tech": 2,
+   "hp": 1500,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "outpostT1"
+   ],
+   "upgrades_to": []
+  },
+  "plasmaTank": {
+   "name": "plasmaTank",
+   "display": "Plasma Tank",
+   "price": 1000,
+   "tech": 2,
+   "hp": 220,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 100,
+    "dps": 67,
+    "rng": 165,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "experimentalDropship",
+    "landFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "creditsCrates": {
+   "name": "creditsCrates",
+   "display": "Credits crate",
+   "price": 800,
+   "tech": 1,
+   "hp": 1800,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "crystal_mid": {
+   "name": "crystal_mid",
+   "display": "crystal_mid",
+   "price": 5000,
+   "tech": 1,
+   "hp": 1800,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "building"
+   ],
+   "produced_by": [],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "scout": {
+   "name": "scout",
+   "display": "Scout",
+   "price": 700,
+   "tech": 1,
+   "hp": 350,
+   "building": false,
+   "builder": false,
+   "move": "HOVER",
+   "atk": {
+    "g": true,
+    "a": true,
+    "dmg": 17,
+    "dps": 20,
+    "rng": 110,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "cheap",
+    "scout",
+    "anti_air",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "commandCenter",
+    "experimentalDropship",
+    "experimentalGunship",
+    "experimentalGunshipLanded",
+    "experimentalSpider",
+    "landFactory",
+    "modularSpider",
+    "modularSpider_nonEmpty"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "spyDrone": {
+   "name": "spyDrone",
+   "display": "Spy Drone",
+   "price": 1500,
+   "tech": 2,
+   "hp": 1500,
+   "building": false,
+   "builder": false,
+   "move": "AIR",
+   "atk": {
+    "g": false,
+    "a": false,
+    "dmg": 0,
+    "dps": 0,
+    "rng": 0,
+    "n": 0
+   },
+   "roles": [
+    "air",
+    "scout"
+   ],
+   "produced_by": [
+    "airFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "c_artillery": {
+   "name": "c_artillery",
+   "display": "Artillery",
+   "price": 900,
+   "tech": 1,
+   "hp": 140,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 80,
+    "dps": 20,
+    "rng": 290,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "siege",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "experimentalSpider",
+    "landFactory",
+    "modularSpider",
+    "modularSpider_nonEmpty"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "heavyArtillery": {
+   "name": "heavyArtillery",
+   "display": "Heavy Artillery",
+   "price": 3100,
+   "tech": 2,
+   "hp": 600,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 110,
+    "dps": 44,
+    "rng": 310,
+    "n": 2
+   },
+   "roles": [
+    "ground",
+    "anti_armor",
+    "splash",
+    "siege",
+    "heavy",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "landFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "c_tank": {
+   "name": "c_tank",
+   "display": "Tank",
+   "price": 350,
+   "tech": 1,
+   "hp": 210,
+   "building": false,
+   "builder": false,
+   "move": "LAND",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 25,
+    "dps": 20,
+    "rng": 130,
+    "n": 1
+   },
+   "roles": [
+    "ground",
+    "cheap",
+    "anti_ground"
+   ],
+   "produced_by": [
+    "experimentalDropship",
+    "landFactory"
+   ],
+   "upgrade_from": [],
+   "upgrades_to": []
+  },
+  "c_antiAirTurret": {
+   "name": "c_antiAirTurret",
+   "display": "Anti-air Turret",
+   "price": 600,
+   "tech": 1,
+   "hp": 800,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": true,
+    "dmg": 60,
+    "dps": 45,
+    "rng": 250,
+    "n": 1
+   },
+   "roles": [
+    "building",
+    "turret",
+    "anti_air"
+   ],
+   "upgrades_to": [
+    "antiAirTurretFlak",
+    "c_antiAirTurretT2"
+   ],
+   "produced_by": [
+    "builder",
+    "builderShip",
+    "combatEngineer",
+    "experimentalGunship",
+    "experimentalGunshipLanded",
+    "experimentalSpider",
+    "mechEngineer",
+    "modularSpider",
+    "modularSpider_nonEmpty"
+   ],
+   "upgrade_from": []
+  },
+  "antiAirTurretFlak": {
+   "name": "antiAirTurretFlak",
+   "display": "Anti-air Flak",
+   "price": 4600,
+   "tech": 1,
+   "hp": 2200,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": true,
+    "dmg": 160,
+    "dps": 31,
+    "rng": 200,
+    "n": 3
+   },
+   "roles": [
+    "building",
+    "turret",
+    "anti_air"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "c_antiAirTurret"
+   ],
+   "upgrades_to": []
+  },
+  "c_antiAirTurretT2": {
+   "name": "c_antiAirTurretT2",
+   "display": "Anti-air T2",
+   "price": 1800,
+   "tech": 1,
+   "hp": 1400,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": true,
+    "dmg": 120,
+    "dps": 52,
+    "rng": 320,
+    "n": 3
+   },
+   "roles": [
+    "building",
+    "turret",
+    "anti_air"
+   ],
+   "upgrades_to": [
+    "c_antiAirTurretT3"
+   ],
+   "produced_by": [
+    "experimentalGunship",
+    "experimentalGunshipLanded"
+   ],
+   "upgrade_from": [
+    "c_antiAirTurret"
+   ]
+  },
+  "c_antiAirTurretT3": {
+   "name": "c_antiAirTurretT3",
+   "display": "Anti-air T3",
+   "price": 12800,
+   "tech": 1,
+   "hp": 3900,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": false,
+    "a": true,
+    "dmg": 400,
+    "dps": 173,
+    "rng": 400,
+    "n": 3
+   },
+   "roles": [
+    "building",
+    "turret",
+    "anti_air"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "c_antiAirTurretT2"
+   ],
+   "upgrades_to": []
+  },
+  "c_turret_t1": {
+   "name": "c_turret_t1",
+   "display": "Turret",
+   "price": 500,
+   "tech": 1,
+   "hp": 700,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 41,
+    "dps": 82,
+    "rng": 165,
+    "n": 1
+   },
+   "roles": [
+    "building",
+    "turret",
+    "anti_ground"
+   ],
+   "upgrades_to": [
+    "c_turret_t1_artillery",
+    "c_turret_t1_lightning",
+    "c_turret_t2_flame",
+    "c_turret_t2_gun"
+   ],
+   "produced_by": [
+    "builder",
+    "builderShip",
+    "combatEngineer",
+    "experimentalGunship",
+    "experimentalGunshipLanded",
+    "experimentalSpider",
+    "mechEngineer",
+    "modularSpider",
+    "modularSpider_nonEmpty"
+   ],
+   "upgrade_from": []
+  },
+  "c_turret_t1_artillery": {
+   "name": "c_turret_t1_artillery",
+   "display": "Artillery",
+   "price": 2100,
+   "tech": 2,
+   "hp": 1000,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 80,
+    "dps": 22,
+    "rng": 350,
+    "n": 1
+   },
+   "roles": [
+    "building",
+    "turret",
+    "anti_ground"
+   ],
+   "upgrades_to": [
+    "c_turret_t2_artillery"
+   ],
+   "produced_by": [
+    "experimentalGunship",
+    "experimentalGunshipLanded",
+    "experimentalSpider",
+    "modularSpider",
+    "modularSpider_nonEmpty"
+   ],
+   "upgrade_from": [
+    "c_turret_t1"
+   ]
+  },
+  "c_turret_t1_lightning": {
+   "name": "c_turret_t1_lightning",
+   "display": "Lightning",
+   "price": 2700,
+   "tech": 2,
+   "hp": 1500,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 150,
+    "dps": 75,
+    "rng": 210,
+    "n": 1
+   },
+   "roles": [
+    "building",
+    "turret",
+    "anti_ground"
+   ],
+   "upgrades_to": [
+    "c_turret_t2_lightning"
+   ],
+   "produced_by": [
+    "combatEngineer"
+   ],
+   "upgrade_from": [
+    "c_turret_t1"
+   ]
+  },
+  "c_turret_t2_artillery": {
+   "name": "c_turret_t2_artillery",
+   "display": "Artillery T2",
+   "price": 11100,
+   "tech": 2,
+   "hp": 1800,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 140,
+    "dps": 77,
+    "rng": 460,
+    "n": 1
+   },
+   "roles": [
+    "building",
+    "turret",
+    "anti_ground"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "c_turret_t1_artillery"
+   ],
+   "upgrades_to": []
+  },
+  "c_turret_t2_flame": {
+   "name": "c_turret_t2_flame",
+   "display": "Flamethrower",
+   "price": 1200,
+   "tech": 2,
+   "hp": 1600,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 4,
+    "dps": 48,
+    "rng": 155,
+    "n": 1
+   },
+   "roles": [
+    "building",
+    "turret",
+    "anti_ground"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "c_turret_t1"
+   ],
+   "upgrades_to": []
+  },
+  "c_turret_t2_gun": {
+   "name": "c_turret_t2_gun",
+   "display": "Turret T2",
+   "price": 1500,
+   "tech": 2,
+   "hp": 1100,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 44,
+    "dps": 132,
+    "rng": 185,
+    "n": 1
+   },
+   "roles": [
+    "building",
+    "turret",
+    "anti_ground"
+   ],
+   "upgrades_to": [
+    "c_turret_t3_gun"
+   ],
+   "produced_by": [
+    "combatEngineer",
+    "experimentalGunship",
+    "experimentalGunshipLanded"
+   ],
+   "upgrade_from": [
+    "c_turret_t1"
+   ]
+  },
+  "c_turret_t2_lightning": {
+   "name": "c_turret_t2_lightning",
+   "display": "Lightning T2",
+   "price": 10700,
+   "tech": 2,
+   "hp": 2700,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 310,
+    "dps": 221,
+    "rng": 250,
+    "n": 1
+   },
+   "roles": [
+    "building",
+    "turret",
+    "anti_ground"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "c_turret_t1_lightning"
+   ],
+   "upgrades_to": []
+  },
+  "c_turret_t3_gun": {
+   "name": "c_turret_t3_gun",
+   "display": "Turret T3",
+   "price": 12500,
+   "tech": 2,
+   "hp": 3900,
+   "building": true,
+   "builder": false,
+   "move": "NONE",
+   "atk": {
+    "g": true,
+    "a": false,
+    "dmg": 40,
+    "dps": 185,
+    "rng": 320,
+    "n": 1
+   },
+   "roles": [
+    "building",
+    "turret",
+    "anti_ground"
+   ],
+   "produced_by": [],
+   "upgrade_from": [
+    "c_turret_t2_gun"
+   ],
+   "upgrades_to": []
+  }
+ }
+}

@@ -1,0 +1,25 @@
+
+---
+
+## 增补（2026-12-22 第二十一轮）：照神鹿“67% 打建筑/经济”改进攻目标抽样，smoke46 胜 591.7 秒
+
+### 1. 证据：神鹿的进攻目标分布 vs 规则 AI 之前
+- 神鹿 g8-g17 共 133 次 attack：**army 44（33%）、factory 33（25%，其中 mechFactoryT2 24）、builder 20（15%）、extractor 17（13%）、cc 16（12%）、turret 1** → 67% 打建筑/经济/builder，只有 33% 打部队；另有 attackMove 13 次。
+- 规则 AI smoke45（600 秒平）：attack 目标 army 78 次（63%）、enemy_base 20、push_cc 13、cc 7、focus_extractor 4、extractor 1、push_factory 2 → 一直在打对方兵；双方指挥中心全程 4000 血，谁都没拆到基地。
+- 诊断：attack_target kNN 在规则 AI 的实战状态（视野内多是兵、enemy_dist_min 小）下 top1 几乎总是 army（0.58-1.0）；后期（army 9 时）才给 builder 0.40 / extractor 0.20 / factory 0.20。
+
+### 2. 改动：进攻目标按 kNN 概率抽样（仅 Volcano 专用策略）
+- `decide()` 进攻分支：`attack_target_tree` 是 KnnTree 时，按 `predict_probs` 概率随机抽一个目标类别（与选兵同样的做法），不再死取 top1。
+- 效果：抽到 factory/extractor/builder/cc 而视野内没有该类建筑时，走 `attack_move` 压向敌方基地；抽到 army 才打近身兵。
+
+### 3. smoke46（双方 gap=8，默认上限 + 180 秒占点 + 进攻抽样）：P0 胜 591.7 秒
+- P1 指挥中心在 480 秒前被拆（480 秒采样 P1CC=None），P0 指挥中心 4000 满血。
+- P0 produce：mechGun 51、mechMinigun 9、builder 3、scout 1。
+- P0 build：extractorT1 11（连续下降 17→13→11）、mechFactory 6（上限 6）、turret 3（上限 3）。
+- P0 upgrade：extractorT2 5、火焰塔 3（上限 3）、extractorT3 3（上限 3）、mechFactoryT2 1（上限 1）→ 上限全部按预期生效。
+- P0 attack 目标：army 49（从 78 降到 49）、push_factory 18、factory 12、push_cc 15、cc 4、extractor 4、focus_extractor 4、builder 1、focus_factory 1、push_builder 1 → 打建筑/经济类占比约 45%（之前约 15%），向神鹿的 67% 靠拢。
+- 计数：agent0 httpCalls 17586 / decisions 576 / submitted 339 / httpErrors 54（0.31%）；agent1 20244 / 576 / 357 / 166。
+
+### 4. 待办
+- 最终验收：神鹿本人用客户端连 `189.24.93.63:5327`，`run_rule_vs_human.py --tag g18` 实战一局。
+- 同节奏对 P1 通用模型：smoke43 胜 430 秒、smoke45 600 秒平、smoke46 胜 591.7 秒（进攻抽样后打建筑比例上升）。

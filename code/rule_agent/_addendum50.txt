@@ -1,0 +1,7 @@
+
+---
+
+## 增补（2026-12-23 凌晨，第五十轮）：v3c 上线真人 A/B
+- 发现并修复 rule_agent.py 中 alias_intent_label 定义写在了 `if __name__ == '__main__': main()` 之后导致运行时 NameError 的 bug（仅用新标签模型时会踩），已移到 main 之前；90 秒自对弈冒烟通过（agent0 87 决策/68 命令，0 报错，volcanoModelBase=models_v3c_docs_v1）。
+- 常驻服务模型切换：/etc/systemd/system/rw-rule-arena.service 的 --models / Environment 由 models_volcano_uniq10_raid 改为 models_v3c_docs_v1（旧 unit 备份 rw-rule-arena.service.bak_oldmodel_20261223），daemon-reload + restart；00:17:11 常驻服务启动 models=models_v3c_docs_v1，host 监听 5327 等神鹿进房（g21）。
+- 待神鹿开打后观察/复盘 A/B 结果。

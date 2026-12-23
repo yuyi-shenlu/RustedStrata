@@ -1,0 +1,28 @@
+
+---
+
+## 增补（2026-12-22 第二十二轮）：矿点距离 1600→1200px（矿 5 座、T3 只升 1 座、钱花光），smoke47 胜 467.7 秒
+
+### 1. 动机：矿太多、T3 太多、钱花不掉
+- 神鹿 g8-g17：每局矿 4-7 座（多数 5 座）、最远约 1100px；T3 矿多数 0（只有 g8 3 座、g12/g13 各 1 座）；钱会花掉。
+- 规则 AI smoke43/46：1600px 内 8 个矿点全盖满（8 座矿、T3 3 座），终局钱攒到 25k。
+- 改动：`build_point` 的矿点距离上限 1600 → 1200px（只保留基地 1200px 内的 6 个矿点）。
+
+### 2. smoke47（双方 gap=8，矿点 1200）：P0 胜 467.7 秒
+- 比 smoke46（591.7 秒）快 124 秒；P1 指挥中心被拆，P0 满血。
+- P0 produce：mechGun 36、mechMinigun 10、builder 2、scout 1（共 49 个兵，落在神鹿每局 12-50 的范围内）。
+- P0 build：extractorT1 10、mechFactory 6（上限 6）、turret 3（上限 3）。
+- P0 upgrade：extractorT2 6、火焰塔 3（上限 3）、mechFactoryT2 1（上限 1）、**extractorT3 1**（之前 3，现在更接近神鹿多数局 0）。
+- 终局己方：**extractorT2 5 座（神鹿多数 5 座）**、mechFactory 5 + mechFactoryT2 1、火焰塔 3、mechGun 10 + mechMinigun 5（神鹿典型 mechGun 12-20 + mechMinigun 0-5）、credits 1035（钱花光，不再攒 25k）。
+- 进攻目标：army 37、enemy_base 28、factory 16、cc 6、extractor 4、push_cc 4、push_factory 4、focus_factory 4、focus_extractor 2、builder 1 → 打建筑/经济约占 45%。
+- 计数：agent0 httpCalls 14345 / decisions 453 / submitted 260 / httpErrors 16（0.11%）；agent1 15182 / 453 / 267 / 32。
+
+### 3. 当前线上配置（与神鹿结构基本对齐）
+- 造兵间隔：Volcano 8 秒（神鹿约 2.4 次/分钟）、通用 1.5 秒。
+- 矿点 ≤1200px（5-6 座）；机甲厂 ≤6（含 T2）、空军厂 ≤2、T2 机甲厂 ≤1 次、T3 矿 ≤3 次、火焰塔 ≤3 次、builder 累计 ≤3、scout 累计 ≤1。
+- 选兵按神鹿邻居投票比例抽样（后期稳定 mechMinigun 0.81）；进攻目标按投票比例抽样（打建筑/经济约 45%）。
+- 建造点 180 秒占位；升级只认主升级项（不升 T3 二段变体）；变体矿统计归并。
+
+### 4. 待办
+- 最终验收：神鹿本人用客户端连 `189.24.93.63:5327`，`run_rule_vs_human.py --tag g18` 实战一局。
+- 同节奏对 P1 通用模型：smoke43 胜 430 秒、smoke45 600 秒平、smoke46 胜 591.7 秒、smoke47 胜 467.7 秒（矿点 1200 后更快、结构更像神鹿）。

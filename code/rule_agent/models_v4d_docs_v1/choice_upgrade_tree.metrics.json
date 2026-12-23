@@ -1,0 +1,254 @@
+{
+ "name": "choice_upgrade_tree",
+ "n_train": 3572,
+ "n_test": 328,
+ "classes": [
+  "extractorT2",
+  "c_turret_t2_gun",
+  "c_turret_t2_flame",
+  "mechFactoryT2",
+  "extractorT3",
+  "c_antiAirTurretT2",
+  "extractorT3_overclocked",
+  "c_turret_t1_lightning",
+  "mechBunkerDeployed",
+  "c_turret_t1_artillery",
+  "mechBunker",
+  "c_antiAirTurretT3",
+  "outpostT2",
+  "fabricatorT2",
+  "c_turret_t3_gun",
+  "modularSpider_gunturret",
+  "modularSpider_gunturretT2",
+  "extractorT3_reinforced",
+  "modularSpider_speedIncomplete",
+  "c_turret_t2_artillery",
+  "antiAirTurretFlak",
+  "modularSpider_shieldGen",
+  "nautilusSubmarineSurface",
+  "c_turret_t2_lightning",
+  "experimentalGunshipLanded"
+ ],
+ "class_counts": {
+  "extractorT2": 2099,
+  "c_turret_t2_gun": 603,
+  "c_turret_t2_flame": 371,
+  "mechFactoryT2": 293,
+  "extractorT3": 203,
+  "c_antiAirTurretT2": 150,
+  "extractorT3_overclocked": 38,
+  "c_turret_t1_lightning": 35,
+  "mechBunkerDeployed": 22,
+  "c_turret_t1_artillery": 15,
+  "mechBunker": 14,
+  "c_antiAirTurretT3": 12,
+  "outpostT2": 9,
+  "fabricatorT2": 8,
+  "c_turret_t3_gun": 6,
+  "modularSpider_gunturret": 6,
+  "modularSpider_gunturretT2": 3,
+  "extractorT3_reinforced": 3,
+  "modularSpider_speedIncomplete": 2,
+  "c_turret_t2_artillery": 2,
+  "antiAirTurretFlak": 2,
+  "modularSpider_shieldGen": 1,
+  "nautilusSubmarineSurface": 1,
+  "c_turret_t2_lightning": 1,
+  "experimentalGunshipLanded": 1
+ },
+ "class_weights": null,
+ "train": {
+  "accuracy": 0.792,
+  "n": 3572,
+  "per_class": {
+   "extractorT2": {
+    "support": 1976,
+    "precision": 0.859,
+    "recall": 0.944
+   },
+   "c_turret_t2_gun": {
+    "support": 487,
+    "precision": 0.634,
+    "recall": 0.632
+   },
+   "c_turret_t2_flame": {
+    "support": 329,
+    "precision": 0.78,
+    "recall": 0.605
+   },
+   "mechFactoryT2": {
+    "support": 282,
+    "precision": 0.919,
+    "recall": 0.879
+   },
+   "extractorT3": {
+    "support": 191,
+    "precision": 0.663,
+    "recall": 0.66
+   },
+   "c_antiAirTurretT2": {
+    "support": 139,
+    "precision": 0.414,
+    "recall": 0.59
+   },
+   "extractorT3_overclocked": {
+    "support": 34,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_turret_t1_lightning": {
+    "support": 33,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "mechBunkerDeployed": {
+    "support": 21,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_turret_t1_artillery": {
+    "support": 10,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "mechBunker": {
+    "support": 14,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_antiAirTurretT3": {
+    "support": 12,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "outpostT2": {
+    "support": 8,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "fabricatorT2": {
+    "support": 8,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_turret_t3_gun": {
+    "support": 6,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "modularSpider_gunturret": {
+    "support": 6,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "modularSpider_gunturretT2": {
+    "support": 3,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "extractorT3_reinforced": {
+    "support": 3,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "modularSpider_speedIncomplete": {
+    "support": 2,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_turret_t2_artillery": {
+    "support": 2,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "antiAirTurretFlak": {
+    "support": 2,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "modularSpider_shieldGen": {
+    "support": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "nautilusSubmarineSurface": {
+    "support": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_turret_t2_lightning": {
+    "support": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "experimentalGunshipLanded": {
+    "support": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   }
+  }
+ },
+ "test": {
+  "accuracy": 0.5457,
+  "n": 328,
+  "per_class": {
+   "extractorT2": {
+    "support": 123,
+    "precision": 0.611,
+    "recall": 0.78
+   },
+   "c_turret_t2_gun": {
+    "support": 116,
+    "precision": 0.613,
+    "recall": 0.56
+   },
+   "c_turret_t2_flame": {
+    "support": 42,
+    "precision": 0.321,
+    "recall": 0.214
+   },
+   "mechFactoryT2": {
+    "support": 11,
+    "precision": 0.25,
+    "recall": 0.091
+   },
+   "extractorT3": {
+    "support": 12,
+    "precision": 0.5,
+    "recall": 0.5
+   },
+   "c_antiAirTurretT2": {
+    "support": 11,
+    "precision": 0.095,
+    "recall": 0.182
+   },
+   "extractorT3_overclocked": {
+    "support": 4,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_turret_t1_lightning": {
+    "support": 2,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "mechBunkerDeployed": {
+    "support": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_turret_t1_artillery": {
+    "support": 5,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "outpostT2": {
+    "support": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   }
+  }
+ },
+ "n_nodes": 83,
+ "fit_seconds": 1.01
+}

@@ -1,0 +1,277 @@
+{
+ "name": "opening_unit_tree",
+ "n_train": 2619,
+ "n_test": 631,
+ "classes": [
+  "builder",
+  "scout",
+  "c_tank",
+  "builderShip",
+  "hoverTank",
+  "gunShip",
+  "gunBoat",
+  "c_helicopter",
+  "none",
+  "heavyInterceptor",
+  "battleShip",
+  "mechGun",
+  "plasmaTank",
+  "dropship",
+  "lightGunship",
+  "c_interceptor",
+  "c_laserTank",
+  "heavyTank",
+  "c_mammothTank",
+  "missileShip",
+  "hovercraft",
+  "mechArtillery",
+  "c_artillery",
+  "combatEngineer"
+ ],
+ "class_counts": {
+  "builder": 2113,
+  "scout": 365,
+  "c_tank": 284,
+  "builderShip": 163,
+  "hoverTank": 41,
+  "gunShip": 41,
+  "gunBoat": 39,
+  "c_helicopter": 38,
+  "none": 31,
+  "heavyInterceptor": 27,
+  "battleShip": 20,
+  "mechGun": 19,
+  "plasmaTank": 15,
+  "dropship": 14,
+  "lightGunship": 13,
+  "c_interceptor": 13,
+  "c_laserTank": 4,
+  "heavyTank": 3,
+  "c_mammothTank": 2,
+  "missileShip": 1,
+  "hovercraft": 1,
+  "mechArtillery": 1,
+  "c_artillery": 1,
+  "combatEngineer": 1
+ },
+ "class_weights": null,
+ "train": {
+  "accuracy": 0.7331,
+  "n": 2619,
+  "per_class": {
+   "builder": {
+    "support": 1699,
+    "precision": 0.809,
+    "recall": 0.946
+   },
+   "scout": {
+    "support": 299,
+    "precision": 0.356,
+    "recall": 0.258
+   },
+   "c_tank": {
+    "support": 234,
+    "precision": 0.611,
+    "recall": 0.786
+   },
+   "builderShip": {
+    "support": 129,
+    "precision": 0.493,
+    "recall": 0.287
+   },
+   "hoverTank": {
+    "support": 33,
+    "precision": 0.4,
+    "recall": 0.242
+   },
+   "gunShip": {
+    "support": 34,
+    "precision": 0.35,
+    "recall": 0.206
+   },
+   "gunBoat": {
+    "support": 29,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_helicopter": {
+    "support": 32,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "none": {
+    "support": 25,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "heavyInterceptor": {
+    "support": 21,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "battleShip": {
+    "support": 15,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "mechGun": {
+    "support": 15,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "plasmaTank": {
+    "support": 11,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "dropship": {
+    "support": 11,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "lightGunship": {
+    "support": 13,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_interceptor": {
+    "support": 9,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_laserTank": {
+    "support": 2,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "heavyTank": {
+    "support": 2,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_mammothTank": {
+    "support": 2,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "missileShip": {
+    "support": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "hovercraft": {
+    "support": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "mechArtillery": {
+    "support": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_artillery": {
+    "support": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   }
+  }
+ },
+ "test": {
+  "accuracy": 0.7036,
+  "n": 631,
+  "per_class": {
+   "builder": {
+    "support": 414,
+    "precision": 0.796,
+    "recall": 0.935
+   },
+   "scout": {
+    "support": 66,
+    "precision": 0.212,
+    "recall": 0.167
+   },
+   "c_tank": {
+    "support": 50,
+    "precision": 0.559,
+    "recall": 0.66
+   },
+   "builderShip": {
+    "support": 34,
+    "precision": 0.346,
+    "recall": 0.265
+   },
+   "hoverTank": {
+    "support": 8,
+    "precision": 0.6,
+    "recall": 0.375
+   },
+   "gunShip": {
+    "support": 7,
+    "precision": 0.333,
+    "recall": 0.143
+   },
+   "gunBoat": {
+    "support": 10,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_helicopter": {
+    "support": 6,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "none": {
+    "support": 6,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "heavyInterceptor": {
+    "support": 6,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "battleShip": {
+    "support": 5,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "mechGun": {
+    "support": 4,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "plasmaTank": {
+    "support": 4,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "dropship": {
+    "support": 3,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_interceptor": {
+    "support": 4,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "c_laserTank": {
+    "support": 2,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "heavyTank": {
+    "support": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   },
+   "combatEngineer": {
+    "support": 1,
+    "precision": 0.0,
+    "recall": 0.0
+   }
+  }
+ },
+ "n_nodes": 59,
+ "fit_seconds": 0.31
+}

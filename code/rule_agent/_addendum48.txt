@@ -1,0 +1,17 @@
+
+---
+
+## 增补（2026-12-22 深夜，第四十八轮）：影子对照做完了——v3 特征泄漏修正（v3b）+ 对照未通过，暂不上线 A/B
+
+1. 发现问题：v3（models_v3_docs_v1）的空间特征（sp_d_enemy_econ/sp_enemy_half 等）是用**命令的目标点**算的，预测“意图/攻击目标”时属于答案泄漏（attack_target 0.93 虚高）→ 不能用于实战。
+2. 修正 v3b：`build_state_samples_v2.py` 的 sp 改为纯状态可见量（7 个：sp_enemy_cc_vis / sp_d_cc / sp_army_gap / sp_army_to_own_cc / sp_army_to_enemy_cc / sp_enemy_army_to_own_cc / sp_enemy_army_to_own_econ；不含命令目标、不含小队兵力）。重抽 `data/state_v4`（8229 视角 / 2,122,814 行 / 胜方 960,016 行，8 分片约 6.5 分钟）。
+3. 重训 `models_v3b_docs_v1` 指标（对照 v2 / 旧 v3）：
+   - intent 0.380（19 类，旧 v2 0.4382/8类，v3 0.4306 泄漏）；
+   - produce 0.5696（v2 0.657），build 0.5598（v2 0.5762），upgrade 0.5764（v2 0.5412）；
+   - attack_target 0.7242（v2 0.7408，v3 0.9318 泄漏）；opening factory 0.6276 / unit 0.7036。
+4. `player/rule_agent.py` build_features 加同公式的 7 个 sp 特征（缺值 -1 对齐训练），单测 ALL PASSED；`shadow_eval_volcano.py` 的 coarse_intent 加 `alias_intent_label` 兼容新标签。
+5. 影子对照（g10-g17，mbs，repeats=1）：
+   - v3b：match 22.3% [15.7,31.4] | attackA 42.7% | econ 30.3% | move 17.3%
+   - 旧版（models_volcano_uniq10_raid，kNN）：match 21.7% [13.6,27.7] | attackA 23.6% | econ 56.2% | move 15.8%
+   → 意图一致率打平（CI 重叠），但 **经济目标占比从 56.2% 掉到 30.3%**（更少打矿/厂/建造者）→ 对照未通过，按约定不切默认模型、不做上线 A/B。常驻服务仍用 models_volcano_uniq10_raid。
+6. 下一步可选：把 v3 的训练数据限制/加权到神鹿火山局 + 给新标签配 kNN；或只换“升级/建造”等个别选择器做增量替换。

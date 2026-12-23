@@ -1,0 +1,23 @@
+
+---
+
+## 增补（2026-12-22 第二十三轮）：修“施工在路上不算数”导致多盖空军厂；smoke48 胜 440.5 秒、smoke49 胜 472.8 秒（结构基本等于神鹿典型局）
+
+### 1. smoke48（矿点 1200）：胜 440.5 秒，但发现空军厂多盖了 1 座
+- 结果：P0 胜 440.5 秒；produce mechGun 35 + mechMinigun 6 + builder 2 + scout 1；build extractorT1 9、mechFactory 7、turret 4、**airFactory 3**（上限 2 没拦住，终局 3 座）。
+- 原因：建筑上限只数“已经出现在观察里的建筑”；builder 还在路上时施工建筑还没出现，第 3 次提交时 have 只有 1 → 放行。
+- 修：`human_cap_reached` 的建筑上限把“最近 90 秒提交、且该点附近 90px 内还没有同类建筑”的建造点也算进去；`recent_builds` 记录改成 4 元组 (x, y, ts, btype)。
+
+### 2. smoke49（同节奏）：P0 胜 472.8 秒，结构基本等于神鹿典型局
+- produce：mechGun 40、mechMinigun 7、builder 2、scout 1。
+- build：extractorT1 11、mechFactory 7、turret 3（**没有多盖空军厂**）。
+- upgrade：extractorT2 6、火焰塔 3（上限 3）、extractorT3 3（上限 3）、mechFactoryT2 1（上限 1）。
+- 终局己方：**矿 5 座（extractorT2 3 + extractorT3 2）**、机甲厂 4 + T2 机甲厂 1、火焰塔 3、**mechGun 16 + mechMinigun 3**（神鹿典型：mechGun 12-20 + mechMinigun 0-5）、credits 6022。
+- 进攻目标：army 15、enemy_base 32、push_cc 24、factory 15、push_factory 6、focus_extractor 8、focus_factory 8、extractor 4、cc 4 → **打建筑/经济/建造者占约 87%**（army 15/119 ≈ 13%），比上一轮的 45% 更进一步（神鹿是 67% 打建筑）。
+- 计数：agent0 httpCalls 14895 / decisions 458 / submitted 290 / httpErrors 20（0.13%）；agent1 15410 / 458 / 265 / 52。
+
+### 3. 同节奏对 P1 通用模型累计（矿点 1200 之后）
+- smoke43 胜 430 秒、smoke45 平 600 秒、smoke46 胜 591.7 秒、smoke47 胜 467.7 秒、smoke48 胜 440.5 秒、smoke49 胜 472.8 秒 → **5 胜 1 平**。
+
+### 4. 待办
+- 最终验收：神鹿本人用客户端连 `189.24.93.63:5327`，`run_rule_vs_human.py --tag g18` 实战一局。

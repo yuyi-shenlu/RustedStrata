@@ -1,0 +1,11 @@
+
+---
+
+## 增补（2026-12-23 凌晨，第五十一轮）：细化空间特征（单位级坐标/目标距离/塔守）+ v4/v4d + 上线
+
+- 三处同公式新增 17 个纯状态空间特征（build_state_samples_v2 / train_trees_v3 SP_FEATURES / rule_agent.build_features）：sp_army_cx、sp_army_cy、sp_army_spread、sp_army_progress、sp_d_army_en_army/builder/extractor/factory/turret/econ、sp_d_army_own_econ/own_turret、sp_n_en_extractor/factory/turret、sp_en_turret_guards_econ（最近敌经济点 260px 内是否有敌塔）、sp_army_in_en_turret_range（<=380px）。共 24 个空间特征（136 维）。
+- 重抽 data/state_v5（8928 视角 / 2,145,907 行，8 分片约 6.5 分钟）。
+- models_v4_docs_v1（默认浅树 depth5）：指标/影子与 v3c 相同（intent 0.4317、match 15.9%、econ 54.7%）；新特征在浅树中几乎拿不到分裂位（仅 attack_target 用 2 个）。
+- models_v4d_docs_v1（加深 depth7/min_leaf30 对照）：离线 intent 0.4426、produce 0.6574、build 0.5731、upgrade 0.5457、attack 0.7414、open_factory 0.6544、open_unit 0.7733（多数创新高）；树用上 2-8 个新空间特征；影子（g10-g17，mbs，repeats=1）：match 21.7% [16.2,28.7]、attackA 24.2%、econ 50.0%、endgame 21.4%、move 16.5%；意图一致率回到与旧版持平、经济接近。
+- 90 秒冒烟 v4d 通过（88 决策/55 命令/0 报错，volcanoModelBase=models_v4d_docs_v1）。
+- 常驻服务 unit 由 models_v3c_docs_v1 切到 models_v4d_docs_v1（旧 unit 备份 rw-rule-arena.service.bak_v3c_20261223）；00:57:10 启动，host 在 5327 等神鹿进房（g21）。

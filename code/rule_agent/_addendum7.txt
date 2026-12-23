@@ -1,0 +1,30 @@
+
+---
+
+## 增补（2026-12-22 第七轮）：命令节奏对照神鹿 + “把压基地改成 move” 实验（回退）+ volcano_user 数据甄别
+
+### 1. volcano_user 的 44 个 replay 不是人类对局
+- 检查 `/root/rw/volcano_user/replays/volcano_01..44.replay` 与 `/root/rw/out_volcano_user/*/snapshots.ndjson`：队伍名是 `AI - Medium`（8 个 AI FFA）或 `ResearchAI-2`，不是神鹿真人操作；采集汇总里 `用户/AI命令` 的“用户”其实是 team0 的 AI。
+- 结论：不能当人类样本用，未加入训练。
+
+### 2. 命令节奏对照（神鹿 g8-g17 十局平均 vs smoke22 P0）
+| 命令类型 | 神鹿每局平均 | smoke22 P0（519s） |
+|---|---:|---:|
+| build | 11.7 | 41 |
+| produce | 26.8 | 107 |
+| move | 104.4 | 98（微操 78 + 侦察 20） |
+| upgrade | 6.4 | 27 |
+| attack | 18.3 | 86 |
+| attackMove | 1.8 | 32 |
+| repair | 0.8 | 0 |
+
+- 换算成每分钟：神鹿 move 约 25 次/分，我们约 11 次/分；神鹿 attackMove 极少（每局 1.8），我们 32 次；我们 produce/build/upgrade/attack 频率约为她的 2 倍（决策间隔约 1s，她约 2-4s 一条）。
+
+### 3. 实验：把 push_cc/push_factory/enemy_base 从 attack_move 改成 move（更贴人类 move 比例）
+- 改动：`try_attack_move` 提交 `kind=move`，日志标签改 `move`，并修冷却键映射。
+- smoke23（同样 --p1-general）：t=216 P0 11 兵 vs P1 4（还领先），但 t=446 时 P0 只剩 11 mechGun、P1 涨到 24 mechGun，P0 反而落后（对比 smoke22 同一时刻 P0 12 兵、P1 0 兵、P1 CC 已掉到 1332）。
+- 结论：move 推进时部队不会自动迎战，被对面主力抓到就吃亏；`attack_move` 虽然命令类型和人类不完全一样，但实战必要。**已回退为 attack_move**（服务器代码恢复为 smoke22 获胜版本，py_compile 通过）。
+
+### 4. 当前状态
+- 规则层代码 = smoke22 验证版本（两连胜通用旧模型：smoke19 436s、smoke22 519s；含残血后撤 78 次、侦察绕图 20 次、锁目标拆基地）。
+- 真正的下一步仍是与神鹿真人实战验收；若要进一步贴近人类 move 比例，需要做“小股部队侧翼/集火”微操，而不是简单把 attack_move 换成 move。

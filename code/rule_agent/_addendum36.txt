@@ -1,0 +1,21 @@
+
+---
+
+## 增补（2026-12-22 第三十六轮）：矿 1200 + 上限 5 复验（smoke59 同节奏 600 秒平）
+
+### 1. smoke59（双方 gap=8，矿点 1200px + 矿上限 5）
+- 结果：600 秒 ONGOING（平）。
+- P0 produce：mechGun 48、mechMinigun 13、builder 3、scout 1。
+- P0 build：extractorT1 9、mechFactory 7、turret 4、airFactory 2；upgrade：extractorT2 6、火焰塔 3、T3 3、T2 厂 1。
+- 终局：矿 3 座（T3 2 + T2 1）、机甲厂 5 + T2 厂 1、空军厂 2、火焰塔 3、mechGun 1 + mechMinigun 1（兵打光）、credits 11815。
+- 进攻：army 49（37%）、retreat 66、enemy_base 21、push_cc 19、stage 15、nearest 9、focus_extractor 9、push_factory 7、factory 6、focus_factory 5、extractor 4、cc 1。
+- 计数：agent0 httpCalls 17769 / decisions 582 / submitted 311 / httpErrors 10（0.06%）；agent1 22413 / 584 / 328 / 44。
+
+### 2. 战绩（当前线上版本：矿 1200 + 矿上限 5）
+- 同节奏（双方 8 秒）：**8 胜 2 平**（胜：43/46/47/48/49/55/56/58；平：45/59）。
+- 默认配置：2 胜 2 平（50/53/54/57）。
+- 镜像：1 平（51）。
+- 说明：对 P1 通用模型（同节奏/默认配置）有胜负波动，平局多是“兵打光、对面兵源不断、600 秒到点”；对神鹿真人（2.4 兵/分钟）尚无实战数据。
+
+### 3. 待办
+- 最终验收：神鹿本人用客户端连 `189.24.93.63:5327`，`run_rule_vs_human.py --tag g18` 实战一局。

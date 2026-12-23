@@ -1,0 +1,13 @@
+
+---
+
+## 增补（2026-12-23 凌晨，第五十三轮）：联赛首轮观察 + 三个空转问题修复
+
+- 首轮实跑：01:26 起 `main_v0 vs hist_knn` 经 240s 预算按点数判负（winner=b，+69 样本入 `pool_exploit`）；随后 2 场 `main_v0 vs main_v0` 镜像自对弈点数差 <2 判平，样本 0 → 有空转风险。
+- 修复（`league_train.py`，01:34 重启服务）：
+  1. 点数判胜阈值 `差>=2` → `差>=1`（预算内不自然分胜负时按终局存活单位数判优）；
+  2. “强克星/打不过的老版本”筛选方向修正：原用 main 胜率>=0.5（错，选成了 main 打得过的），改为 main 胜率<=0.5、按最低胜率排前；
+  3. 镜像自对弈（main vs 同一 main）无论胜负/平局，双方动作样本都回流 `pool_main`（对应 AlphaStar 35% 自对弈学习信号）。
+- 当前状态：`rw-rule-league` active（Nice=10，已 enabled），正在跑 `main_v0 vs main_v0`（selfplay）；`rw-rule-arena` active，模型 `models_v4d_docs_v1`、铁锈名 `models_v4d_docs_v1`，host 在 5327 等神鹿 g21。
+- 联赛运维：`systemctl status rw-rule-league`；`tail -f /root/rw/rule_agent/logs/league.log`；成员 `data/league/members.json`；战报 `data/league/results.jsonl`；样本池 `data/league/pool_{main,exploit,league}.jsonl`。
+- 文档同步：本地镜像 `D:\rwrts\b11_handoff\SERVER_HANDOFF.md` 已更新。

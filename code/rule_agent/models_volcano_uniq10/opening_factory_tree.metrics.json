@@ -1,0 +1,36 @@
+{
+ "name": "opening_factory_tree",
+ "n_train": 9,
+ "n_test": 1,
+ "classes": [
+  "mechFactory"
+ ],
+ "class_counts": {
+  "mechFactory": 10
+ },
+ "class_weights": null,
+ "train": {
+  "accuracy": 1.0,
+  "n": 9,
+  "per_class": {
+   "mechFactory": {
+    "support": 9,
+    "precision": 1.0,
+    "recall": 1.0
+   }
+  }
+ },
+ "test": {
+  "accuracy": 1.0,
+  "n": 1,
+  "per_class": {
+   "mechFactory": {
+    "support": 1,
+    "precision": 1.0,
+    "recall": 1.0
+   }
+  }
+ },
+ "n_nodes": 1,
+ "fit_seconds": 0.0
+}

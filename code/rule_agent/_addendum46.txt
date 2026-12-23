@@ -1,0 +1,19 @@
+
+---
+
+## 增补（2026-12-22 深夜，第四十六轮）：启动重训前准备（①停自动重训 ②6500局盘点 ③新标签模块 v1）
+
+- ① 已停 `online_update.py --loop`（原 pid 188038，避免改标签后它每小时重训把通用模型带偏）。恢复方式：`cd /root/rw/rule_agent && nohup nice -n 10 python3 online_update.py --loop --interval 3600 > models_v2/online_loop.log 2>&1 &`。
+- ② 数据盘点（写 `/root/rw/rule_agent/data/dataset_inventory_20261222.json`）：
+  - state_v2 视图索引：12646 视角 / **5747 不重复回放**（out_reply 4116、out5x 270、old 1632；old∩new 271）。
+  - out 目录去重共 **4693 局**（out_reply_1/2/3=4149 + out5x* = 541 左右），其中 **28 局（50 视角）还没进 state_v2 索引**，重训前需补抽。
+  - 质量：out_reply 视角 quality_ok 仅 1657/9592、out5x 0/538、old 2918/3852；checksum_false 1516 视角。需查明 quality.json 的 ok 口径后再定训练过滤。
+  - state_full（旧）：10120 视角 / 4658 回放（另一份旧切分）。
+- ③ 新标签模块 `labels_docs_v1.py`（文档口径：偷矿/偷厂/骚扰/压基地/正面交战/正面推进/开矿扩张/补兵/补建造者/建厂/建塔防守/升科技/侦察/小股机动/主力走位/巡逻守卫/维修/运输）。
+  - 动作级（1 个 shard 30 万 winner 行）：小股机动 29.1%、主力走位 21.4%、侦察 14.8%、补兵 7.8%、建造走位 6.5%、巡逻 5.3%、正面交战 3.6%、开矿 2.1%、正面推进 1.5%、建塔 1.4%、偷矿 0.4%、偷厂 0.2%…
+  - 窗口级（5s，72043 窗）：补兵 18.6%、小股机动 16.5%、侦察 13.7%、主力走位 10.9%、正面交战 9.4%、开矿 6.1%、建塔 4.7%、正面推进 3.9%、建厂 2.6%、偷矿 1.6%、骚扰建造者 1.8%、偷厂 0.5%…
+  - 说明：目前只用到 row 现有字段（target_class/target_side/actor_class/队伍规模）；缺“目标坐标/敌半场/绕路”等空间特征，下一步配特征后再全量重标+重训。
+- ④ 质量问题定位（2026-12-22 深夜续）：
+  - `quality.json` 的 `ok` 判定 = 视角切换≤150tick & 错帧≤5% & 迷雾≥15% & tick不回退 & gap_max≤300(5s)。实测 `quality_ok=False` 主要是 `gap` 警告（7682 个视角），真实坏数据（错视角/没切视角）各约 500。
+  - 结论：训练不该用 `quality_ok` 一票否决；改用硬指标过滤（忽略 gap）→ 可用视角 **12040/13982（86%）**（out_reply 8267 / out5x 536 / old 3237）。清单：`data/usable_views_v1.json` + summary `data/usable_views_summary.json`。
+  - 补抽：`online_update.extract_new()` 新抽 17 视角成功；仍缺 36 视角（21 局）是目录里只有 snapshots.ndjson、缺 capture_meta.json 的采集残局 → 排除。

@@ -1,0 +1,19 @@
+
+---
+
+## 增补（2026-12-22 深夜，第四十四轮）：实力比闸门——打不过就避让，去做自己的主线（偷矿/偷厂）
+
+- 用户问“为什么明明寡不敌众却还要打我（g19）”；查 g19 数据：79 条 attack/guard 命令里 76 条我方兵力≤敌方（t=170 我方 3 vs 敌 12、t=274 我方 1 vs 敌 13、t=300 我方 2 vs 敌 15 仍在 attack army；t=154 我方 5 vs 敌 11 仍 push_factory）。根因：进攻补入只看“自己兵≥6”（rule_agent.py:1156），进攻/守卫执行只看“视野里有没有敌人”（不比较兵力），DEFEND 只降进攻权重、提守卫权重（strategy.py:48），等于越被压越见敌就打。
+- **用户拍板**：不是退回基地，而是“不跟对手打、避让；自己要有自己的主线（偷矿、偷厂）”。-> 已实现并上线：
+  1. 新增 `strength_assessment(own, enemies)`：我方 army 价值 vs 视野内敌方 army 价值（prices 估价；敌 army 不可见时不算劣势）。`weak` 条件：我方/敌方 < RULE_STRENGTH_AVOID_RATIO（默认 0.8，对面强 25% 以上）。
+  2. 意图循环顶部加闸门：`intent in ("进攻","巡逻/守卫")` 且 weak 时——
+     - 调用 `try_avoid_raid`（冷却 4s）：不接敌；绕开敌兵群去打主线目标——
+       优先级：可见敌矿/敌厂且离敌 army >500px（直接 attack）→ belief 记住的敌矿/敌厂（150s 内）→ 敌方半场离 enemy_guess 最近的空矿点（attack_move 过去）；
+       若我军→目标直线（300px 内）有敌 army 挡路，用 `avoid_waypoint` 取垂直偏移 500px 的绕行点；
+     - 巡逻/守卫 intent 在 weak 时若无主线目标，只做侦察（scout），不再见敌就打；
+     - weak 且无事可做 → continue 让位给生产/建造/升级等意图。
+  3. 备份 `rule_agent.py.bak_before_strength_20261222`。
+- **验证**：py_compile OK；`tests/test_layers.py` ALL TESTS PASSED；合成断言：own 2 vs 敌 12 → weak=True(0.17)，own 6 vs 敌 7 → weak=False(0.86)，无可见敌 → weak=False。
+  g19 存档影子回放（`shadow_eval_volcano.py --games g19 --player 0 --mode all --greedy --start 150`）：12 个原本“寡不敌众还打兵”的时间点（own 1~7 vs 可见 11~19）全部变成 `attack_move choice=unit_extractor`（避让去打敌矿）；attack/guard 里打兵动作大减。
+- 上线：`systemctl restart rw-rule-arena` 已加载（21:52，g20 监听 5327 等神鹿）。
+- 备注：weak 时 `try_avoid_raid` 的 unit 分支实际发的是 `attack targetId=敌矿`（决策日志 cmd 记 attack_move，仅为标签）；下一步可观察 g20 后真实对局效果与阈值 0.8 是否合适。

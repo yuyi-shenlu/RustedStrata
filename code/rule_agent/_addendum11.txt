@@ -1,0 +1,25 @@
+
+---
+
+## 增补（2026-12-22 第十一轮）：同策略自测分出胜负 + 修“残血后撤跑到地图角落”
+
+### 1. smoke27（P0、P1 都用最新神鹿策略，700s 对局）
+- 结果：`LOCAL_NATIVE_DEFEAT`（P1 胜），结束于约 485 秒（8 分 5 秒），P0 CC 被打掉、P1 CC 4000；P1 终盘 24 mechGun，P0 只剩 2 mechGun。
+- 相比早期同策略自测（smoke16-18 一直僵持、CC 不掉血），现在同水平对局也能分出胜负、拆掉基地。
+- 双方都没有刷建造者/炮塔：t=341 时 P0 有 3 座炮塔、1 建造者、1 座 T2 厂；P1 有 3 座火焰塔、3 建造者、5 座机甲厂。
+- 暴露问题（P0 劣势时）：t=461 P0 CC 掉到 2781 血，P0 剩余 2 个 mechGun 却跑到 (2519,1014)；t=485 时在 (2305,1547)，离自家基地 (1450,2550) 约 1700px，基地被打时残兵越退越远。
+
+### 2. 修复（`player/rule_agent.py::try_micro_retreat`）
+- 后撤方向改为**朝自家基地**退 280px（原来朝“远离最近敌人”方向退，会被一路推到地图角落）。
+- 自家基地 300px 内的残血单位不再后撤。
+- 敌方单位进入自家基地 600px 内时，不执行任何后撤（先守家）。
+
+### 3. smoke28 验证（P0 神鹿策略 vs P1 通用旧模型，--p1-general）
+- 结果：`LOCAL_NATIVE_VICTORY`、`endReason=NATIVE_TERMINAL`，游戏时间约 342 秒（5 分 42 秒）；P1 基地被拆，P0 基地 4000 满血。
+- 关键帧：t=216 P0 16 兵 vs P1 1 兵、P0 已压到 y=1619；t=326 P0 20 兵、P1 0 兵、P1 基地开始掉血。
+- P0：decisions 334、submitted 239、httpCalls 10588、httpErrors 49（0.46%）。
+- P0 命令：produce mechGun 70、scout 25、micro retreat_lowhp 25、push_factory 23、build extractorT1 15、push_cc 14、guard_attack 12、build mechFactory 9、attack army 7、upgrade extractorT2 6、stage 5、attack focus_extractor 5、enemy_base 5、c_turret_t1 3。
+
+### 4. 当前状态
+- 规则层线上版本 = 96 维建筑/升级/进攻 + 112 维选兵 + 集火残血 + 朝基地残血后撤 + 侦察绕图 + 锁目标拆基地；对通用旧模型 A/B 五战全胜（436s、519s、247s、317s、342s）；同策略自测也能在 8 分钟内拆基地。
+- 待办不变：与神鹿真人实战验收；劣势局仍主要靠炮塔上限+守家，缺少人类那种被压时的换家/偷矿决策数据。

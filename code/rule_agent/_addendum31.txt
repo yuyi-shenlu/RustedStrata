@@ -1,0 +1,21 @@
+
+---
+
+## 增补（2026-12-22 第三十一轮）：同节奏验证“兵少不野外接敌”改动，smoke55 胜 578.6 秒
+
+### 1. smoke55（双方 gap=8，默认上限 + 兵少不野外接敌）
+- 结果：**P0 胜 578.6 秒**（NATIVE_TERMINAL，P1 基地被拆）。
+- P0 produce：mechGun 46、mechMinigun 11、builder 2、scout 1。
+- P0 build：extractorT1 14、mechFactory 6（上限 6）、turret 3（上限 3）、airFactory 2（上限 2）。
+- P0 upgrade：extractorT2 10、火焰塔 3（上限 3）、extractorT3 3（上限 3）、mechFactoryT2 1（上限 1）。
+- 终局己方：矿 5 座（T3 3 + T2 1 + T1 1）、机甲厂 5 + T2 机甲厂 1、空军厂 2、火焰塔 3、mechGun 5、credits 16798。
+- 进攻：army 36（24%）、enemy_base 25、focus_factory 19、push_cc 16、nearest 14、push_factory 13、factory 10、stage 8、push_extractor 6 → 打兵 24%（神鹿 33%）。
+- 计数：agent0 httpCalls 18985 / decisions 562 / submitted 309 / httpErrors 26（0.14%）；agent1 18695 / 561 / 292 / 26。
+
+### 2. 战绩汇总（当前线上版本）
+- 同节奏（双方 8 秒）：smoke43 胜 430、smoke45 平 600、smoke46 胜 591.7、smoke47 胜 467.7、smoke48 胜 440.5、smoke49 胜 472.8、smoke55 胜 578.6 → **6 胜 1 平**。
+- 默认配置（我们 8 秒 vs 通用 1.5 秒）：smoke50 胜 401.2、smoke53 平 600、smoke54 胜 548.4 → **2 胜 1 平**。
+- 镜像：smoke51 600 秒平。
+
+### 3. 待办
+- 最终验收：神鹿本人用客户端连 `189.24.93.63:5327`，`run_rule_vs_human.py --tag g18` 实战一局。
